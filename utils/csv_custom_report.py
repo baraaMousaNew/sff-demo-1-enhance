@@ -6,10 +6,16 @@ import os
 import re
 import warnings
 from pathlib import Path
+from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 from openpyxl.comments import Comment
 from utils.error_validator import ErrorValidator
 from utils.env_vars import EnvVar
 from utils.execution_mode import ExecutionMode
+
+
+def _excel_safe(df):
+    """Strip control characters that openpyxl refuses to write (e.g. echoed back inside SOAP responses)."""
+    return df.map(lambda v: ILLEGAL_CHARACTERS_RE.sub('', v) if isinstance(v, str) else v)
 
 
 def _decode_error_report_from_response(response_content):
@@ -561,7 +567,7 @@ def generate_custom_combined_report(allure_results_dir, output_excel, sheets_con
         if not sheets_config:
             # Fallback if empty config
             full_df_clean = full_df.drop(columns=['status', 'is_s1_error_text_failure', 'is_s2_error_text_failure', 'is_s1_object_element_failure', 'is_s2_object_element_failure', 'is_s1_field_additional_failure', 'is_s2_field_additional_failure'], errors='ignore')
-            full_df_clean.to_excel(writer, sheet_name='Rules Summary', index=False)
+            _excel_safe(full_df_clean).to_excel(writer, sheet_name='Rules Summary', index=False)
         else:
             for sheet_conf in sheets_config:
                 sheet_name = sheet_conf.get('name', 'Sheet')
@@ -571,7 +577,7 @@ def generate_custom_combined_report(allure_results_dir, output_excel, sheets_con
                 # ── Default Statistics: special exclusive criteria ──────────────
                 if 'Default Statistics' in criteria:
                     stats_df = generate_default_statistics(allure_results_dir)
-                    stats_df.to_excel(writer, sheet_name=sheet_name, index=False)
+                    _excel_safe(stats_df).to_excel(writer, sheet_name=sheet_name, index=False)
                     try:
                         workbook = writer.book
                         if sheet_name in workbook.sheetnames:
@@ -584,7 +590,7 @@ def generate_custom_combined_report(allure_results_dir, output_excel, sheets_con
                 # ── Transactions Default Statistics ────────────────────────────
                 if 'Transactions Default Statistics' in criteria:
                     stats_df = generate_transactions_default_statistics(allure_results_dir)
-                    stats_df.to_excel(writer, sheet_name=sheet_name, index=False)
+                    _excel_safe(stats_df).to_excel(writer, sheet_name=sheet_name, index=False)
                     try:
                         workbook = writer.book
                         if sheet_name in workbook.sheetnames:
@@ -687,7 +693,7 @@ def generate_custom_combined_report(allure_results_dir, output_excel, sheets_con
                 
                 # Write to Excel
                 if not sheet_df.empty:
-                    sheet_df.to_excel(writer, sheet_name=sheet_name, index=False)
+                    _excel_safe(sheet_df).to_excel(writer, sheet_name=sheet_name, index=False)
                 else:
                     # Create empty df with columns to ensure sheet exists
                     fallback_cols = (['Count'] + valid_columns) if apply_group_by else valid_columns

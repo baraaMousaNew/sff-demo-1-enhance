@@ -136,6 +136,11 @@ class ExcelHandler:
                 df = pd.read_excel(file_path, sheet_name=sheet_name)
             else:
                 df = pd.read_excel(file_path)
+            # Columns of whole numbers with blanks get read as float (9 -> 9.0); restore ints
+            for col in df.select_dtypes(include='float').columns:
+                values = df[col].dropna()
+                if not values.empty and values.apply(float.is_integer).all():
+                    df[col] = df[col].map(lambda v: '' if pd.isna(v) else int(v))
             # Convert NaN to empty strings
             df = df.fillna('')
             return df.to_dict('records')

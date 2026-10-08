@@ -11,7 +11,7 @@ from tkinter import ttk, messagebox, filedialog
 import customtkinter as ctk
 
 from utils.iris_db import IrisDBClient, IRIS_JDBC_JAR_PATH
-from .theme import FONTS, COLORS
+from .theme import FONTS, COLORS, button, btn_style, card, card_title, page_header, muted
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Constants
@@ -21,10 +21,10 @@ _STATUS_CONNECTING   = "◌ Connecting…"
 _STATUS_CONNECTED    = "● Connected"
 _STATUS_ERROR        = "● Error"
 
-_COLOR_DISCONNECTED = "#aaaaaa"
-_COLOR_CONNECTING   = "#ffc107"
-_COLOR_CONNECTED    = "#2cc985"
-_COLOR_ERROR        = "#ff4d4d"
+_COLOR_DISCONNECTED = COLORS["text_sub"]
+_COLOR_CONNECTING   = COLORS["warning"]
+_COLOR_CONNECTED    = COLORS["success"]
+_COLOR_ERROR        = COLORS["danger"]
 
 
 class DatabaseTab:
@@ -62,6 +62,11 @@ class DatabaseTab:
 
     def _build_ui(self):
         """Assemble the full tab layout."""
+        page_header(self.frame, "Database",
+                    "Connect to InterSystems IRIS, browse schemas and run SQL queries or statements. "
+                    "Double-click a table in the schema browser to insert its name into the editor.",
+                    wraplength=900).pack(fill="x", padx=2, pady=(0, 14))
+
         # ── Top row: connection card + status ────────────────────────────────
         self._build_connection_panel()
 
@@ -80,25 +85,19 @@ class DatabaseTab:
     # --- Schema browser panel ------------------------------------------------
 
     def _build_schema_browser(self, parent):
-        browser_card = ctk.CTkFrame(parent, corner_radius=12, width=230)
-        browser_card.pack(side="left", fill="y", padx=(12, 0), pady=6)
+        browser_card = card(parent, width=250)
+        browser_card.pack(side="left", fill="y", padx=(0, 14))
         browser_card.pack_propagate(False)
 
         # Header row
         hdr = ctk.CTkFrame(browser_card, fg_color="transparent")
-        hdr.pack(fill="x", padx=10, pady=(10, 4))
+        hdr.pack(fill="x", padx=14, pady=(14, 8))
 
-        ctk.CTkLabel(
-            hdr, text="🗂  Schema Browser",
-            font=FONTS["sub_header"], anchor="w",
-        ).pack(side="left")
+        card_title(hdr, "Schema browser").pack(side="left")
 
-        self.refresh_schema_btn = ctk.CTkButton(
-            hdr, text="⟳", width=34,
-            command=self._refresh_schema_browser,
-            font=FONTS["button"],
-            fg_color="gray40", hover_color="gray30",
-            state="disabled",
+        self.refresh_schema_btn = button(
+            hdr, "⟳", self._refresh_schema_browser, "secondary",
+            width=32, height=28, state="disabled",
         )
         self.refresh_schema_btn.pack(side="right")
 
@@ -110,12 +109,12 @@ class DatabaseTab:
             textvariable=self.schema_filter_var,
             placeholder_text="Filter schemas / tables…",
             font=FONTS["small"],
-            height=28,
-        ).pack(fill="x", padx=10, pady=(0, 6))
+            height=30,
+        ).pack(fill="x", padx=14, pady=(0, 8))
 
         # Treeview
         tree_frame = ctk.CTkFrame(browser_card, fg_color="transparent")
-        tree_frame.pack(fill="both", expand=True, padx=8, pady=(0, 8))
+        tree_frame.pack(fill="both", expand=True, padx=14, pady=(0, 14))
 
         v_scroll = ttk.Scrollbar(tree_frame, orient="vertical")
         v_scroll.pack(side="right", fill="y")
@@ -197,19 +196,14 @@ class DatabaseTab:
     # --- Connection panel ----------------------------------------------------
 
     def _build_connection_panel(self):
-        conn_card = ctk.CTkFrame(self.frame, corner_radius=12)
-        conn_card.pack(fill="x", padx=12, pady=(12, 6))
+        conn_card = card(self.frame)
+        conn_card.pack(fill="x", pady=(0, 14))
 
         # Title row
         title_row = ctk.CTkFrame(conn_card, fg_color="transparent")
-        title_row.pack(fill="x", padx=12, pady=(10, 4))
+        title_row.pack(fill="x", padx=18, pady=(14, 8))
 
-        ctk.CTkLabel(
-            title_row,
-            text="🔌  IRIS Database Connection",
-            font=FONTS["sub_header"],
-            anchor="w",
-        ).pack(side="left")
+        card_title(title_row, "IRIS connection").pack(side="left")
 
         # Status pill
         self.status_label = ctk.CTkLabel(
@@ -223,20 +217,20 @@ class DatabaseTab:
 
         # Fields grid  (two rows of three fields each)
         fields_frame = ctk.CTkFrame(conn_card, fg_color="transparent")
-        fields_frame.pack(fill="x", padx=12, pady=(0, 4))
+        fields_frame.pack(fill="x", padx=18, pady=(0, 14))
 
         def labeled_entry(parent, label, default="", show="", width=200):
             col = ctk.CTkFrame(parent, fg_color="transparent")
             col.pack(side="left", padx=(0, 10))
-            ctk.CTkLabel(col, text=label, font=FONTS["small"], anchor="w").pack(anchor="w")
+            muted(col, label).pack(anchor="w")
             var = ctk.StringVar(value=default)
-            entry = ctk.CTkEntry(col, textvariable=var, width=width, show=show, font=FONTS["main"])
+            entry = ctk.CTkEntry(col, textvariable=var, width=width, show=show, font=FONTS["main"], height=32)
             entry.pack()
             return var
 
         # Row 1 – server coords
         row1 = ctk.CTkFrame(fields_frame, fg_color="transparent")
-        row1.pack(fill="x", pady=(0, 6))
+        row1.pack(fill="x", pady=(0, 10))
 
         self.host_var      = labeled_entry(row1, "Host",      "afthibdsvr001.internal.npsff.ae", width=260)
         self.port_var      = labeled_entry(row1, "Port",      "1972",     width=80)
@@ -246,76 +240,61 @@ class DatabaseTab:
 
         # Row 2 – JAR path + buttons
         row2 = ctk.CTkFrame(fields_frame, fg_color="transparent")
-        row2.pack(fill="x", pady=(0, 4))
+        row2.pack(fill="x")
 
-        ctk.CTkLabel(row2, text="JDBC JAR Path", font=FONTS["small"], anchor="w").pack(side="left")
+        muted(row2, "JDBC JAR path").pack(side="left")
         self.jar_var = ctk.StringVar(value=IRIS_JDBC_JAR_PATH)
-        jar_entry = ctk.CTkEntry(row2, textvariable=self.jar_var, width=420, font=FONTS["main"])
-        jar_entry.pack(side="left", padx=(6, 6))
+        jar_entry = ctk.CTkEntry(row2, textvariable=self.jar_var, width=420, font=FONTS["main"], height=32)
+        jar_entry.pack(side="left", padx=(8, 8))
 
-        ctk.CTkButton(
-            row2, text="Browse…", width=90,
-            command=self._browse_jar,
-            font=FONTS["button"],
-            fg_color="gray40", hover_color="gray30",
-        ).pack(side="left", padx=(0, 16))
+        button(row2, "Browse…", self._browse_jar, "secondary",
+               width=90, height=32).pack(side="left", padx=(0, 16))
 
         # Connect / Disconnect
-        self.connect_btn = ctk.CTkButton(
-            row2, text="Connect", width=110,
-            command=self._connect,
-            font=FONTS["button"],
-            fg_color=COLORS["primary"], hover_color=COLORS["primary_hover"],
-        )
-        self.connect_btn.pack(side="left", padx=(0, 6))
+        self.connect_btn = button(row2, "Connect", self._connect, "secondary", width=110, height=32)
+        self.connect_btn.pack(side="left", padx=(0, 8))
 
-        self.disconnect_btn = ctk.CTkButton(
-            row2, text="Disconnect", width=110,
-            command=self._disconnect,
-            font=FONTS["button"],
-            fg_color="#7b2020", hover_color="#5a1818",
-            state="disabled",
+        self.disconnect_btn = button(
+            row2, "Disconnect", self._disconnect, "danger_outline",
+            width=110, height=32, state="disabled",
         )
         self.disconnect_btn.pack(side="left")
 
     # --- SQL editor panel ----------------------------------------------------
 
     def _build_query_panel(self, parent):
-        query_card = ctk.CTkFrame(parent, corner_radius=12)
-        query_card.pack(fill="both", expand=False, padx=12, pady=6)
+        query_card = card(parent)
+        query_card.pack(fill="both", expand=False, pady=(0, 14))
 
         # Header row
         hdr = ctk.CTkFrame(query_card, fg_color="transparent")
-        hdr.pack(fill="x", padx=12, pady=(10, 4))
+        hdr.pack(fill="x", padx=18, pady=(14, 8))
 
-        ctk.CTkLabel(hdr, text="🗄️  SQL Editor", font=FONTS["sub_header"], anchor="w").pack(side="left")
+        card_title(hdr, "SQL editor").pack(side="left")
 
         # Action buttons (right-aligned)
         btn_frame = ctk.CTkFrame(hdr, fg_color="transparent")
         btn_frame.pack(side="right")
 
-        self.exec_query_btn = ctk.CTkButton(
-            btn_frame, text="▶  Execute Query", width=150,
-            command=self._execute_query,
-            font=FONTS["button"],
-            fg_color=COLORS["success"], hover_color="#1a8f5a",
-        )
-        self.exec_query_btn.pack(side="left", padx=(0, 6))
+        ctk.CTkButton(
+            btn_frame, text="Clear", width=60, height=30,
+            command=self._clear_editor,
+            **btn_style("ghost"),
+        ).pack(side="left", padx=(0, 8))
 
         self.exec_stmt_btn = ctk.CTkButton(
-            btn_frame, text="⚡  Execute Statement", width=170,
+            btn_frame, text="Execute Statement", width=150, height=30,
             command=self._execute_statement,
-            font=FONTS["button"],
-            fg_color="#b05e00", hover_color="#7d4300",
+            **btn_style("secondary"),
         )
-        self.exec_stmt_btn.pack(side="left", padx=(0, 6))
+        self.exec_stmt_btn.pack(side="left", padx=(0, 8))
 
-        ctk.CTkButton(
-            btn_frame, text="Clear", width=80,
-            command=self._clear_editor,
-            font=FONTS["button"],
-            fg_color="gray40", hover_color="gray30",
-        ).pack(side="left")
+        self.exec_query_btn = ctk.CTkButton(
+            btn_frame, text="▶  Execute Query", width=150, height=30,
+            command=self._execute_query,
+            **btn_style("primary"),
+        )
+        self.exec_query_btn.pack(side="left")
 
         # SQL text box
         self.sql_editor = ctk.CTkTextbox(
@@ -323,36 +302,32 @@ class DatabaseTab:
             height=130,
             font=FONTS["code"],
         )
-        self.sql_editor.pack(fill="both", expand=True, padx=12, pady=(0, 10))
+        self.sql_editor.pack(fill="both", expand=True, padx=18, pady=(0, 14))
         self.sql_editor.insert("1.0", "SELECT TOP 10 * FROM ")
 
     # --- Results panel -------------------------------------------------------
 
     def _build_results_panel(self, parent):
-        result_card = ctk.CTkFrame(parent, corner_radius=12)
-        result_card.pack(fill="both", expand=True, padx=12, pady=(6, 12))
+        result_card = card(parent)
+        result_card.pack(fill="both", expand=True)
 
         # Header row
         hdr = ctk.CTkFrame(result_card, fg_color="transparent")
-        hdr.pack(fill="x", padx=12, pady=(10, 4))
+        hdr.pack(fill="x", padx=18, pady=(14, 8))
 
-        ctk.CTkLabel(hdr, text="📋  Query Results", font=FONTS["sub_header"], anchor="w").pack(side="left")
+        card_title(hdr, "Query results").pack(side="left")
 
         self.row_count_label = ctk.CTkLabel(
             hdr, text="", font=FONTS["small"], text_color=COLORS["text_sub"], anchor="e"
         )
         self.row_count_label.pack(side="left", padx=12)
 
-        ctk.CTkButton(
-            hdr, text="⬇  Export CSV", width=130,
-            command=self._export_csv,
-            font=FONTS["button"],
-            fg_color="gray40", hover_color="gray30",
-        ).pack(side="right")
+        button(hdr, "Export CSV", self._export_csv, "secondary",
+               width=110, height=28).pack(side="right")
 
         # Treeview inside a scrollable container
         tree_frame = ctk.CTkFrame(result_card, fg_color="transparent")
-        tree_frame.pack(fill="both", expand=True, padx=12, pady=(0, 10))
+        tree_frame.pack(fill="both", expand=True, padx=18, pady=(0, 8))
 
         # horizontal + vertical scrollbars
         v_scroll = ttk.Scrollbar(tree_frame, orient="vertical")
@@ -381,7 +356,7 @@ class DatabaseTab:
             text_color=COLORS["text_sub"],
             anchor="w",
         )
-        self.message_bar.pack(fill="x", padx=12, pady=(0, 6))
+        self.message_bar.pack(fill="x", padx=18, pady=(0, 10))
 
     # ─────────────────────────────────────────────────────────────────────────
     # Connection logic
@@ -615,7 +590,7 @@ class DatabaseTab:
     def _set_status(self, text: str, color: str):
         self.status_label.configure(text=text, text_color=color)
 
-    def _show_message(self, text: str, color: str = "#aaaaaa"):
+    def _show_message(self, text: str, color=COLORS["text_sub"]):
         self.message_var.set(text)
         self.message_bar.configure(text_color=color)
 

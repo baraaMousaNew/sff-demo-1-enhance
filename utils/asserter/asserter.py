@@ -11,6 +11,7 @@ from utils.asserter.response_codes import success
 import json
 import os
 import inspect
+import re
 from functools import wraps
 from abc import ABC
 
@@ -33,6 +34,15 @@ def fail_with_tag(tag, reason, message):
     allure.dynamic.tag(tag)
     allure.dynamic.label("failure_reason", reason)
     pytest.fail(message)
+
+
+# Control characters that are illegal in XML 1.0 (servers sometimes echo them back unescaped)
+_XML_ILLEGAL_CHARS = re.compile(r'[\x00-\x08\x0b\x0c\x0e-\x1f]')
+
+
+def parse_xml_lenient(content):
+    """Parse XML, dropping control characters that would otherwise make it malformed."""
+    return ET.fromstring(_XML_ILLEGAL_CHARS.sub('', content))
 
 
 def dispatch_to_systems(compare_reports=False, compare_rows=False):
@@ -457,13 +467,14 @@ class XMLSingleAsserter:
         lines = [line.strip() for line in expected.split('\n') if line.strip()]
         for line in lines:
             line_lower = line.lower()
-            if line_lower.startswith('errorcode'):
+            line_compact = line_lower.replace(' ', '')
+            if line_compact.startswith('errorcode'):
                 try:
                     error_code = line.split('-', 1)[1].strip()
                     self._assert_error_code(error_code, system_index)
                 except IndexError:
                     pytest.fail("Issue with error code. Make sure to use the format ErrorCode - {error_code}")
-            elif line_lower.startswith('errorreport'):
+            elif line_compact.startswith('errorreport'):
                 try:
                     pairs_str = line.split('-', 1)[1].strip()
                     self._assert_error_report(pairs_str, system_index)
@@ -526,7 +537,7 @@ class XMLSingleAsserter:
     def _assert_error_message(self, error_message, request_template, system_index, template_flow=None):
         if request_template is not None:
             error_message = ErrorTextProcessor(error_message, request_template, template_flow).process_error_text()
-        xml_response_body = ET.fromstring(self.response['content'])
+        xml_response_body = parse_xml_lenient(self.response['content'])
         error_element = ExtractDataContext(xml_response_body).decide_template_type().extract_xml_element_from_template(
             xml_response_body, 'errorMessage')
         if error_element is None:

@@ -2,9 +2,14 @@
 Help & Documentation Tab
 """
 
+import re
 import tkinter as tk
 import customtkinter as ctk
-from .theme import FONTS
+from .theme import FONTS, COLORS, c, button, card, page_header, muted, themed_tabview
+
+_RULE_HEAVY = "═"
+_RULE_LIGHT = "─"
+_PLACEHOLDER = re.compile(r"\{\{[^{}\n]*\}\}")
 
 
 class HelpTab:
@@ -14,12 +19,17 @@ class HelpTab:
         self.create_widgets()
 
     def create_widgets(self):
-        main_frame = ctk.CTkFrame(self.frame)
-        main_frame.pack(fill="both", expand=True, padx=10, pady=10)
+        main_frame = ctk.CTkFrame(self.frame, fg_color="transparent")
+        main_frame.pack(fill="both", expand=True)
+
+        page_header(main_frame, "Help & documentation",
+                    "Reference for test data rules, template variables, request flows, assertions and reporting. "
+                    "Search looks through every section.",
+                    wraplength=900).pack(fill="x", padx=2, pady=(0, 14))
 
         self._create_search_bar(main_frame)
 
-        self.tabview = ctk.CTkTabview(main_frame)
+        self.tabview = themed_tabview(main_frame)
         self.tabview.pack(fill="both", expand=True)
 
         self.tab_names = [
@@ -44,29 +54,33 @@ class HelpTab:
 
         # Each tab holds exactly one CTkTextbox, added by create_text_area.
         self.text_areas = {name: self.tabview.tab(name).winfo_children()[0] for name in self.tab_names}
+        self.tabview.recolor_tabs()
 
     def _create_search_bar(self, parent):
-        search_frame = ctk.CTkFrame(parent, fg_color="transparent")
-        search_frame.pack(fill="x", pady=(0, 8))
+        search_card = card(parent)
+        search_card.pack(fill="x", pady=(0, 14))
+        search_frame = ctk.CTkFrame(search_card, fg_color="transparent")
+        search_frame.pack(fill="x", padx=18, pady=14)
 
-        ctk.CTkLabel(search_frame, text="Search docs:").pack(side="left", padx=(4, 6))
+        ctk.CTkLabel(search_frame, text="Search docs", font=FONTS["main"],
+                     text_color=COLORS["text_sub"]).pack(side="left", padx=(0, 10))
 
         self.search_var = tk.StringVar()
         search_entry = ctk.CTkEntry(
-            search_frame, textvariable=self.search_var, width=280,
+            search_frame, textvariable=self.search_var, width=320, height=32, font=FONTS["main"],
             placeholder_text="e.g. generate, validate_strategy, {{EXTRACT..."
         )
-        search_entry.pack(side="left", padx=(0, 6))
+        search_entry.pack(side="left", padx=(0, 8))
         search_entry.bind("<Return>", lambda e: self._search_next())
         search_entry.bind("<Shift-Return>", lambda e: self._search_prev())
         search_entry.bind("<KeyRelease>", lambda e: self._on_search_text_changed())
 
-        ctk.CTkButton(search_frame, text="◀ Prev", width=70, command=self._search_prev).pack(side="left", padx=(0, 4))
-        ctk.CTkButton(search_frame, text="Next ▶", width=70, command=self._search_next).pack(side="left", padx=(0, 4))
-        ctk.CTkButton(search_frame, text="Clear", width=60, command=self._search_clear).pack(side="left", padx=(0, 4))
+        button(search_frame, "◀ Prev", self._search_prev, "secondary", width=80, height=32).pack(side="left", padx=(0, 8))
+        button(search_frame, "Next ▶", self._search_next, "secondary", width=80, height=32).pack(side="left", padx=(0, 8))
+        button(search_frame, "Clear", self._search_clear, "ghost", width=60, height=32).pack(side="left")
 
-        self.search_status_label = ctk.CTkLabel(search_frame, text="", text_color="gray")
-        self.search_status_label.pack(side="left", padx=(10, 0))
+        self.search_status_label = muted(search_frame, "")
+        self.search_status_label.pack(side="left", padx=(12, 0))
 
         self.text_areas = {}
         self.search_matches = []
@@ -97,7 +111,7 @@ class HelpTab:
                 textbox.tag_add("search_match", pos, end)
                 self.search_matches.append((name, pos, end))
                 start = end
-            textbox.tag_config("search_match", background="#f5d90a", foreground="black")
+            textbox.tag_config("search_match", background=c("warning_soft"), foreground=c("text"))
 
         if self.search_matches:
             self.search_current_index = self._closest_match_index_to_current_tab()
@@ -128,7 +142,7 @@ class HelpTab:
         name, pos, end = self.search_matches[self.search_current_index]
         textbox = self.text_areas[name]
         textbox.tag_add("search_current", pos, end)
-        textbox.tag_config("search_current", background="#ff8c00", foreground="black")
+        textbox.tag_config("search_current", background=c("warning"), foreground=c("bg_card"))
         self.tabview.set(name)
         textbox.see(pos)
         self.search_status_label.configure(
@@ -165,11 +179,47 @@ class HelpTab:
         self._run_search("")
 
     def create_text_area(self, parent, content):
-        text = ctk.CTkTextbox(parent, font=FONTS["code"], wrap="word")
-        text.pack(fill="both", expand=True, padx=5, pady=5)
+        text = ctk.CTkTextbox(parent, font=FONTS["code"], wrap="word", fg_color=COLORS["bg_card"],
+                              text_color=COLORS["text"], border_width=0)
+        text.pack(fill="both", expand=True, padx=(10, 4), pady=(4, 8))
         text.insert("1.0", content)
+        self._style_doc(text)
         text.configure(state='disabled')
         return text
+
+    def _style_doc(self, text):
+        """Colour the plain-text docs: titles, section headings, rule lines and {{...}} placeholders."""
+        mono = FONTS["code"][0]
+        inner = text._textbox  # CTkTextbox forbids fonts in tag_config; scale them ourselves
+        inner.tag_config("doc_title", foreground=c("primary"), spacing1=4, spacing3=4,
+                         font=text._apply_font_scaling((mono, 16, "bold")))
+        inner.tag_config("doc_heading", foreground=c("primary"), spacing1=2,
+                         font=text._apply_font_scaling((mono, 13, "bold")))
+        inner.tag_config("doc_rule", foreground=c("line"))
+        inner.tag_config("doc_box", foreground=c("text_sub"))
+        inner.tag_config("doc_placeholder", foreground=c("code_attr"))
+
+        lines = text.get("1.0", "end-1c").split("\n")
+
+        def is_rule(line, ch):
+            stripped = line.strip()
+            return len(stripped) > 10 and set(stripped) == {ch}
+
+        for i, line in enumerate(lines):
+            n = i + 1
+            if is_rule(line, _RULE_HEAVY) or is_rule(line, _RULE_LIGHT):
+                text.tag_add("doc_rule", f"{n}.0", f"{n}.end")
+                continue
+            prev_line = lines[i - 1] if i > 0 else ""
+            next_line = lines[i + 1] if i + 1 < len(lines) else ""
+            if line.strip() and is_rule(prev_line, _RULE_HEAVY) and is_rule(next_line, _RULE_HEAVY):
+                text.tag_add("doc_title", f"{n}.0", f"{n}.end")
+            elif line.strip() and (is_rule(prev_line, _RULE_LIGHT) or is_rule(prev_line, _RULE_HEAVY)):
+                text.tag_add("doc_heading", f"{n}.0", f"{n}.end")
+            for m in re.finditer(r"[┌┐└┘├┤┬┴┼│─]+", line):
+                text.tag_add("doc_box", f"{n}.{m.start()}", f"{n}.{m.end()}")
+            for m in _PLACEHOLDER.finditer(line):
+                text.tag_add("doc_placeholder", f"{n}.{m.start()}", f"{n}.{m.end()}")
 
     def create_test_data_tab(self, parent):
         content = """

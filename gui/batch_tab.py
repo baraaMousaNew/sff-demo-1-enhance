@@ -30,7 +30,8 @@ from utils.variable_processor import VariableProcessor
 import threading
 from datetime import datetime
 import shutil
-from .theme import FONTS
+from .theme import FONTS, COLORS, c, button, btn_style, card, card_title, section_label, muted, page_header, Segmented, tag_rows, style_text_widget
+from .error_dialog import show_error_details
 
 
 class ToolTip:
@@ -50,11 +51,11 @@ class ToolTip:
         self.tooltip_window = tk.Toplevel(self.widget)
         self.tooltip_window.wm_overrideredirect(True)
         
-        frame = tk.Frame(self.tooltip_window, background="#ffffe0", relief="solid", borderwidth=1)
+        frame = tk.Frame(self.tooltip_window, background=c("text"), relief="flat", borderwidth=0)
         frame.pack()
         
-        label = tk.Label(frame, text=self.text, background="#ffffe0", foreground="black", justify="left", font=("Arial", 10))
-        label.pack(padx=5, pady=2)
+        label = tk.Label(frame, text=self.text, background=c("text"), foreground=c("bg_card"), justify="left", font=FONTS["small"])
+        label.pack(padx=8, pady=4)
         
         self.tooltip_window.wm_geometry(f"+{x}+{y}")
 
@@ -107,157 +108,143 @@ class BatchTab:
         self.create_widgets()
 
     def create_widgets(self):
-        """Create batch testing widgets"""
-        # Create scrollable container
-        self.main_frame = ctk.CTkScrollableFrame(self.frame)
-        self.main_frame.pack(fill="both", expand=True, padx=10, pady=10)
+        """Create batch testing widgets: settings column on the left, run panel on the right."""
+        self.frame.grid_columnconfigure(0, weight=1)
+        self.frame.grid_columnconfigure(1, weight=0, minsize=340)
+        self.frame.grid_rowconfigure(0, weight=1)
 
-        # Description
-        desc_text = "This tab is used for testing the upload transactions rules validation. An xml template is generated, request is sent, and assertion is made for the response against rules. Only 'Person Register, Prior Request, Prior Authorization, Claim Submission, Remittance Advice, Cost Submission' can be used here."
-        ctk.CTkLabel(self.main_frame, text=desc_text, wraplength=800, justify="center", font=FONTS["main"]).pack(anchor="center", pady=(0, 15))
+        # Left: scrollable settings column
+        self.main_frame = ctk.CTkScrollableFrame(self.frame, fg_color="transparent")
+        self.main_frame.grid(row=0, column=0, sticky="nsew", padx=(0, 16))
 
-        # File selection
-        file_frame = ctk.CTkFrame(self.main_frame)
-        file_frame.pack(fill="x", pady=(0, 10))
+        # Right: run panel (always visible)
+        side = ctk.CTkFrame(self.frame, fg_color="transparent", width=340)
+        side.grid(row=0, column=1, sticky="nsew")
 
-        ctk.CTkLabel(file_frame, text="Excel File:", anchor="w", font=FONTS["main_bold"]).pack(side="left", padx=10)
+        desc_text = ("Runs upload-transaction rule validation from an Excel workbook: an XML template is generated, "
+                     "the request is sent, and the response is asserted against the rules. Supported transactions: "
+                     "Person Register, Prior Request, Prior Authorization, Claim Submission, Remittance Advice, Cost Submission.")
+        page_header(self.main_frame, "Batch testing", desc_text, wraplength=860).pack(fill="x", padx=2, pady=(0, 14))
+
+        # ── Workbook ──────────────────────────────────────────────────────────
+        wb = card(self.main_frame)
+        wb.pack(fill="x", pady=(0, 14))
+        card_title(wb, "Workbook").pack(fill="x", padx=18, pady=(14, 8))
+
+        self.file_row = ctk.CTkFrame(wb, fg_color="transparent")
+        self.file_row.pack(fill="x", padx=18, pady=(0, 14))
         self.file_path_var = tk.StringVar()
-        ctk.CTkEntry(file_frame, textvariable=self.file_path_var, width=400, font=FONTS["main"]).pack(side="left", fill="x", expand=True, padx=5)
-        ctk.CTkButton(file_frame, text="Browse", command=self.browse_file, width=80, fg_color="gray", hover_color="#404040", font=FONTS["button"]).pack(side="left", padx=(0, 5))
-        ctk.CTkButton(file_frame, text="Load", command=self.load_file, width=80, font=FONTS["button"]).pack(side="left", padx=5)
+        ctk.CTkEntry(self.file_row, textvariable=self.file_path_var, placeholder_text="Select an Excel workbook…",
+                     font=FONTS["main"], height=32).pack(side="left", fill="x", expand=True, padx=(0, 8))
+        button(self.file_row, "Browse", self.browse_file, "secondary", width=90, height=32).pack(side="left", padx=(0, 8))
+        button(self.file_row, "Load", self.load_file, "primary", width=90, height=32).pack(side="left")
 
-        # Sheet selection frame (initially hidden)
-        self.sheet_frame = ctk.CTkFrame(self.main_frame)
-        # Don't pack yet
+        # Sheet selection (shown once a multi-sheet workbook is chosen)
+        self.sheet_frame = ctk.CTkFrame(wb, fg_color="transparent")
+        ctk.CTkLabel(self.sheet_frame, text="Sheet", width=60, anchor="w", font=FONTS["main"],
+                     text_color=COLORS["text_sub"]).pack(side="left")
+        self.sheet_combo = ctk.CTkOptionMenu(self.sheet_frame, values=[], command=self.on_sheet_selected_optionmenu,
+                                             width=240, font=FONTS["main"], dropdown_font=FONTS["main"])
+        self.sheet_combo.pack(side="left", padx=(0, 8))
+        button(self.sheet_frame, "Refresh", self.refresh_sheet, "secondary", width=90).pack(side="left")
 
-        ctk.CTkLabel(self.sheet_frame, text="Select Sheet:", anchor="w", font=FONTS["main_bold"]).pack(side="left", padx=10)
-        self.sheet_combo = ctk.CTkOptionMenu(self.sheet_frame, values=[], command=self.on_sheet_selected_optionmenu, width=200, font=FONTS["main"], dropdown_font=FONTS["main"])
-        self.sheet_combo.pack(side="left", padx=5)
-        
-        ctk.CTkButton(self.sheet_frame, text="Refresh", command=self.refresh_sheet, width=80, fg_color="gray", hover_color="#404040", font=FONTS["button"]).pack(side="left", padx=5)
+        # ── Target ────────────────────────────────────────────────────────────
+        tgt = card(self.main_frame)
+        tgt.pack(fill="x", pady=(0, 14))
+        card_title(tgt, "Target").pack(fill="x", padx=18, pady=(14, 8))
 
-        # Pagination controls frame
-        self.pagination_frame = ctk.CTkFrame(self.main_frame)
-        # Will be shown when data is loaded
+        def target_row(text):
+            row = ctk.CTkFrame(tgt, fg_color="transparent")
+            row.pack(fill="x", padx=18, pady=(0, 10))
+            ctk.CTkLabel(row, text=text, width=130, anchor="w", font=FONTS["main"],
+                         text_color=COLORS["text_sub"]).pack(side="left")
+            return row
 
-        # Left side - rows per page
-        left_controls = ctk.CTkFrame(self.pagination_frame, fg_color="transparent")
-        left_controls.pack(side="left", fill="x", expand=True)
+        self.execution_mode = tk.StringVar(value=ExecutionMode.SYSTEM1_ONLY)
+        self.mode_seg = Segmented(target_row("System"), self.execution_mode, [
+            (ExecutionMode.SYSTEM1_ONLY, "Legacy"),
+            (ExecutionMode.SYSTEM2_ONLY, "2.0"),
+            (ExecutionMode.BOTH_SYSTEMS, "Both systems"),
+            (ExecutionMode.SYSTEM1_BOTH_ENVS, "Legacy · both environments"),
+        ], command=self.on_mode_change)
+        self.mode_seg.pack(side="left")
 
-        ctk.CTkLabel(left_controls, text="Rows per page:", anchor="w", font=FONTS["main"]).pack(side="left", padx=10)
-        self.rows_per_page_var = tk.StringVar(value="100")
-        rows_combo = ctk.CTkOptionMenu(left_controls, variable=self.rows_per_page_var,
-                                  values=["50", "100", "200", "500", "1000", "All"],
-                                  command=self.on_rows_per_page_changed_optionmenu,
-                                  width=100, font=FONTS["main"], dropdown_font=FONTS["main"])
-        rows_combo.pack(side="left", padx=5)
+        self.target_env = tk.StringVar(value="pte")
+        self.legacy_env_seg = Segmented(target_row("1.0 environment"), self.target_env,
+                                        [("pte", "PTE"), ("production", "Production")],
+                                        danger_values=("production",))
+        self.legacy_env_seg.pack(side="left")
 
-        # Right side - pagination controls
-        right_controls = ctk.CTkFrame(self.pagination_frame, fg_color="transparent")
-        right_controls.pack(side="right", padx=10)
+        self.new_target_env = tk.StringVar(value="test")
+        self.new_env_seg = Segmented(target_row("2.0 environment"), self.new_target_env,
+                                     [("test", "Test"), ("dev", "Dev"), ("uat", "UAT"), ("stage", "Stage")])
+        self.new_env_seg.pack(side="left")
 
-        ctk.CTkButton(right_controls, text="|<<", command=self.go_to_first_page, width=40, height=24, fg_color="transparent", border_width=1, text_color=("gray10", "gray90"), font=FONTS["small"]).pack(side="left", padx=2)
-        ctk.CTkButton(right_controls, text="<", command=self.go_to_prev_page, width=40, height=24, fg_color="transparent", border_width=1, text_color=("gray10", "gray90"), font=FONTS["small"]).pack(side="left", padx=2)
+        # ── Execution and assertions ─────────────────────────────────────────
+        ex = card(self.main_frame)
+        ex.pack(fill="x", pady=(0, 14))
+        card_title(ex, "Execution and assertions").pack(fill="x", padx=18, pady=(14, 8))
 
-        self.page_label = ctk.CTkLabel(right_controls, text="Page 0 of 0", width=150, font=FONTS["main"])
-        self.page_label.pack(side="left", padx=5)
-
-        ctk.CTkButton(right_controls, text=">", command=self.go_to_next_page, width=40, height=24, fg_color="transparent", border_width=1, text_color=("gray10", "gray90"), font=FONTS["small"]).pack(side="left", padx=2)
-        ctk.CTkButton(right_controls, text=">>|", command=self.go_to_last_page, width=40, height=24, fg_color="transparent", border_width=1, text_color=("gray10", "gray90"), font=FONTS["small"]).pack(side="left", padx=2)
-
-        # Jump to page
-        ctk.CTkLabel(right_controls, text="Go to:", font=FONTS["main"]).pack(side="left", padx=(10, 5))
-        self.page_entry = ctk.CTkEntry(right_controls, width=50, font=FONTS["main"])
-        self.page_entry.pack(side="left", padx=(0, 5))
-        self.page_entry.bind('<Return>', self.go_to_page)
-        ctk.CTkButton(right_controls, text="Go", command=self.go_to_page, width=40, fg_color="transparent", border_width=1, text_color=("gray10", "gray90"), font=FONTS["button"]).pack(side="left")
-
-        # Configurations Group
-        config_grid = ctk.CTkFrame(self.main_frame, fg_color="transparent")
-        config_grid.pack(fill="x", pady=(0, 10))
-
-        # Config Column 1
-        col1 = ctk.CTkFrame(config_grid)
-        col1.pack(side="left", fill="both", expand=True, padx=(0, 5))
-        ctk.CTkLabel(col1, text="Execution Sequence", font=FONTS["sub_header"]).pack(anchor="w", padx=10, pady=5)
-        
+        row = ctk.CTkFrame(ex, fg_color="transparent")
+        row.pack(fill="x", padx=18, pady=(0, 12))
+        ctk.CTkLabel(row, text="Sequence", font=FONTS["main"], text_color=COLORS["text_sub"]).pack(side="left", padx=(0, 10))
         self.execution_sequence = tk.StringVar(value="full_scenario")
-        ctk.CTkRadioButton(col1, text="Single API", variable=self.execution_sequence, value="single_api", font=FONTS["main"]).pack(anchor="w", padx=10, pady=2)
-        ctk.CTkRadioButton(col1, text="Full Scenario", variable=self.execution_sequence, value="full_scenario", font=FONTS["main"]).pack(anchor="w", padx=10, pady=2)
-        delay_row = ctk.CTkFrame(col1, fg_color="transparent")
-        delay_row.pack(anchor="w", padx=10, pady=(4, 2))
-        self.step_delay_label = ctk.CTkLabel(delay_row, text="Delay between steps:", font=FONTS["main"])
-        self.step_delay_label.pack(side="left")
+        Segmented(row, self.execution_sequence, [("single_api", "Single API"), ("full_scenario", "Full scenario")]).pack(side="left")
+
+        self.step_delay_label = ctk.CTkLabel(row, text="Delay between steps", font=FONTS["main"])
+        self.step_delay_label.pack(side="left", padx=(24, 8))
         self.step_delay_var = tk.StringVar(value="0")
-        self.step_delay_entry = ctk.CTkEntry(delay_row, textvariable=self.step_delay_var, width=50, font=FONTS["main"])
-        self.step_delay_entry.pack(side="left", padx=5)
-        self.step_delay_unit_label = ctk.CTkLabel(delay_row, text="sec", font=FONTS["main"])
-        self.step_delay_unit_label.pack(side="left")
+        self.step_delay_entry = ctk.CTkEntry(row, textvariable=self.step_delay_var, width=52, font=FONTS["main"])
+        self.step_delay_entry.pack(side="left")
+        self.step_delay_unit_label = ctk.CTkLabel(row, text="sec", font=FONTS["main"])
+        self.step_delay_unit_label.pack(side="left", padx=(6, 0))
         self.execution_sequence.trace_add("write", self.on_execution_sequence_change)
         self.on_execution_sequence_change()
 
-        # Config Column 2
-        col2 = ctk.CTkFrame(config_grid)
-        col2.pack(side="left", fill="both", expand=True, padx=5)
-        ctk.CTkLabel(col2, text="Execution Mode", font=FONTS["sub_header"]).pack(anchor="w", padx=10, pady=5)
-
-        self.execution_mode = tk.StringVar(value=ExecutionMode.SYSTEM1_ONLY)
-        ctk.CTkRadioButton(col2, text="System legacy", variable=self.execution_mode, value=ExecutionMode.SYSTEM1_ONLY, command=self.on_mode_change, font=FONTS["main"]).pack(anchor="w", padx=10, pady=2)
-        ctk.CTkRadioButton(col2, text="System 2.0", variable=self.execution_mode, value=ExecutionMode.SYSTEM2_ONLY, command=self.on_mode_change, font=FONTS["main"]).pack(anchor="w", padx=10, pady=2)
-        ctk.CTkRadioButton(col2, text="Both Systems", variable=self.execution_mode, value=ExecutionMode.BOTH_SYSTEMS, command=self.on_mode_change, font=FONTS["main"]).pack(anchor="w", padx=10, pady=2)
-        ctk.CTkRadioButton(col2, text="Both environments of legacy system", variable=self.execution_mode, value=ExecutionMode.SYSTEM1_BOTH_ENVS, command=self.on_mode_change, font=FONTS["main"]).pack(anchor="w", padx=10, pady=2)
-
-        # Config Column 3
-        col3 = ctk.CTkFrame(config_grid)
-        col3.pack(side="left", fill="both", expand=True, padx=(5, 5))
-        ctk.CTkLabel(col3, text="1.0 Target Environment", font=FONTS["sub_header"]).pack(anchor="w", padx=10, pady=5)
-        
-        self.target_env = tk.StringVar(value="pte")
-        self.pte_radio = ctk.CTkRadioButton(col3, text="PTE", variable=self.target_env, value="pte", font=FONTS["main"])
-        self.pte_radio.pack(anchor="w", padx=10, pady=2)
-        self.prod_radio = ctk.CTkRadioButton(col3, text="Production", variable=self.target_env, value="production", text_color="red", font=FONTS["main"])
-        self.prod_radio.pack(anchor="w", padx=10, pady=2)
-
-        # Config Column 4
-        col4 = ctk.CTkFrame(config_grid)
-        col4.pack(side="left", fill="both", expand=True, padx=(0, 5))
-        ctk.CTkLabel(col4, text="2.0 Target Environment", font=FONTS["sub_header"]).pack(anchor="w", padx=10, pady=5)
-        
-        self.new_target_env = tk.StringVar(value="test")
-        self.new_target_test_radio = ctk.CTkRadioButton(col4, text="Test", variable=self.new_target_env, value="test", font=FONTS["main"])
-        self.new_target_test_radio.pack(anchor="w", padx=10, pady=2)
-        self.new_target_dev_radio = ctk.CTkRadioButton(col4, text="Dev", variable=self.new_target_env, value="dev", font=FONTS["main"])
-        self.new_target_dev_radio.pack(anchor="w", padx=10, pady=2)
-        self.new_target_uat_radio = ctk.CTkRadioButton(col4, text="UAT", variable=self.new_target_env, value="uat", font=FONTS["main"])
-        self.new_target_uat_radio.pack(anchor="w", padx=10, pady=2)
-        self.new_target_stage_radio = ctk.CTkRadioButton(col4, text="Stage", variable=self.new_target_env, value="stage", font=FONTS["main"])
-        self.new_target_stage_radio.pack(anchor="w", padx=10, pady=2)
-
-        # Parallel Execution
-        parallel_frame = ctk.CTkFrame(self.main_frame)
-        parallel_frame.pack(fill="x", pady=(0, 10))
-        
-        ctk.CTkLabel(parallel_frame, text="Parallel Execution & Options", font=FONTS["sub_header"]).pack(anchor="w", padx=10, pady=5)
-        
-        p_inner = ctk.CTkFrame(parallel_frame, fg_color="transparent")
-        p_inner.pack(fill="x", padx=10, pady=5)
-        
         self.enable_parallel = tk.BooleanVar(value=False)
-        ctk.CTkCheckBox(p_inner, text="Enable Parallel Execution", variable=self.enable_parallel, font=FONTS["main"]).pack(side="left", padx=(0, 20))
-        
-        ctk.CTkLabel(p_inner, text="Workers:", font=FONTS["main"]).pack(side="left")
+        ctk.CTkSwitch(row, text="Parallel", variable=self.enable_parallel, font=FONTS["main"]).pack(side="left", padx=(28, 8))
+        ctk.CTkLabel(row, text="Workers", font=FONTS["main"], text_color=COLORS["text_sub"]).pack(side="left", padx=(0, 6))
         self.worker_count = tk.StringVar(value="auto")
-        ctk.CTkOptionMenu(p_inner, variable=self.worker_count, values=["auto", "2", "3", "4", "6", "8", "10", "12"], width=80, font=FONTS["main"], dropdown_font=FONTS["main"]).pack(side="left", padx=5)
+        ctk.CTkOptionMenu(row, variable=self.worker_count, values=["auto", "2", "3", "4", "6", "8", "10", "12"],
+                          width=80, font=FONTS["main"], dropdown_font=FONTS["main"]).pack(side="left")
 
-        # Specific User Login
-        login_frame = ctk.CTkFrame(self.main_frame)
-        login_frame.pack(fill="x", pady=(0, 10))
-        
-        ctk.CTkLabel(login_frame, text="Use specific user login", font=FONTS["sub_header"]).pack(anchor="w", padx=10, pady=5)
-        
-        l_inner = ctk.CTkFrame(login_frame, fg_color="transparent")
-        l_inner.pack(fill="x", padx=10, pady=5)
-        
+        section_label(ex, "Assertions").pack(fill="x", padx=18, pady=(2, 4))
+        opts_frame = ctk.CTkFrame(ex, fg_color="transparent")
+        opts_frame.pack(fill="x", padx=18, pady=(0, 12))
+
+        self.assert_error_text = tk.BooleanVar(value=False)
+        self.assert_error_text_cb = ctk.CTkCheckBox(opts_frame, text="Error text", variable=self.assert_error_text,
+                                                    command=self.on_mode_change, font=FONTS["main"])
+        self.assert_error_text_cb.pack(side="left", padx=(0, 22))
+
+        self.assert_object_element = tk.BooleanVar(value=False)
+        self.assert_object_element_cb = ctk.CTkCheckBox(opts_frame, text="Object / element",
+                                                        variable=self.assert_object_element, font=FONTS["main"])
+        self.assert_object_element_cb.pack(side="left", padx=(0, 22))
+
+        self.assert_field_additional = tk.BooleanVar(value=False)
+        self.assert_field_additional_cb = ctk.CTkCheckBox(opts_frame, text="Field / additional",
+                                                          variable=self.assert_field_additional, font=FONTS["main"])
+        self.assert_field_additional_cb.pack(side="left", padx=(0, 22))
+
+        self.full_report_comparison = tk.BooleanVar(value=False)
+        self.full_report_comparison_cb = ctk.CTkCheckBox(
+            opts_frame, text="Full report comparison", variable=self.full_report_comparison,
+            font=FONTS["main"], state="disabled", command=self._on_full_report_comparison_changed)
+        self.full_report_comparison_cb.pack(side="left", padx=(0, 22))
+
+        self.full_row_comparison = tk.BooleanVar(value=False)
+        self.full_row_comparison_cb = ctk.CTkCheckBox(
+            opts_frame, text="Full row comparison", variable=self.full_row_comparison,
+            font=FONTS["main"], state="disabled", command=self._on_full_row_comparison_changed)
+        self.full_row_comparison_cb.pack(side="left")
+
+        section_label(ex, "Overrides").pack(fill="x", padx=18, pady=(2, 4))
+
+        # Specific user login
+        l_inner = ctk.CTkFrame(ex, fg_color="transparent")
+        l_inner.pack(fill="x", padx=18, pady=(0, 8))
+
         self.use_specific_login = tk.BooleanVar(value=False)
         self.provider_value = tk.StringVar(value="MalaffiProvidertestD")
         self.payer_value = tk.StringVar(value="MalaffiPayertestD")
@@ -266,39 +253,27 @@ class BatchTab:
 
         def toggle_login_entry():
             state = "normal" if self.use_specific_login.get() else "disabled"
-            self.provider_entry.configure(state=state)
-            self.payer_entry.configure(state=state)
-            self.tpa_entry.configure(state=state)
-            self.pharmacy_entry.configure(state=state)
+            for entry in (self.provider_entry, self.payer_entry, self.tpa_entry, self.pharmacy_entry):
+                entry.configure(state=state, text_color=COLORS["text"] if state == "normal" else COLORS["text_faint"])
 
-        ctk.CTkCheckBox(l_inner, text="Enable", variable=self.use_specific_login, command=toggle_login_entry, font=FONTS["main"]).pack(side="left", padx=(0, 20))
+        ctk.CTkSwitch(l_inner, text="Specific user logins", variable=self.use_specific_login,
+                      command=toggle_login_entry, font=FONTS["main"], width=210).pack(side="left")
 
-        ctk.CTkLabel(l_inner, text="Provider:", font=FONTS["main"]).pack(side="left", padx=(0, 5))
-        self.provider_entry = ctk.CTkEntry(l_inner, textvariable=self.provider_value, width=150, font=FONTS["main"])
-        self.provider_entry.pack(side="left", padx=5)
+        def login_field(label, var):
+            ctk.CTkLabel(l_inner, text=label, font=FONTS["main"], text_color=COLORS["text_sub"]).pack(side="left", padx=(12, 6))
+            entry = ctk.CTkEntry(l_inner, textvariable=var, width=160, font=FONTS["main"])
+            entry.pack(side="left")
+            return entry
 
-        ctk.CTkLabel(l_inner, text="Payer:", font=FONTS["main"]).pack(side="left", padx=(10, 5))
-        self.payer_entry = ctk.CTkEntry(l_inner, textvariable=self.payer_value, width=150, font=FONTS["main"])
-        self.payer_entry.pack(side="left", padx=5)
+        self.provider_entry = login_field("Provider", self.provider_value)
+        self.payer_entry = login_field("Payer", self.payer_value)
+        self.tpa_entry = login_field("TPA", self.tpa_value)
+        self.pharmacy_entry = login_field("Pharmacy", self.pharmacy_value)
+        toggle_login_entry()
 
-        ctk.CTkLabel(l_inner, text="TPA:", font=FONTS["main"]).pack(side="left", padx=(10, 5))
-        self.tpa_entry = ctk.CTkEntry(l_inner, textvariable=self.tpa_value, width=150, font=FONTS["main"])
-        self.tpa_entry.pack(side="left", padx=5)
-
-        ctk.CTkLabel(l_inner, text="Pharmacy:", font=FONTS["main"]).pack(side="left", padx=(10, 5))
-        self.pharmacy_entry = ctk.CTkEntry(l_inner, textvariable=self.pharmacy_value, width=150, font=FONTS["main"])
-        self.pharmacy_entry.pack(side="left", padx=5)
-
-        toggle_login_entry() # Initial state
-
-        # Custom Disposition Flag
-        disposition_frame = ctk.CTkFrame(self.main_frame)
-        disposition_frame.pack(fill="x", pady=(0, 10))
-
-        ctk.CTkLabel(disposition_frame, text="Custom Disposition Flag", font=FONTS["sub_header"]).pack(anchor="w", padx=10, pady=5)
-
-        df_inner = ctk.CTkFrame(disposition_frame, fg_color="transparent")
-        df_inner.pack(fill="x", padx=10, pady=5)
+        # Custom disposition flag
+        df_inner = ctk.CTkFrame(ex, fg_color="transparent")
+        df_inner.pack(fill="x", padx=18, pady=(0, 16))
 
         self.use_custom_disposition_flag = tk.BooleanVar(value=False)
         self.custom_disposition_flag_value = tk.StringVar(value="")
@@ -307,154 +282,161 @@ class BatchTab:
             state = "normal" if self.use_custom_disposition_flag.get() else "disabled"
             self.disposition_flag_entry.configure(state=state)
 
-        ctk.CTkCheckBox(df_inner, text="Enable", variable=self.use_custom_disposition_flag, command=toggle_disposition_entry, font=FONTS["main"]).pack(side="left", padx=(0, 20))
+        ctk.CTkSwitch(df_inner, text="Custom disposition flag", variable=self.use_custom_disposition_flag,
+                      command=toggle_disposition_entry, font=FONTS["main"], width=210).pack(side="left")
+        ctk.CTkLabel(df_inner, text="Flag", font=FONTS["main"], text_color=COLORS["text_sub"]).pack(side="left", padx=(12, 6))
+        self.disposition_flag_entry = ctk.CTkEntry(df_inner, textvariable=self.custom_disposition_flag_value,
+                                                   width=200, font=FONTS["main"])
+        self.disposition_flag_entry.pack(side="left")
+        toggle_disposition_entry()
 
-        ctk.CTkLabel(df_inner, text="Disposition Flag:", font=FONTS["main"]).pack(side="left", padx=(0, 5))
-        self.disposition_flag_entry = ctk.CTkEntry(df_inner, textvariable=self.custom_disposition_flag_value, width=200, font=FONTS["main"])
-        self.disposition_flag_entry.pack(side="left", padx=5)
+        # ── Preview ──────────────────────────────────────────────────────────
+        pv = card(self.main_frame)
+        pv.pack(fill="both", expand=True, pady=(0, 4))
+        card_title(pv, "Preview", "rows from the selected sheet").pack(fill="x", padx=18, pady=(14, 8))
 
-        toggle_disposition_entry()  # Initial state
+        # Pagination controls (shown for large sheets)
+        self.pagination_frame = ctk.CTkFrame(pv, fg_color="transparent")
+        left_controls = ctk.CTkFrame(self.pagination_frame, fg_color="transparent")
+        left_controls.pack(side="left", fill="x", expand=True)
+        ctk.CTkLabel(left_controls, text="Rows per page", font=FONTS["main"], text_color=COLORS["text_sub"]).pack(side="left", padx=(0, 8))
+        self.rows_per_page_var = tk.StringVar(value="100")
+        ctk.CTkOptionMenu(left_controls, variable=self.rows_per_page_var,
+                          values=["50", "100", "200", "500", "1000", "All"],
+                          command=self.on_rows_per_page_changed_optionmenu,
+                          width=90, font=FONTS["main"], dropdown_font=FONTS["main"]).pack(side="left")
 
-        # Assertions
-        opts_frame = ctk.CTkFrame(self.main_frame)
-        opts_frame.pack(fill="x", pady=(0, 10))
+        right_controls = ctk.CTkFrame(self.pagination_frame, fg_color="transparent")
+        right_controls.pack(side="right")
+        for text, cmd in (("|<", self.go_to_first_page), ("<", self.go_to_prev_page)):
+            button(right_controls, text, cmd, "secondary", width=34, height=28, font=FONTS["small"]).pack(side="left", padx=2)
+        self.page_label = ctk.CTkLabel(right_controls, text="Page 0 of 0", font=FONTS["small"], text_color=COLORS["text_sub"])
+        self.page_label.pack(side="left", padx=10)
+        for text, cmd in ((">", self.go_to_next_page), (">|", self.go_to_last_page)):
+            button(right_controls, text, cmd, "secondary", width=34, height=28, font=FONTS["small"]).pack(side="left", padx=2)
+        ctk.CTkLabel(right_controls, text="Go to", font=FONTS["small"], text_color=COLORS["text_sub"]).pack(side="left", padx=(14, 6))
+        self.page_entry = ctk.CTkEntry(right_controls, width=50, height=28, font=FONTS["small"])
+        self.page_entry.pack(side="left", padx=(0, 4))
+        self.page_entry.bind('<Return>', self.go_to_page)
+        button(right_controls, "Go", self.go_to_page, "secondary", width=40, height=28, font=FONTS["small"]).pack(side="left")
 
-        self.assert_error_text = tk.BooleanVar(value=False)
-        self.assert_error_text_cb = ctk.CTkCheckBox(opts_frame, text="Assert Error Text", variable=self.assert_error_text, command=self.on_mode_change, font=FONTS["main"])
-        self.assert_error_text_cb.pack(side="left", padx=10, pady=10)
+        tree_frame = ctk.CTkFrame(pv, fg_color=COLORS["bg_card"], corner_radius=0)
+        tree_frame.pack(fill="both", expand=True, padx=1, pady=(0, 10))
+        self.tree = ttk.Treeview(tree_frame, show='headings', height=12)
+        tag_rows(self.tree)
+        v_scroll = ttk.Scrollbar(tree_frame, orient=tk.VERTICAL, command=self.tree.yview)
+        h_scroll = ttk.Scrollbar(tree_frame, orient=tk.HORIZONTAL, command=self.tree.xview)
+        self.tree.configure(yscrollcommand=v_scroll.set, xscrollcommand=h_scroll.set)
+        h_scroll.pack(side="bottom", fill="x")
+        v_scroll.pack(side="right", fill="y")
+        self.tree.pack(side="left", fill="both", expand=True)
 
-        self.assert_object_element = tk.BooleanVar(value=False)
-        self.assert_object_element_cb = ctk.CTkCheckBox(opts_frame, text="Assert Object/Element", variable=self.assert_object_element, font=FONTS["main"])
-        self.assert_object_element_cb.pack(side="left", padx=10, pady=10)
+        # ── Run panel ────────────────────────────────────────────────────────
+        run = card(side)
+        run.pack(fill="x", pady=(0, 14))
+        card_title(run, "Run").pack(fill="x", padx=18, pady=(14, 8))
 
-        self.assert_field_additional = tk.BooleanVar(value=False)
-        self.assert_field_additional_cb = ctk.CTkCheckBox(opts_frame, text="Assert Field/Additional", variable=self.assert_field_additional, font=FONTS["main"])
-        self.assert_field_additional_cb.pack(side="left", padx=10, pady=10)
+        kv = ctk.CTkFrame(run, fg_color="transparent")
+        kv.pack(fill="x", padx=18, pady=(0, 10))
+        kv.grid_columnconfigure(1, weight=1)
+        self._summary = {}
+        for i, key in enumerate(("Workbook", "Sheet", "Target", "Mode")):
+            ctk.CTkLabel(kv, text=key, font=FONTS["small"], text_color=COLORS["text_sub"], anchor="w").grid(
+                row=i, column=0, sticky="w", padx=(0, 14), pady=1)
+            value = ctk.CTkLabel(kv, text="—", font=FONTS["small_bold"], anchor="w", justify="left", wraplength=210)
+            value.grid(row=i, column=1, sticky="w", pady=1)
+            self._summary[key] = value
+        self.prod_warning = ctk.CTkLabel(run, text="Requests will be sent to Production.", font=FONTS["small_bold"],
+                                         text_color=COLORS["danger"], fg_color=COLORS["danger_soft"],
+                                         corner_radius=6, anchor="w", height=30)
 
-        self.full_report_comparison = tk.BooleanVar(value=False)
-        self.full_report_comparison_cb = ctk.CTkCheckBox(
-            opts_frame,
-            text="Enable full report comparison",
-            variable=self.full_report_comparison,
-            font=FONTS["main"],
-            state="disabled",
-            command=self._on_full_report_comparison_changed
-        )
-        self.full_report_comparison_cb.pack(side="left", padx=10, pady=10)
+        self.run_btn = button(run, "Run tests…", self.show_execution_dialog, "primary", height=40)
+        self.run_btn.pack(fill="x", padx=18, pady=(0, 8))
+        rrow = ctk.CTkFrame(run, fg_color="transparent")
+        rrow.pack(fill="x", padx=18, pady=(0, 14))
+        rrow.grid_columnconfigure((0, 1), weight=1, uniform="r")
+        button(rrow, "Stop", self.stop_tests, "danger_outline").grid(row=0, column=0, sticky="ew", padx=(0, 4))
+        button(rrow, "Create template", self.create_template, "secondary").grid(row=0, column=1, sticky="ew", padx=(4, 0))
 
-        self.full_row_comparison = tk.BooleanVar(value=False)
-        self.full_row_comparison_cb = ctk.CTkCheckBox(
-            opts_frame,
-            text="Full Row Comparison",
-            variable=self.full_row_comparison,
-            font=FONTS["main"],
-            state="disabled",
-            command=self._on_full_row_comparison_changed
-        )
-        self.full_row_comparison_cb.pack(side="left", padx=10, pady=10)
+        self.progress_var = tk.DoubleVar()
+        self.progress_bar = ctk.CTkProgressBar(run, variable=self.progress_var, height=8)
+        self.progress_bar.pack(fill="x", padx=18, pady=(0, 6))
+        self.progress_bar.set(0)
+        self.status_var = tk.StringVar(value="Ready")
+        ctk.CTkLabel(run, textvariable=self.status_var, text_color=COLORS["text_sub"], font=FONTS["small"],
+                     anchor="w", justify="left", wraplength=290).pack(fill="x", padx=18, pady=(0, 14))
 
+        # ── Reports panel ────────────────────────────────────────────────────
+        rep = card(side)
+        rep.pack(fill="x")
+        card_title(rep, "Reports").pack(fill="x", padx=18, pady=(14, 8))
 
-
-        # Reporting options
-        reporting_frame = ctk.CTkFrame(self.main_frame)
-        reporting_frame.pack(fill="x", pady=(0, 10))
-        
-        ctk.CTkLabel(reporting_frame, text="Allure HTML Reporting", font=FONTS["sub_header"]).pack(anchor="w", padx=10, pady=5)
-        
-        r_inner = ctk.CTkFrame(reporting_frame, fg_color="transparent")
-        r_inner.pack(fill="x", padx=10, pady=5)
-        
         if getattr(sys, 'frozen', False):
             _base = Path(sys.executable).parent
             self.allure_results_dir = tk.StringVar(value=str(_base / "allure-results"))
         else:
             self.allure_results_dir = tk.StringVar(value="allure-results")
-        ctk.CTkButton(r_inner, text="Open Last Report", command=self.open_allure_report, fg_color="gray", hover_color="#404040", font=FONTS["button"]).pack(side="left", padx=(0, 5))
-        ctk.CTkButton(r_inner, text="Generate HTML", command=self.generate_allure_html_report_manual, fg_color="#1f538d", font=FONTS["button"]).pack(side="left", padx=(0, 5))
-        ctk.CTkButton(r_inner, text="Save Report", command=self.save_allure_report, fg_color="gray", hover_color="#404040", font=FONTS["button"]).pack(side="left")
 
-        # Preview table
-        ctk.CTkLabel(self.main_frame, text="File Preview:", font=FONTS["sub_header"]).pack(anchor="w", padx=5)
-
-        tree_frame = ctk.CTkFrame(self.main_frame)
-        tree_frame.pack(fill="both", expand=True, pady=(0, 10))
-
-        # Use standard ttk Treeview but styled
-        self.tree = ttk.Treeview(tree_frame, show='headings')
-        
-        v_scroll = ttk.Scrollbar(tree_frame, orient=tk.VERTICAL, command=self.tree.yview)
-        h_scroll = ttk.Scrollbar(tree_frame, orient=tk.HORIZONTAL, command=self.tree.xview)
-        self.tree.configure(yscrollcommand=v_scroll.set, xscrollcommand=h_scroll.set)
-
-        self.tree.pack(side="left", fill="both", expand=True)
-        v_scroll.pack(side="right", fill="y")
-        h_scroll.pack(side="bottom", fill="x")
-
-        # Progress and status
-        progress_frame = ctk.CTkFrame(self.main_frame)
-        progress_frame.pack(fill="x", pady=(0, 10))
-        
-        self.progress_var = tk.DoubleVar()
-        self.progress_bar = ctk.CTkProgressBar(progress_frame, variable=self.progress_var)
-        self.progress_bar.pack(fill="x", padx=10, pady=(10, 5))
-        self.progress_bar.set(0)
-
-        self.status_var = tk.StringVar(value="Ready")
-        ctk.CTkLabel(progress_frame, textvariable=self.status_var, text_color="cyan", font=FONTS["main"]).pack(anchor="w", padx=10, pady=(0, 10))
-
-        # Control buttons
-        button_frame = ctk.CTkFrame(self.main_frame, fg_color="transparent")
-        button_frame.pack(fill="x", pady=10)
-
-        ctk.CTkButton(button_frame, text="Create Template", command=self.create_template, fg_color="#1f538d", font=FONTS["button"]).pack(side="left", padx=(0, 10))
-        ctk.CTkButton(button_frame, text="Run Tests", command=self.show_execution_dialog, fg_color="green", hover_color="#006400", width=150, font=FONTS["button"]).pack(side="left", padx=(0, 10))
-        ctk.CTkButton(button_frame, text="Stop", command=self.stop_tests, fg_color="red", hover_color="#8b0000", font=FONTS["button"]).pack(side="left", padx=(0, 10))
-        self.regenerate_btn = ctk.CTkButton(
-            button_frame,
-            text="Generate Custom Report",
-            command=self.regenerate_custom_report,
-            fg_color="#6a0dad",
-            hover_color="#4b0082",
-            font=FONTS["button"]
-        )
-        self.regenerate_btn.pack(side="left")
+        button(rep, "Open last report", self.open_allure_report, "secondary").pack(fill="x", padx=18, pady=(0, 8))
+        r2 = ctk.CTkFrame(rep, fg_color="transparent")
+        r2.pack(fill="x", padx=18, pady=(0, 8))
+        r2.grid_columnconfigure((0, 1), weight=1, uniform="r")
+        button(r2, "Generate HTML", self.generate_allure_html_report_manual, "secondary").grid(row=0, column=0, sticky="ew", padx=(0, 4))
+        button(r2, "Save report…", self.save_allure_report, "secondary").grid(row=0, column=1, sticky="ew", padx=(4, 0))
+        self.regenerate_btn = button(rep, "Custom report", self.regenerate_custom_report, "secondary")
+        self.regenerate_btn.pack(fill="x", padx=18, pady=(0, 12))
         ToolTip(self.regenerate_btn, "Generate a custom report from the existing allure-results folder\n(no need to re-run tests)")
 
-        self.ado_report_btn = ctk.CTkButton(
-            button_frame,
-            text="Report Failures ADO",
-            command=self.show_ado_report_dialog,
-            fg_color="#b85c00",
-            hover_color="#7a3c00",
-            font=FONTS["button"]
-        )
-        self.ado_report_btn.pack(side="left", padx=(10, 0))
+        section_label(rep, "Azure DevOps").pack(fill="x", padx=18, pady=(0, 2))
+        self.ado_report_btn = button(rep, "Report failures", self.show_ado_report_dialog, "ghost", anchor="w")
+        self.ado_report_btn.pack(fill="x", padx=12)
         ToolTip(self.ado_report_btn, "Report failures as bugs in Azure DevOps")
-
-        self.ado_update_bugs_btn = ctk.CTkButton(
-            button_frame,
-            text="Update QA Bugs",
-            command=self.show_update_bugs_dialog,
-            fg_color="#1a6b4a",
-            hover_color="#134d36",
-            font=FONTS["button"]
-        )
-        self.ado_update_bugs_btn.pack(side="left", padx=(10, 0))
+        self.ado_update_bugs_btn = button(rep, "Update QA bugs", self.show_update_bugs_dialog, "ghost", anchor="w")
+        self.ado_update_bugs_btn.pack(fill="x", padx=12)
         ToolTip(self.ado_update_bugs_btn, "For each executed test case, find its 'Ready for QA' bug in ADO\nand close it (pass) or reopen it (fail)")
-
-        self.ado_was_ever_reported_btn = ctk.CTkButton(
-            button_frame,
-            text="Was Ever Reported",
-            command=self.show_was_ever_reported_dialog,
-            fg_color="#4a4a8a",
-            hover_color="#33336b",
-            font=FONTS["button"]
-        )
-        self.ado_was_ever_reported_btn.pack(side="left", padx=(10, 0))
+        self.ado_was_ever_reported_btn = button(rep, "Was ever reported", self.show_was_ever_reported_dialog, "ghost", anchor="w")
+        self.ado_was_ever_reported_btn.pack(fill="x", padx=12, pady=(0, 12))
         ToolTip(self.ado_was_ever_reported_btn, "Find test cases that have a Closed bug in ADO\nbut no 'Ready for QA' bug — i.e. were ever reported but not currently in QA")
+
+        # Keep the run summary in step with the settings
+        for var in (self.file_path_var, self.execution_mode, self.target_env, self.new_target_env,
+                    self.execution_sequence, self.enable_parallel, self.worker_count, self.status_var):
+            var.trace_add("write", lambda *_: self._update_run_summary())
 
         # Initial state update
         self.on_mode_change()
+        self._update_run_summary()
+
+    def _update_run_summary(self):
+        """Restate what a run will do, so a wrong environment is hard to miss."""
+        path = self.file_path_var.get()
+        self._summary["Workbook"].configure(text=os.path.basename(path) if path else "—")
+        sheet = self.sheet_combo.get() if self.sheet_frame.winfo_manager() else self.current_sheet
+        self._summary["Sheet"].configure(text=sheet or "—")
+
+        mode = self.execution_mode.get()
+        legacy_env = "Production" if self.target_env.get() == "production" else "PTE"
+        new_env = self.new_target_env.get().upper() if self.new_target_env.get() == "uat" else self.new_target_env.get().title()
+        if mode == ExecutionMode.SYSTEM1_ONLY:
+            target, prod = f"Legacy · {legacy_env}", legacy_env == "Production"
+        elif mode == ExecutionMode.SYSTEM2_ONLY:
+            target, prod = f"2.0 · {new_env}", False
+        elif mode == ExecutionMode.BOTH_SYSTEMS:
+            target, prod = f"Legacy · {legacy_env}  +  2.0 · {new_env}", legacy_env == "Production"
+        else:
+            target, prod = "Legacy · PTE  +  Production", True
+        self._summary["Target"].configure(text=target, text_color=COLORS["danger"] if prod else COLORS["text"])
+
+        seq = "Full scenario" if self.execution_sequence.get() == "full_scenario" else "Single API"
+        if self.enable_parallel.get():
+            seq += f" · parallel ({self.worker_count.get()})"
+        self._summary["Mode"].configure(text=seq)
+
+        if prod and not self.prod_warning.winfo_manager():
+            self.prod_warning.pack(fill="x", padx=18, pady=(0, 10), before=self.run_btn)
+        elif not prod and self.prod_warning.winfo_manager():
+            self.prod_warning.pack_forget()
+        self.prod_warning.configure(text="  ⚠  Requests will be sent to Production.")
 
 
     # ──────────────────────────────────────────────────────────────────────────
@@ -503,12 +485,13 @@ class BatchTab:
 
         dialog = ctk.CTkToplevel(self.frame)
         dialog.title("Azure DevOps Connection")
-        dialog.geometry("560x640")
+        dialog.geometry("580x660")
         dialog.resizable(False, False)
         dialog.transient(self.frame)
         dialog.grab_set()
 
-        ctk.CTkLabel(dialog, text="Azure DevOps Wizard", font=FONTS["sub_header"]).pack(pady=(15, 5))
+        page_header(dialog, "Azure DevOps", "Connect, pick the project and parent PBI, then set the bug fields.",
+                    wraplength=500).pack(fill="x", padx=20, pady=(16, 12))
 
         url_var      = tk.StringVar(value="https://devops.malaffi.ae/ADHDS")
         pat_var      = tk.StringVar()
@@ -518,28 +501,31 @@ class BatchTab:
         severity_var = tk.StringVar(value="3 - Medium")
         assignee_var = tk.StringVar()
 
-        step1_frame = ctk.CTkFrame(dialog)
-        step1_frame.pack(fill="x", padx=20, pady=5)
+        step1_frame = card(dialog)
+        step1_frame.pack(fill="x", padx=20, pady=(0, 12))
         
-        ctk.CTkLabel(step1_frame, text="1. Server Details", font=FONTS["main_bold"]).pack(anchor="w", padx=10, pady=(10,5))
+        card_title(step1_frame, "1. Server").pack(fill="x", padx=18, pady=(14, 8))
         
         row1 = ctk.CTkFrame(step1_frame, fg_color="transparent")
-        row1.pack(fill="x", padx=10, pady=2)
-        ctk.CTkLabel(row1, text="ADO URL:", width=100, anchor="w", font=FONTS["main"]).pack(side="left")
-        ctk.CTkEntry(row1, textvariable=url_var, width=350, placeholder_text="e.g. http://server/tfs/DefaultCollection", font=FONTS["main"]).pack(side="left", padx=5)
+        row1.pack(fill="x", padx=18, pady=2)
+        ctk.CTkLabel(row1, text="ADO URL", width=90, anchor="w", font=FONTS["main"], text_color=COLORS["text_sub"]).pack(side="left")
+        ctk.CTkEntry(row1, textvariable=url_var, width=380, placeholder_text="e.g. http://server/tfs/DefaultCollection", font=FONTS["main"]).pack(side="left", padx=5)
 
         row3 = ctk.CTkFrame(step1_frame, fg_color="transparent")
-        row3.pack(fill="x", padx=10, pady=2)
-        ctk.CTkLabel(row3, text="PAT:", width=100, anchor="w", font=FONTS["main"]).pack(side="left")
-        ctk.CTkEntry(row3, textvariable=pat_var, width=200, show="*", font=FONTS["main"]).pack(side="left", padx=5)
+        row3.pack(fill="x", padx=18, pady=2)
+        ctk.CTkLabel(row3, text="PAT", width=90, anchor="w", font=FONTS["main"], text_color=COLORS["text_sub"]).pack(side="left")
+        ctk.CTkEntry(row3, textvariable=pat_var, width=240, show="*", font=FONTS["main"]).pack(side="left", padx=5)
 
-        status_label = ctk.CTkLabel(dialog, text="", text_color="cyan", font=FONTS["main"])
-        status_label.pack(pady=5)
+        btn_connect = button(row3, "Test connection", variant="secondary", width=130)
+        btn_connect.pack(side="left", padx=5)
 
-        step2_frame = ctk.CTkFrame(dialog)
-        step2_frame.pack(fill="x", padx=20, pady=5)
+        status_label = ctk.CTkLabel(step1_frame, text="", text_color=COLORS["info"], font=FONTS["small"], anchor="w")
+        status_label.pack(fill="x", padx=(113, 18), pady=(2, 10))
+
+        step2_frame = card(dialog)
+        step2_frame.pack(fill="x", padx=20, pady=(0, 12))
         
-        ctk.CTkLabel(step2_frame, text="2. Project & PBI", font=FONTS["main_bold"]).pack(anchor="w", padx=10, pady=(10,5))
+        card_title(step2_frame, "2. Project and PBI").pack(fill="x", padx=18, pady=(14, 8))
         
         def on_project_selected(value):
             if value and value != "Select a project":
@@ -547,76 +533,73 @@ class BatchTab:
                 btn_verify_pbi.configure(state="normal")
 
         row4 = ctk.CTkFrame(step2_frame, fg_color="transparent")
-        row4.pack(fill="x", padx=10, pady=2)
-        ctk.CTkLabel(row4, text="Project:", width=100, anchor="w", font=FONTS["main"]).pack(side="left")
+        row4.pack(fill="x", padx=18, pady=2)
+        ctk.CTkLabel(row4, text="Project", width=90, anchor="w", font=FONTS["main"], text_color=COLORS["text_sub"]).pack(side="left")
         proj_combo = ctk.CTkOptionMenu(row4, variable=project_var, values=["Select a project"], width=250, font=FONTS["main"], state="disabled", command=on_project_selected)
         proj_combo.pack(side="left", padx=5)
 
         row5 = ctk.CTkFrame(step2_frame, fg_color="transparent")
-        row5.pack(fill="x", padx=10, pady=2)
-        ctk.CTkLabel(row5, text="PBI ID:", width=100, anchor="w", font=FONTS["main"]).pack(side="left")
+        row5.pack(fill="x", padx=18, pady=2)
+        ctk.CTkLabel(row5, text="PBI ID", width=90, anchor="w", font=FONTS["main"], text_color=COLORS["text_sub"]).pack(side="left")
         pbi_entry = ctk.CTkEntry(row5, textvariable=pbi_id_var, width=120, font=FONTS["main"], state="disabled")
         pbi_entry.pack(side="left", padx=5)
         
-        btn_verify_pbi = ctk.CTkButton(row5, text="Verify PBI", width=100, state="disabled")
+        btn_verify_pbi = button(row5, "Verify PBI", variant="secondary", width=100, state="disabled")
         btn_verify_pbi.pack(side="left", padx=5)
 
-        pbi_name_label = ctk.CTkLabel(step2_frame, text="", text_color="lightgreen", font=FONTS["main"])
-        pbi_name_label.pack(anchor="w", padx=120, pady=2)
+        pbi_name_label = ctk.CTkLabel(step2_frame, text="", text_color=COLORS["success"], font=FONTS["small"], anchor="w")
+        pbi_name_label.pack(fill="x", padx=(113, 18), pady=(2, 10))
 
-        step3_frame = ctk.CTkFrame(dialog)
-        step3_frame.pack(fill="x", padx=20, pady=5)
-        ctk.CTkLabel(step3_frame, text="3. Bug Details", font=FONTS["main_bold"]).pack(anchor="w", padx=10, pady=(10, 5))
+        step3_frame = card(dialog)
+        step3_frame.pack(fill="x", padx=20, pady=(0, 12))
+        card_title(step3_frame, "3. Bug details").pack(fill="x", padx=18, pady=(14, 8))
 
         row_pri = ctk.CTkFrame(step3_frame, fg_color="transparent")
-        row_pri.pack(fill="x", padx=10, pady=2)
-        ctk.CTkLabel(row_pri, text="Priority:", width=100, anchor="w", font=FONTS["main"]).pack(side="left")
+        row_pri.pack(fill="x", padx=18, pady=2)
+        ctk.CTkLabel(row_pri, text="Priority", width=90, anchor="w", font=FONTS["main"], text_color=COLORS["text_sub"]).pack(side="left")
         ctk.CTkOptionMenu(row_pri, variable=priority_var, values=["1", "2", "3", "4"], width=80, font=FONTS["main"]).pack(side="left", padx=5)
 
         row_sev = ctk.CTkFrame(step3_frame, fg_color="transparent")
-        row_sev.pack(fill="x", padx=10, pady=2)
-        ctk.CTkLabel(row_sev, text="Severity:", width=100, anchor="w", font=FONTS["main"]).pack(side="left")
+        row_sev.pack(fill="x", padx=18, pady=2)
+        ctk.CTkLabel(row_sev, text="Severity", width=90, anchor="w", font=FONTS["main"], text_color=COLORS["text_sub"]).pack(side="left")
         ctk.CTkOptionMenu(row_sev, variable=severity_var,
                           values=["1 - Critical", "2 - High", "3 - Medium", "4 - Low"],
                           width=200, font=FONTS["main"]).pack(side="left", padx=5)
 
         row_asn = ctk.CTkFrame(step3_frame, fg_color="transparent")
-        row_asn.pack(fill="x", padx=10, pady=2)
-        ctk.CTkLabel(row_asn, text="Assignee:", width=100, anchor="w", font=FONTS["main"]).pack(side="left")
+        row_asn.pack(fill="x", padx=18, pady=(2, 14))
+        ctk.CTkLabel(row_asn, text="Assignee", width=90, anchor="w", font=FONTS["main"], text_color=COLORS["text_sub"]).pack(side="left")
         ctk.CTkEntry(row_asn, textvariable=assignee_var, width=300, font=FONTS["main"],
                      placeholder_text="Leave blank to auto-assign to yourself").pack(side="left", padx=5)
 
         btn_frame = ctk.CTkFrame(dialog, fg_color="transparent")
-        btn_frame.pack(fill="x", padx=20, pady=(15, 10))
+        btn_frame.pack(fill="x", padx=20, pady=(4, 16))
 
-        btn_cancel = ctk.CTkButton(btn_frame, text="Cancel", fg_color="gray", hover_color="#404040", font=FONTS["button"])
-        btn_cancel.pack(side="left", expand=True, padx=5)
+        btn_start = button(btn_frame, "Start reporting", variant="primary", width=150, state="disabled")
+        btn_start.pack(side="right")
 
-        btn_connect = ctk.CTkButton(step1_frame, text="Test Connection", width=120)
-        btn_connect.pack(pady=10)
-
-        btn_start = ctk.CTkButton(btn_frame, text="Start Reporting", fg_color="#1f538d", font=FONTS["button"], state="disabled")
-        btn_start.pack(side="left", expand=True, padx=5)
+        btn_cancel = button(btn_frame, "Cancel", variant="secondary", width=100)
+        btn_cancel.pack(side="right", padx=(0, 8))
 
         def on_test_connection():
             u, pat = url_var.get().strip(), pat_var.get().strip()
             if not u:
-                status_label.configure(text="Please provide the ADO URL.", text_color="red")
+                status_label.configure(text="Please provide the ADO URL.", text_color=COLORS["danger"])
                 return
-            status_label.configure(text="Testing connection...", text_color="cyan")
+            status_label.configure(text="Testing connection...", text_color=COLORS["info"])
             dialog.update_idletasks()
             
             def do_test():
                 ok, msg, projs = test_ado_connection(u, pat)
                 def do_update():
                     if ok:
-                        status_label.configure(text=msg, text_color="lightgreen")
+                        status_label.configure(text=msg, text_color=COLORS["success"])
                         if projs:
                             proj_combo.configure(values=projs, state="normal")
                             project_var.set(projs[0])
                             on_project_selected(projs[0])
                     else:
-                        status_label.configure(text=msg, text_color="red")
+                        status_label.configure(text=msg, text_color=COLORS["danger"])
                 try: dialog.after(0, do_update)
                 except: pass
             threading.Thread(target=do_test, daemon=True).start()
@@ -625,19 +608,19 @@ class BatchTab:
             u, pat = url_var.get().strip(), pat_var.get().strip()
             proj, pbi = project_var.get().strip(), pbi_id_var.get().strip()
             if not pbi:
-                pbi_name_label.configure(text="Please enter a PBI ID.", text_color="red")
+                pbi_name_label.configure(text="Please enter a PBI ID.", text_color=COLORS["danger"])
                 return
-            pbi_name_label.configure(text="Verifying PBI...", text_color="cyan")
+            pbi_name_label.configure(text="Verifying PBI...", text_color=COLORS["info"])
             dialog.update_idletasks()
             
             def do_verify():
                 ok, msg = get_pbi_details(u, proj, pbi, pat)
                 def do_update():
                     if ok:
-                        pbi_name_label.configure(text=msg, text_color="lightgreen")
+                        pbi_name_label.configure(text=msg, text_color=COLORS["success"])
                         btn_start.configure(state="normal")
                     else:
-                        pbi_name_label.configure(text=msg, text_color="red")
+                        pbi_name_label.configure(text=msg, text_color=COLORS["danger"])
                         btn_start.configure(state="disabled")
                 try: dialog.after(0, do_update)
                 except: pass
@@ -709,23 +692,21 @@ class BatchTab:
 
         dialog = ctk.CTkToplevel(self.frame)
         dialog.title("Report Failures to Azure DevOps")
-        dialog.geometry("1080x660")
+        dialog.geometry("1120x760")
         dialog.minsize(900, 520)
         dialog.resizable(True, True)
         dialog.transient(self.frame)
         dialog.grab_set()
 
         # ── Header
-        hdr = ctk.CTkFrame(dialog, fg_color="transparent")
+        hdr = page_header(dialog, "Report failures to Azure DevOps",
+                          "Pick a tag, choose the cases to report and preview each bug before it is created.")
         hdr.pack(fill="x", padx=15, pady=(12, 0))
-        ctk.CTkLabel(hdr, text="Select & Preview Failures for ADO Reporting",
-                     font=FONTS["sub_header"]).pack(side="left")
 
         # ── Tag selector
-        tag_frame = ctk.CTkFrame(dialog)
-        tag_frame.pack(fill="x", padx=15, pady=(8, 6))
-        ctk.CTkLabel(tag_frame, text="Filter by Tag:",
-                     font=FONTS["main_bold"]).grid(row=0, column=0, padx=(10, 14), pady=(8, 2), sticky="w")
+        tag_frame = card(dialog)
+        tag_frame.pack(fill="x", padx=15, pady=(10, 8))
+        card_title(tag_frame, "Filter by tag").grid(row=0, column=0, columnspan=4, padx=(18, 14), pady=(12, 2), sticky="w")
 
         selected_tag_var = tk.StringVar(value="")
         _COLS = 4
@@ -734,13 +715,13 @@ class BatchTab:
                 tag_frame, text=display_name,
                 variable=selected_tag_var, value=display_name,
                 font=FONTS["main"]
-            ).grid(row=1 + i // _COLS, column=i % _COLS, padx=10, pady=4, sticky="w")
+            ).grid(row=1 + i // _COLS, column=i % _COLS, padx=(18, 10), pady=4, sticky="w")
 
         scan_status_var = tk.StringVar(value="← Select a tag to load failures")
         scan_lbl = ctk.CTkLabel(tag_frame, textvariable=scan_status_var,
-                                font=FONTS["main"], text_color="gray")
+                                font=FONTS["small"], text_color=COLORS["text_sub"])
         _last_row = 1 + (len(report_tags) - 1) // _COLS + 1
-        scan_lbl.grid(row=_last_row, column=0, columnspan=_COLS, padx=10, pady=(2, 8), sticky="w")
+        scan_lbl.grid(row=_last_row, column=0, columnspan=_COLS, padx=18, pady=(2, 10), sticky="w")
 
         def _fingerprint(failure):
             tags = [t.lower() for t in failure.get("all_tags", [])]
@@ -782,17 +763,17 @@ class BatchTab:
                 f"{len(failures)} failure(s) found  |  {distinct_bugs} distinct bug(s)  "
                 f"— use \"Unique Only\" to auto-select one per bug"
             )
-            scan_lbl.configure(text_color="lightgreen")
+            scan_lbl.configure(text_color=COLORS["success"])
             if from_checkbox:
                 _rebuild_list(failures)
                 _select_unique_only()
 
         # ── Uniqueness criteria checkboxes
-        fp_frame = ctk.CTkFrame(dialog)
-        fp_frame.pack(fill="x", padx=15, pady=(0, 4))
-        ctk.CTkLabel(fp_frame, text="Unique By:", font=FONTS["main_bold"]).pack(anchor="w", padx=(10, 8), pady=(6, 0))
+        fp_frame = card(dialog)
+        fp_frame.pack(fill="x", padx=15, pady=(0, 8))
+        card_title(fp_frame, "Unique by", "failures with the same values count as one bug").pack(fill="x", padx=18, pady=(12, 4))
         fp_row1 = ctk.CTkFrame(fp_frame, fg_color="transparent")
-        fp_row1.pack(fill="x", padx=4, pady=(2, 0))
+        fp_row1.pack(fill="x", padx=10, pady=(2, 0))
         for _fp_var, _fp_lbl in [
             (fp_use_transaction_type, "Transaction Type"),
             (fp_use_rule_id,          "Rule ID"),
@@ -803,7 +784,7 @@ class BatchTab:
             ctk.CTkCheckBox(fp_row1, text=_fp_lbl, variable=_fp_var, font=FONTS["main"],
                             command=_recompute_fingerprints).pack(side="left", padx=8, pady=2)
         fp_row2 = ctk.CTkFrame(fp_frame, fg_color="transparent")
-        fp_row2.pack(fill="x", padx=4, pady=(0, 4))
+        fp_row2.pack(fill="x", padx=10, pady=(0, 10))
         for _fp_var, _fp_lbl in [
             (fp_use_failure_reason,   "Failure Reason"),
             (fp_use_error_text,       "Error Text"),
@@ -818,13 +799,13 @@ class BatchTab:
         content.pack(fill="both", expand=True, padx=15, pady=(0, 5))
 
         # Left panel ────────────────────────────────────────────────────────────
-        left = ctk.CTkFrame(content)
-        left.pack(side="left", fill="both", expand=True, padx=(0, 6))
+        left = card(content)
+        left.pack(side="left", fill="both", expand=True, padx=(0, 8))
 
         ctrl_row = ctk.CTkFrame(left, fg_color="transparent")
-        ctrl_row.pack(fill="x", padx=5, pady=(5, 2))
+        ctrl_row.pack(fill="x", padx=10, pady=(10, 2))
         count_lbl = ctk.CTkLabel(ctrl_row, text="No failures loaded",
-                                 font=FONTS["main"], text_color="cyan")
+                                 font=FONTS["main_bold"], text_color=COLORS["text"])
         count_lbl.pack(side="left", padx=5)
 
         def _select_all():
@@ -865,15 +846,12 @@ class BatchTab:
             unique_only_active[0] = True
             dup_options_frame.pack(fill="x", padx=5, pady=(0, 2))
 
-        ctk.CTkButton(ctrl_row, text="None", width=55, fg_color="gray",
-                      hover_color="#404040", font=FONTS["small"],
-                      command=_select_none).pack(side="right", padx=2)
-        ctk.CTkButton(ctrl_row, text="All", width=55, fg_color="gray",
-                      hover_color="#404040", font=FONTS["small"],
-                      command=_select_all).pack(side="right", padx=2)
-        ctk.CTkButton(ctrl_row, text="Unique Only", width=90, fg_color="#1f538d",
-                      hover_color="#153a6b", font=FONTS["small"],
-                      command=_select_unique_only).pack(side="right", padx=2)
+        button(ctrl_row, "None", _select_none, "secondary", width=55, height=26,
+               font=FONTS["small"]).pack(side="right", padx=2)
+        button(ctrl_row, "All", _select_all, "secondary", width=55, height=26,
+               font=FONTS["small"]).pack(side="right", padx=2)
+        button(ctrl_row, "Unique only", _select_unique_only, "secondary", width=90, height=26,
+               font=FONTS["small"]).pack(side="right", padx=2)
 
         # ── Duplicate-comments option (shown only when "Unique Only" is active)
         dup_options_frame = ctk.CTkFrame(left, fg_color="transparent")
@@ -888,8 +866,8 @@ class BatchTab:
         tk.Spinbox(
             dup_row1, from_=1, to=10, textvariable=dup_max_var,
             width=3, justify="center",
-            bg="#2b2b2b", fg="white", buttonbackground="#3a3a3a",
-            relief="flat", highlightthickness=0,
+            bg=c("bg_field"), fg=c("text"), buttonbackground=c("bg_head"),
+            relief="flat", highlightthickness=1, highlightbackground=c("line"),
         ).pack(side="left", padx=(2, 4))
         ctk.CTkLabel(
             dup_row1, text="comments per bug", font=FONTS["small"],
@@ -902,45 +880,42 @@ class BatchTab:
         # ── Pagination bar
         page_info_var = tk.StringVar(value="")
         page_bar = ctk.CTkFrame(left, fg_color="transparent")
-        page_bar.pack(fill="x", padx=5, pady=(0, 2))
+        page_bar.pack(fill="x", padx=10, pady=(0, 2))
         prev_page_btn = ctk.CTkButton(
-            page_bar, text="◀ Prev", width=70, fg_color="gray",
-            hover_color="#404040", font=FONTS["small"],
+            page_bar, text="◀ Prev", width=70, **btn_style("ghost"),
             command=lambda: _render_page(current_page_ref[0] - 1),
             state="disabled")
         prev_page_btn.pack(side="left", padx=2)
         ctk.CTkLabel(page_bar, textvariable=page_info_var,
-                     font=FONTS["small"], text_color="gray").pack(
+                     font=FONTS["small"], text_color=COLORS["text_sub"]).pack(
             side="left", padx=8, expand=True)
         next_page_btn = ctk.CTkButton(
-            page_bar, text="Next ▶", width=70, fg_color="gray",
-            hover_color="#404040", font=FONTS["small"],
+            page_bar, text="Next ▶", width=70, **btn_style("ghost"),
             command=lambda: _render_page(current_page_ref[0] + 1),
             state="disabled")
         next_page_btn.pack(side="right", padx=2)
 
-        list_scroll = ctk.CTkScrollableFrame(left)
-        list_scroll.pack(fill="both", expand=True, padx=5, pady=(0, 5))
+        list_scroll = ctk.CTkScrollableFrame(left, fg_color="transparent")
+        list_scroll.pack(fill="both", expand=True, padx=6, pady=(0, 8))
 
         # Right panel (preview) ───────────────────────────────────────────
-        right = ctk.CTkFrame(content, width=440)
+        right = card(content, width=440)
         right.pack(side="right", fill="both")
         right.pack_propagate(False)
 
-        ctk.CTkLabel(right, text="Bug Preview",
-                     font=FONTS["main_bold"]).pack(anchor="w", padx=10, pady=(8, 2))
+        card_title(right, "Bug preview").pack(fill="x", padx=14, pady=(12, 2))
         preview_title_var = tk.StringVar(value="")
         ctk.CTkLabel(right, textvariable=preview_title_var, font=FONTS["main"],
                      wraplength=410, justify="left", anchor="w").pack(
-            fill="x", padx=10, pady=(0, 4))
+            fill="x", padx=14, pady=(0, 4))
             
         att_sel_frame = ctk.CTkFrame(right, fg_color="transparent")
-        att_sel_frame.pack(fill="x", padx=10, pady=(2, 2))
+        att_sel_frame.pack(fill="x", padx=14, pady=(2, 2))
         row1 = ctk.CTkFrame(att_sel_frame, fg_color="transparent")
         row1.pack(fill="x", pady=1)
         
 
-        ctk.CTkLabel(row1, text="Include:", font=FONTS["main_bold"]).pack(side="left", padx=(0, 5))
+        ctk.CTkLabel(row1, text="Include", font=FONTS["small"], text_color=COLORS["text_sub"]).pack(side="left", padx=(0, 5))
         
         def _on_att_check_changed():
             if active_row[0]:
@@ -968,26 +943,26 @@ class BatchTab:
         ctk.CTkCheckBox(row1, text="Req",        variable=inc_req_var,        font=FONTS["small"], width=10, command=_on_att_check_changed).pack(side="left", padx=5)
         ctk.CTkCheckBox(row1, text="Assertions", variable=inc_assertions_var, font=FONTS["small"], width=10, command=_on_att_check_changed).pack(side="left", padx=5)
 
-        apply_all_btn = ctk.CTkButton(row1, text="Apply All", width=60, height=20, font=FONTS["small"], command=_apply_attachments_to_all)
+        apply_all_btn = button(row1, "Apply to all", _apply_attachments_to_all, "ghost", width=80, height=24, font=FONTS["small"])
         apply_all_btn.pack(side="right", padx=(5, 0))
 
-        ctk.CTkFrame(right, height=1, fg_color="gray30").pack(fill="x", padx=8, pady=2)
+        ctk.CTkFrame(right, height=1, fg_color=COLORS["line"]).pack(fill="x", padx=12, pady=2)
 
-        tab_view = ctk.CTkTabview(right)
-        tab_view.pack(fill="both", expand=True, padx=5, pady=(0, 5))
+        tab_view = ctk.CTkTabview(right, fg_color="transparent", segmented_button_selected_color=COLORS["primary_soft"], segmented_button_selected_hover_color=COLORS["primary_soft"], text_color=COLORS["text"])
+        tab_view.pack(fill="both", expand=True, padx=8, pady=(0, 8))
         for t in ["Request", "Assertions"]:
             tab_view.add(t)
 
         no_sel_lbl = ctk.CTkLabel(
             right, text="← Click a case\nto preview the bug",
-            font=FONTS["main"], text_color="gray50", justify="center")
+            font=FONTS["main"], text_color=COLORS["text_sub"], fg_color=COLORS["bg_field"], justify="center")
         no_sel_lbl.place(relx=0.5, rely=0.55, anchor="center")
 
         def _make_tab_txt(tab_name):
             frame = tab_view.tab(tab_name)
-            txt = tk.Text(frame, bg="#1a1a2e", fg="#d4d4d4",
-                          font=("Courier", 9), wrap="word",
-                          relief="flat", state="disabled", borderwidth=0)
+            txt = tk.Text(frame, wrap="word", state="disabled")
+            style_text_widget(txt)
+            txt.configure(font=(FONTS["code"][0], 10))
             sc = ttk.Scrollbar(frame, command=txt.yview)
             txt.configure(yscrollcommand=sc.set)
             sc.pack(side="right", fill="y")
@@ -1059,7 +1034,7 @@ class BatchTab:
 
         # ── Bottom buttons (declared early so rebuild_list can reference report_btn)
         bot = ctk.CTkFrame(dialog, fg_color="transparent")
-        bot.pack(fill="x", padx=15, pady=(2, 12))
+        bot.pack(fill="x", padx=15, pady=(4, 14))
 
         def on_cancel():
             cancelled[0] = True
@@ -1104,20 +1079,17 @@ class BatchTab:
             result_ref[0] = selected
             dialog.destroy()
 
-        ctk.CTkButton(bot, text="Cancel", command=on_cancel,
-                      fg_color="gray", hover_color="#404040",
-                      font=FONTS["button"]).pack(side="left")
-
-        ctk.CTkLabel(bot, text="Add Tags (comma separated):", font=FONTS["main_bold"]).pack(side="left", padx=(20, 5))
+        ctk.CTkLabel(bot, text="Add tags", font=FONTS["main"], text_color=COLORS["text_sub"]).pack(side="left", padx=(0, 5))
         ctk.CTkEntry(bot, textvariable=tags_var, font=FONTS["main"], width=250, placeholder_text="e.g. Sprint-1, Regression").pack(side="left", padx=5)
 
-        ctk.CTkCheckBox(bot, text="Check Existing Bugs", variable=check_existing_var, font=FONTS["small"]).pack(side="left", padx=15)
+        ctk.CTkCheckBox(bot, text="Check existing bugs", variable=check_existing_var, font=FONTS["main"]).pack(side="left", padx=15)
 
         report_btn = ctk.CTkButton(
             bot, text="Report Selected (0)", command=on_report,
-            fg_color="#b85c00", hover_color="#7a3c00",
-            font=FONTS["button"], state="disabled")
+            **btn_style("primary"), state="disabled")
         report_btn.pack(side="right")
+
+        button(bot, "Cancel", on_cancel, "secondary", width=100).pack(side="right", padx=(0, 8))
 
         # ── Helpers that reference report_btn
         def _update_count(*_):
@@ -1153,7 +1125,7 @@ class BatchTab:
             if not total:
                 ctk.CTkLabel(list_scroll,
                              text="No failures found for this tag.",
-                             font=FONTS["main"], text_color="gray").pack(pady=20)
+                             font=FONTS["main"], text_color=COLORS["text_sub"]).pack(pady=20)
                 page_info_var.set("")
                 prev_page_btn.configure(state="disabled")
                 next_page_btn.configure(state="disabled")
@@ -1182,7 +1154,7 @@ class BatchTab:
                 var.trace_add("write", _on_check_changed)
                 check_vars.append(var)
 
-                base_color = "#2a2a2a" if i_local % 2 == 0 else "#242424"
+                base_color = COLORS["bg_card"] if i_local % 2 == 0 else COLORS["bg_field"]
                 row = ctk.CTkFrame(list_scroll, fg_color=base_color, corner_radius=4)
                 row.pack(fill="x", pady=1, padx=2)
                 row_frames.append(row)
@@ -1203,7 +1175,7 @@ class BatchTab:
                     err_lbl = ctk.CTkLabel(
                         text_frame,
                         text=failure["error_text"],
-                        anchor="w", font=FONTS["small"], text_color="gray", wraplength=270)
+                        anchor="w", font=FONTS["small"], text_color=COLORS["text_sub"], wraplength=270)
                     err_lbl.pack(fill="x")
 
                 def _on_click(ev=None, f=failure, r=row):
@@ -1211,11 +1183,11 @@ class BatchTab:
                         prev = active_row[0]
                         try:
                             pi = row_frames.index(prev)
-                            prev.configure(fg_color="#2a2a2a" if pi % 2 == 0 else "#242424")
+                            prev.configure(fg_color=COLORS["bg_card"] if pi % 2 == 0 else COLORS["bg_field"])
                         except ValueError:
                             pass
                     active_row[0] = r
-                    r.configure(fg_color="#1f538d")
+                    r.configure(fg_color=COLORS["primary_soft"])
                     _show_preview(f)
 
                 row.bind("<Button-1>", _on_click)
@@ -1235,7 +1207,7 @@ class BatchTab:
             if not tag:
                 return
             scan_status_var.set("Scanning…")
-            scan_lbl.configure(text_color="cyan")
+            scan_lbl.configure(text_color=COLORS["info"])
             dialog.update_idletasks()
 
             def _do_scan():
@@ -1262,12 +1234,12 @@ class BatchTab:
                 _recompute_fingerprints(found)
                 if not n:
                     scan_status_var.set("No failures found")
-                    scan_lbl.configure(text_color="orange")
+                    scan_lbl.configure(text_color=COLORS["warning"])
                 _rebuild_list(found)
 
             def _on_err(err):
                 scan_status_var.set(f"Error: {err}")
-                scan_lbl.configure(text_color="red")
+                scan_lbl.configure(text_color=COLORS["danger"])
 
             threading.Thread(target=_do_scan, daemon=True).start()
 
@@ -1286,29 +1258,35 @@ class BatchTab:
 
         dialog = ctk.CTkToplevel(self.frame)
         dialog.title("Reporting Bugs to Azure DevOps")
-        dialog.geometry("620x450")
+        dialog.geometry("660x520")
         dialog.resizable(True, True)
         dialog.transient(self.frame)
         dialog.grab_set()
 
-        ctk.CTkLabel(dialog, text="Creating Bugs in Azure DevOps...", font=FONTS["sub_header"]).pack(pady=(15, 5))
+        page_header(dialog, 'Creating bugs in Azure DevOps', 'Each selected failure is checked and reported. The window can be closed when the run finishes.',
+                    wraplength=560).pack(fill="x", padx=20, pady=(16, 10))
+
+        run_card = card(dialog)
+        run_card.pack(fill="both", expand=True, padx=20, pady=(0, 12))
 
         progress_var = tk.DoubleVar()
-        progress_bar = ctk.CTkProgressBar(dialog, variable=progress_var)
-        progress_bar.pack(fill="x", padx=20, pady=5)
+        progress_bar = ctk.CTkProgressBar(run_card, variable=progress_var)
+        progress_bar.pack(fill="x", padx=18, pady=(16, 6))
         progress_bar.set(0)
 
-        status_lbl = ctk.CTkLabel(dialog, text="Starting...", font=FONTS["main"], text_color="cyan")
-        status_lbl.pack(pady=(0, 5))
+        status_lbl = ctk.CTkLabel(run_card, text="Starting...", font=FONTS["main"], text_color=COLORS["info"], anchor="w")
+        status_lbl.pack(fill="x", padx=18, pady=(0, 6))
 
-        log_box = tk.Text(dialog, height=15, bg="#1e1e1e", fg="white", font=("Courier", 10), state="disabled", relief="flat")
-        log_box.pack(fill="both", expand=True, padx=20, pady=5)
-        log_box.tag_config("ok",    foreground="#4caf50")
-        log_box.tag_config("error", foreground="#f44336")
-        log_box.tag_config("info",  foreground="#82aaff")
+        log_box = tk.Text(run_card, height=15, state="disabled")
+        style_text_widget(log_box)
+        log_box.configure(font=(FONTS["code"][0], 10))
+        log_box.pack(fill="both", expand=True, padx=18, pady=(0, 16))
+        log_box.tag_config("ok",      foreground=c("success"))
+        log_box.tag_config("error",   foreground=c("danger"))
+        log_box.tag_config("info",    foreground=c("primary"))
 
-        close_btn = ctk.CTkButton(dialog, text="Close", command=dialog.destroy, fg_color="gray", hover_color="#404040", font=FONTS["button"], state="disabled")
-        close_btn.pack(pady=(5, 15))
+        close_btn = button(dialog, "Close", dialog.destroy, "primary", width=110, state="disabled")
+        close_btn.pack(anchor="e", padx=20, pady=(0, 16))
 
         def log(text, tag="info"):
             def _do():
@@ -1478,20 +1456,16 @@ class BatchTab:
 
         dialog = ctk.CTkToplevel(self.frame)
         dialog.title("Failure Tag Scope")
-        dialog.geometry("480x520")
+        dialog.geometry("480x600")
         dialog.minsize(480, 400)
         dialog.resizable(True, True)
         dialog.transient(self.frame)
         dialog.grab_set()
 
-        ctk.CTkLabel(dialog, text="Failure tags tested in this run:", font=FONTS["sub_header"]).pack(pady=(15, 5))
-        ctk.CTkLabel(
-            dialog,
-            text="Only bugs whose failure tag is checked below will be processed.\n"
-                 "Bugs with an unchecked failure tag are skipped entirely.",
-            font=FONTS["main"],
-            justify="center",
-        ).pack(pady=(0, 10))
+        page_header(dialog, "Failure tags in scope",
+                    "Only bugs whose failure tag is checked below will be processed. "
+                    "Bugs with an unchecked failure tag are skipped entirely.",
+                    wraplength=420).pack(fill="x", padx=20, pady=(16, 12))
 
         # System 1/2-only modes only ever emit "System 1 ..." tags (system_index
         # defaults to 1 for a lone system under test — see _execute_system2_only
@@ -1515,12 +1489,14 @@ class BatchTab:
             ]
 
         vars_ = {}
-        checks_frame = ctk.CTkFrame(dialog)
-        checks_frame.pack(fill="x", padx=30, pady=5)
+        checks_frame = card(dialog)
+        checks_frame.pack(fill="both", expand=True, padx=20, pady=(0, 12))
+        card_title(checks_frame, "Failure tags tested in this run").pack(fill="x", padx=18, pady=(14, 8))
         for tag_key, label in all_tags:
             var = tk.BooleanVar(value=(tag_key in pre_selected))
             vars_[tag_key] = var
-            ctk.CTkCheckBox(checks_frame, text=label, variable=var, font=FONTS["main"]).pack(anchor="w", pady=4)
+            ctk.CTkCheckBox(checks_frame, text=label, variable=var, font=FONTS["main"]).pack(anchor="w", padx=18, pady=4)
+        ctk.CTkFrame(checks_frame, fg_color="transparent", height=10).pack()
 
         def on_confirm():
             selected = {k for k, v in vars_.items() if v.get()}
@@ -1531,9 +1507,9 @@ class BatchTab:
             dialog.destroy()
 
         btn_frame = ctk.CTkFrame(dialog, fg_color="transparent")
-        btn_frame.pack(pady=(15, 15))
-        ctk.CTkButton(btn_frame, text="Confirm", command=on_confirm, font=FONTS["button"]).pack(side="left", padx=10)
-        ctk.CTkButton(btn_frame, text="Cancel", command=on_cancel, fg_color="gray", hover_color="#404040", font=FONTS["button"]).pack(side="left", padx=10)
+        btn_frame.pack(fill="x", padx=20, pady=(0, 16))
+        button(btn_frame, "Confirm", on_confirm, "primary", width=110).pack(side="right")
+        button(btn_frame, "Cancel", on_cancel, "secondary", width=100).pack(side="right", padx=(0, 8))
 
         dialog.protocol("WM_DELETE_WINDOW", on_cancel)
         self.frame.wait_window(dialog)
@@ -1548,18 +1524,15 @@ class BatchTab:
 
         dialog = ctk.CTkToplevel(self.frame)
         dialog.title("Bug Match Configuration")
-        dialog.geometry("460x600")
+        dialog.geometry("460x580")
         dialog.resizable(False, False)
         dialog.transient(self.frame)
         dialog.grab_set()
 
-        ctk.CTkLabel(dialog, text="Match bugs using:", font=FONTS["sub_header"]).pack(pady=(15, 5))
-        ctk.CTkLabel(
-            dialog,
-            text="Select the fields to use when searching for a matching\n'Ready for QA' bug in ADO for each test case.",
-            font=FONTS["main"],
-            justify="center",
-        ).pack(pady=(0, 10))
+        page_header(dialog, "Bug matching",
+                    "Select the fields to use when searching for a matching "
+                    "'Ready for QA' bug in ADO for each test case.",
+                    wraplength=400).pack(fill="x", padx=20, pady=(16, 12))
 
         fields = [
             ("transaction_type", "Transaction Type"),
@@ -1587,28 +1560,29 @@ class BatchTab:
         }
 
         vars_ = {}
-        checks_frame = ctk.CTkFrame(dialog)
-        checks_frame.pack(fill="x", padx=30, pady=5)
+        checks_frame = card(dialog)
+        checks_frame.pack(fill="x", padx=20, pady=(0, 12))
+        card_title(checks_frame, "Match bugs using").pack(fill="x", padx=18, pady=(14, 8))
 
         for key, label in fields:
             var = tk.BooleanVar(value=True)
             vars_[key] = var
             cb = ctk.CTkCheckBox(checks_frame, text=label, variable=var, font=FONTS["main"])
-            cb.pack(anchor="w", pady=4)
+            cb.pack(anchor="w", padx=18, pady=4)
             if key in tooltips:
                 ToolTip(cb, tooltips[key])
 
         # Dynamic description label
-        ctk.CTkLabel(dialog, text="Matching logic:", font=FONTS["main"], text_color="#aaaaaa").pack(pady=(10, 2))
+        section_label(checks_frame, "Matching logic").pack(fill="x", padx=18, pady=(10, 2))
         desc_label = ctk.CTkLabel(
-            dialog,
+            checks_frame,
             text="",
-            font=FONTS["main"],
-            wraplength=400,
+            font=FONTS["small"],
+            wraplength=380,
             justify="left",
-            text_color="#e0e0e0",
+            text_color=COLORS["text_sub"],
         )
-        desc_label.pack(padx=30, anchor="w")
+        desc_label.pack(padx=18, pady=(0, 14), anchor="w")
 
         def build_description():
             selected = {k for k, v in vars_.items() if v.get()}
@@ -1660,9 +1634,9 @@ class BatchTab:
             dialog.destroy()
 
         btn_frame = ctk.CTkFrame(dialog, fg_color="transparent")
-        btn_frame.pack(pady=(10, 15))
-        ctk.CTkButton(btn_frame, text="Continue", command=on_confirm, font=FONTS["button"]).pack(side="left", padx=10)
-        ctk.CTkButton(btn_frame, text="Cancel", command=on_cancel, fg_color="gray", hover_color="#404040", font=FONTS["button"]).pack(side="left", padx=10)
+        btn_frame.pack(fill="x", padx=20, pady=(0, 16))
+        button(btn_frame, "Continue", on_confirm, "primary", width=110).pack(side="right")
+        button(btn_frame, "Cancel", on_cancel, "secondary", width=100).pack(side="right", padx=(0, 8))
 
         self.frame.wait_window(dialog)
         return result_ref[0]
@@ -1678,77 +1652,78 @@ class BatchTab:
 
         dialog = ctk.CTkToplevel(self.frame)
         dialog.title("Azure DevOps Connection")
-        dialog.geometry("560x420")
+        dialog.geometry("580x440")
         dialog.resizable(False, False)
         dialog.transient(self.frame)
         dialog.grab_set()
 
-        ctk.CTkLabel(dialog, text="Azure DevOps Connection", font=FONTS["sub_header"]).pack(pady=(15, 5))
+        page_header(dialog, "Azure DevOps", "Connect to the server and pick the project whose bugs to query.",
+                    wraplength=500).pack(fill="x", padx=20, pady=(16, 12))
 
         url_var     = tk.StringVar(value="https://devops.malaffi.ae/ADHDS")
         pat_var     = tk.StringVar()
         project_var = tk.StringVar()
 
-        step1_frame = ctk.CTkFrame(dialog)
-        step1_frame.pack(fill="x", padx=20, pady=5)
+        step1_frame = card(dialog)
+        step1_frame.pack(fill="x", padx=20, pady=(0, 12))
 
-        ctk.CTkLabel(step1_frame, text="1. Server Details", font=FONTS["main_bold"]).pack(anchor="w", padx=10, pady=(10, 5))
+        card_title(step1_frame, "1. Server").pack(fill="x", padx=18, pady=(14, 8))
 
         row1 = ctk.CTkFrame(step1_frame, fg_color="transparent")
-        row1.pack(fill="x", padx=10, pady=2)
-        ctk.CTkLabel(row1, text="ADO URL:", width=100, anchor="w", font=FONTS["main"]).pack(side="left")
-        ctk.CTkEntry(row1, textvariable=url_var, width=350, placeholder_text="e.g. http://server/tfs/DefaultCollection", font=FONTS["main"]).pack(side="left", padx=5)
+        row1.pack(fill="x", padx=18, pady=2)
+        ctk.CTkLabel(row1, text="ADO URL", width=90, anchor="w", font=FONTS["main"], text_color=COLORS["text_sub"]).pack(side="left")
+        ctk.CTkEntry(row1, textvariable=url_var, width=380, placeholder_text="e.g. http://server/tfs/DefaultCollection", font=FONTS["main"]).pack(side="left", padx=5)
 
         row2 = ctk.CTkFrame(step1_frame, fg_color="transparent")
-        row2.pack(fill="x", padx=10, pady=2)
-        ctk.CTkLabel(row2, text="PAT:", width=100, anchor="w", font=FONTS["main"]).pack(side="left")
-        ctk.CTkEntry(row2, textvariable=pat_var, width=200, show="*", font=FONTS["main"]).pack(side="left", padx=5)
+        row2.pack(fill="x", padx=18, pady=2)
+        ctk.CTkLabel(row2, text="PAT", width=90, anchor="w", font=FONTS["main"], text_color=COLORS["text_sub"]).pack(side="left")
+        ctk.CTkEntry(row2, textvariable=pat_var, width=240, show="*", font=FONTS["main"]).pack(side="left", padx=5)
 
-        btn_connect = ctk.CTkButton(step1_frame, text="Test Connection", width=120)
-        btn_connect.pack(pady=10)
+        btn_connect = button(row2, "Test connection", variant="secondary", width=130)
+        btn_connect.pack(side="left", padx=5)
 
-        status_label = ctk.CTkLabel(dialog, text="", text_color="cyan", font=FONTS["main"])
-        status_label.pack(pady=5)
+        status_label = ctk.CTkLabel(step1_frame, text="", text_color=COLORS["info"], font=FONTS["small"], anchor="w")
+        status_label.pack(fill="x", padx=(113, 18), pady=(2, 10))
 
-        step2_frame = ctk.CTkFrame(dialog)
-        step2_frame.pack(fill="x", padx=20, pady=5)
+        step2_frame = card(dialog)
+        step2_frame.pack(fill="x", padx=20, pady=(0, 12))
 
-        ctk.CTkLabel(step2_frame, text="2. Project", font=FONTS["main_bold"]).pack(anchor="w", padx=10, pady=(10, 5))
+        card_title(step2_frame, "2. Project").pack(fill="x", padx=18, pady=(14, 8))
 
         row3 = ctk.CTkFrame(step2_frame, fg_color="transparent")
-        row3.pack(fill="x", padx=10, pady=(5, 15))
-        ctk.CTkLabel(row3, text="Project:", width=100, anchor="w", font=FONTS["main"]).pack(side="left")
+        row3.pack(fill="x", padx=18, pady=(2, 14))
+        ctk.CTkLabel(row3, text="Project", width=90, anchor="w", font=FONTS["main"], text_color=COLORS["text_sub"]).pack(side="left")
         proj_combo = ctk.CTkOptionMenu(row3, variable=project_var, values=["Select a project"], width=250, font=FONTS["main"], state="disabled")
         proj_combo.pack(side="left", padx=5)
 
         btn_frame = ctk.CTkFrame(dialog, fg_color="transparent")
-        btn_frame.pack(fill="x", padx=20, pady=(15, 10))
+        btn_frame.pack(fill="x", padx=20, pady=(4, 16))
 
-        btn_cancel = ctk.CTkButton(btn_frame, text="Cancel", fg_color="gray", hover_color="#404040", font=FONTS["button"])
-        btn_cancel.pack(side="left", expand=True, padx=5)
+        btn_start = button(btn_frame, "Continue", variant="primary", width=120, state="disabled")
+        btn_start.pack(side="right")
 
-        btn_start = ctk.CTkButton(btn_frame, text="Continue", fg_color="#1f538d", font=FONTS["button"], state="disabled")
-        btn_start.pack(side="left", expand=True, padx=5)
+        btn_cancel = button(btn_frame, "Cancel", variant="secondary", width=100)
+        btn_cancel.pack(side="right", padx=(0, 8))
 
         def on_test_connection():
             u, pat = url_var.get().strip(), pat_var.get().strip()
             if not u:
-                status_label.configure(text="Please provide the ADO URL.", text_color="red")
+                status_label.configure(text="Please provide the ADO URL.", text_color=COLORS["danger"])
                 return
-            status_label.configure(text="Testing connection...", text_color="cyan")
+            status_label.configure(text="Testing connection...", text_color=COLORS["info"])
             dialog.update_idletasks()
 
             def do_test():
                 ok, msg, projs = test_ado_connection(u, pat)
                 def do_update():
                     if ok:
-                        status_label.configure(text=msg, text_color="lightgreen")
+                        status_label.configure(text=msg, text_color=COLORS["success"])
                         if projs:
                             proj_combo.configure(values=projs, state="normal")
                             project_var.set(projs[0])
                             btn_start.configure(state="normal")
                     else:
-                        status_label.configure(text=msg, text_color="red")
+                        status_label.configure(text=msg, text_color=COLORS["danger"])
                 try: dialog.after(0, do_update)
                 except: pass
             threading.Thread(target=do_test, daemon=True).start()
@@ -1779,30 +1754,36 @@ class BatchTab:
 
         dialog = ctk.CTkToplevel(self.frame)
         dialog.title("Updating QA Bugs in Azure DevOps")
-        dialog.geometry("650x480")
+        dialog.geometry("680x560")
         dialog.resizable(True, True)
         dialog.transient(self.frame)
         dialog.grab_set()
 
-        ctk.CTkLabel(dialog, text="Updating 'Ready for QA' Bugs...", font=FONTS["sub_header"]).pack(pady=(15, 5))
+        page_header(dialog, "Updating 'Ready for QA' bugs", 'Matched bugs are closed (Ready for Release) or reopened based on the latest results.',
+                    wraplength=560).pack(fill="x", padx=20, pady=(16, 10))
+
+        run_card = card(dialog)
+        run_card.pack(fill="both", expand=True, padx=20, pady=(0, 12))
 
         progress_var = tk.DoubleVar()
-        progress_bar = ctk.CTkProgressBar(dialog, variable=progress_var)
-        progress_bar.pack(fill="x", padx=20, pady=5)
+        progress_bar = ctk.CTkProgressBar(run_card, variable=progress_var)
+        progress_bar.pack(fill="x", padx=18, pady=(16, 6))
         progress_bar.set(0)
 
-        status_lbl = ctk.CTkLabel(dialog, text="Starting...", font=FONTS["main"], text_color="cyan")
-        status_lbl.pack(pady=(0, 5))
+        status_lbl = ctk.CTkLabel(run_card, text="Starting...", font=FONTS["main"], text_color=COLORS["info"], anchor="w")
+        status_lbl.pack(fill="x", padx=18, pady=(0, 6))
 
-        log_box = tk.Text(dialog, height=15, bg="#1e1e1e", fg="white", font=("Courier", 10), state="disabled", relief="flat")
-        log_box.pack(fill="both", expand=True, padx=20, pady=5)
-        log_box.tag_config("ok",      foreground="#4caf50")
-        log_box.tag_config("error",   foreground="#f44336")
-        log_box.tag_config("info",    foreground="#82aaff")
-        log_box.tag_config("skipped", foreground="#aaaaaa")
+        log_box = tk.Text(run_card, height=15, state="disabled")
+        style_text_widget(log_box)
+        log_box.configure(font=(FONTS["code"][0], 10))
+        log_box.pack(fill="both", expand=True, padx=18, pady=(0, 16))
+        log_box.tag_config("ok",      foreground=c("success"))
+        log_box.tag_config("error",   foreground=c("danger"))
+        log_box.tag_config("info",    foreground=c("primary"))
+        log_box.tag_config("skipped", foreground=c("text_sub"))
 
-        close_btn = ctk.CTkButton(dialog, text="Close", command=dialog.destroy, fg_color="gray", hover_color="#404040", font=FONTS["button"], state="disabled")
-        close_btn.pack(pady=(5, 15))
+        close_btn = button(dialog, "Close", dialog.destroy, "primary", width=110, state="disabled")
+        close_btn.pack(anchor="e", padx=20, pady=(0, 16))
 
         def log(text, tag="info"):
             log_box.configure(state="normal")
@@ -1941,30 +1922,36 @@ class BatchTab:
 
         dialog = ctk.CTkToplevel(self.frame)
         dialog.title("Was Ever Reported — Azure DevOps")
-        dialog.geometry("650x520")
+        dialog.geometry("680x580")
         dialog.resizable(True, True)
         dialog.transient(self.frame)
         dialog.grab_set()
 
-        ctk.CTkLabel(dialog, text="Was Ever Reported", font=FONTS["sub_header"]).pack(pady=(15, 5))
+        page_header(dialog, 'Was ever reported', "Closed bugs that match a test case in this run and have no open 'Ready for QA' bug.",
+                    wraplength=560).pack(fill="x", padx=20, pady=(16, 10))
+
+        run_card = card(dialog)
+        run_card.pack(fill="both", expand=True, padx=20, pady=(0, 12))
 
         progress_var = tk.DoubleVar()
-        progress_bar = ctk.CTkProgressBar(dialog, variable=progress_var)
-        progress_bar.pack(fill="x", padx=20, pady=5)
+        progress_bar = ctk.CTkProgressBar(run_card, variable=progress_var)
+        progress_bar.pack(fill="x", padx=18, pady=(16, 6))
         progress_bar.set(0)
 
-        status_lbl = ctk.CTkLabel(dialog, text="Starting...", font=FONTS["main"], text_color="cyan")
-        status_lbl.pack(pady=(0, 5))
+        status_lbl = ctk.CTkLabel(run_card, text="Starting...", font=FONTS["main"], text_color=COLORS["info"], anchor="w")
+        status_lbl.pack(fill="x", padx=18, pady=(0, 6))
 
-        log_box = tk.Text(dialog, height=15, bg="#1e1e1e", fg="white", font=("Courier", 10), state="disabled", relief="flat")
-        log_box.pack(fill="both", expand=True, padx=20, pady=5)
-        log_box.tag_config("ok",      foreground="#4caf50")
-        log_box.tag_config("error",   foreground="#f44336")
-        log_box.tag_config("info",    foreground="#82aaff")
-        log_box.tag_config("skipped", foreground="#aaaaaa")
+        log_box = tk.Text(run_card, height=15, state="disabled")
+        style_text_widget(log_box)
+        log_box.configure(font=(FONTS["code"][0], 10))
+        log_box.pack(fill="both", expand=True, padx=18, pady=(0, 16))
+        log_box.tag_config("ok",      foreground=c("success"))
+        log_box.tag_config("error",   foreground=c("danger"))
+        log_box.tag_config("info",    foreground=c("primary"))
+        log_box.tag_config("skipped", foreground=c("text_sub"))
 
         btn_frame = ctk.CTkFrame(dialog, fg_color="transparent")
-        btn_frame.pack(pady=(5, 15))
+        btn_frame.pack(fill="x", padx=20, pady=(0, 16))
 
         # matches keyed by test_case_name: {tc, bugs: []}
         matches_by_tc = {}
@@ -2018,15 +2005,13 @@ class BatchTab:
             except Exception as e:
                 messagebox.showerror("Export Failed", str(e), parent=dialog)
 
-        export_btn = ctk.CTkButton(btn_frame, text="Export to Excel", command=export_to_excel,
-                                   fg_color="#1a6b4a", hover_color="#134d36",
-                                   font=FONTS["button"], state="disabled")
-        export_btn.pack(side="left", padx=10)
+        export_btn = button(btn_frame, "Export to Excel", export_to_excel, "primary",
+                            width=140, state="disabled")
+        export_btn.pack(side="right")
 
-        close_btn = ctk.CTkButton(btn_frame, text="Close", command=dialog.destroy,
-                                  fg_color="gray", hover_color="#404040",
-                                  font=FONTS["button"], state="disabled")
-        close_btn.pack(side="left", padx=10)
+        close_btn = button(btn_frame, "Close", dialog.destroy, "secondary",
+                           width=110, state="disabled")
+        close_btn.pack(side="right", padx=(0, 8))
 
         def log(text, tag="info"):
             log_box.configure(state="normal")
@@ -2144,17 +2129,17 @@ class BatchTab:
 
     def show_custom_report_dialog(self):
         """Show advanced dialog to configure sheets and columns for custom report"""
-        
+
         # Initialize internal config state for the duration of the dialog
         # Structure: [{'name': 'Sheet Name', 'columns': ['Col1', 'Col2']}]
-        
+
         available_columns = get_available_rules_summary_columns(self.execution_mode.get(), self.assert_error_text.get(), self.assert_field_additional.get())
-        
+
         editing_config = []
         # Default configuration
         s1_name = "System 1"
         s2_name = "System 2"
-        
+
         mode = self.execution_mode.get()
         if mode == ExecutionMode.BOTH_SYSTEMS:
             s1_name = "Legacy System"
@@ -2181,7 +2166,7 @@ class BatchTab:
             'System Comparison Error Text Failure',
             'System Row Comparison Failure',
         ]
-        
+
         # Check if we are in a single-system mode (System 1 only or System 2 only)
         # in which case the *other* system's criteria and Dual System comparisons are not relevant.
         # Note: in SYSTEM2_ONLY mode, s1_name holds the tested system's display name ("System 2.0")
@@ -2203,9 +2188,9 @@ class BatchTab:
 
         if is_system1_mode:
             filtered_criteria = []
-            for c in default_criteria:
-                if c not in other_system_criteria and "System Comparison" not in c:
-                    filtered_criteria.append(c)
+            for crit in default_criteria:
+                if crit not in other_system_criteria and "System Comparison" not in crit:
+                    filtered_criteria.append(crit)
             default_criteria = filtered_criteria
 
         if not self.assert_object_element.get():
@@ -2221,7 +2206,7 @@ class BatchTab:
 
         dialog = ctk.CTkToplevel(self.frame)
         dialog.title("Custom Report Configuration")
-        dialog.geometry("800x700")
+        dialog.geometry("860x780")
         dialog.minsize(700, 600)  # Set minimum size
         dialog.transient(self.frame)
         dialog.grab_set()
@@ -2229,37 +2214,43 @@ class BatchTab:
 
         # Button frame at bottom (pack first to reserve space)
         btn_frame = ctk.CTkFrame(dialog, fg_color="transparent")
-        btn_frame.pack(fill="x", side="bottom", padx=10, pady=10)
+        btn_frame.pack(fill="x", side="bottom", padx=20, pady=(8, 16))
 
         # Create main scrollable container for all content
-        main_scroll_container = ctk.CTkScrollableFrame(dialog)
-        main_scroll_container.pack(fill="both", expand=True, padx=5, pady=(5, 0))
+        main_scroll_container = ctk.CTkScrollableFrame(dialog, fg_color="transparent")
+        main_scroll_container.pack(fill="both", expand=True, padx=8, pady=(8, 0))
+
+        page_header(main_scroll_container, "Custom report",
+                    "Configure the sheets of the custom report: which failures each sheet monitors and which columns it shows.",
+                    wraplength=760).pack(fill="x", padx=8, pady=(6, 12))
 
         # === Top Frame: Sheet Management ===
-        top_frame = ctk.CTkFrame(main_scroll_container)
-        top_frame.pack(fill="x", padx=5, pady=(5, 5))
+        top_frame = card(main_scroll_container)
+        top_frame.pack(fill="x", padx=8, pady=(0, 14))
 
-        ctk.CTkLabel(top_frame, text="Report Sheets", font=FONTS["sub_header"]).pack(anchor="w", padx=10, pady=5)
+        card_title(top_frame, "Report sheets").pack(fill="x", padx=18, pady=(14, 8))
 
-        sheet_list_frame = ctk.CTkFrame(top_frame)
-        sheet_list_frame.pack(fill="x", padx=10, pady=5)
+        sheet_list_frame = ctk.CTkFrame(top_frame, fg_color="transparent")
+        sheet_list_frame.pack(fill="x", padx=18, pady=(0, 14))
 
         # Listbox for sheets
-        sheet_listbox = tk.Listbox(sheet_list_frame, height=5, bg="#333333", fg="white", selectbackground="#1f538d", highlightthickness=0, bd=0, font=("Arial", 11), exportselection=False)
+        sheet_listbox = tk.Listbox(sheet_list_frame, height=5, exportselection=False)
+        style_text_widget(sheet_listbox, mono=False)
+        sheet_listbox.configure(font=(FONTS["main"][0], 10), activestyle="none")
         sheet_listbox.pack(side="left", fill="both", expand=True)
 
         sheet_controls = ctk.CTkFrame(sheet_list_frame, fg_color="transparent")
-        sheet_controls.pack(side="right", fill="y", padx=5)
+        sheet_controls.pack(side="right", fill="y", padx=(10, 0))
 
         # === Bottom Frame: Columns & Criteria Management ===
-        bottom_frame = ctk.CTkFrame(main_scroll_container)
-        bottom_frame.pack(fill="both", expand=True, padx=5, pady=(5, 5))
+        bottom_frame = ctk.CTkFrame(main_scroll_container, fg_color="transparent")
+        bottom_frame.pack(fill="both", expand=True, padx=8, pady=0)
 
         # --- Criteria Section ---
-        criteria_frame = ctk.CTkFrame(bottom_frame)
-        criteria_frame.pack(fill="both", expand=True, padx=5, pady=5)
-        
-        ctk.CTkLabel(criteria_frame, text="Monitoring Criteria (Relationship: OR)", font=FONTS["main_bold"]).pack(anchor="w", padx=5, pady=(5, 0))
+        criteria_frame = card(bottom_frame)
+        criteria_frame.pack(fill="both", expand=True, padx=0, pady=(0, 14))
+
+        card_title(criteria_frame, "Monitoring criteria", "a row is included if any checked criterion matches").pack(fill="x", padx=18, pady=(14, 4))
 
         # helper: determine whether a criterion is irrelevant given the current execution mode /
         # comparison settings. These are fixed for the lifetime of this dialog (mode and comparison
@@ -2308,7 +2299,7 @@ class BatchTab:
 
         # Create scrollable frame for criteria checkboxes
         criteria_scroll_frame = ctk.CTkScrollableFrame(criteria_frame, height=120, fg_color="transparent")
-        criteria_scroll_frame.pack(fill="both", expand=True, padx=5, pady=5)
+        criteria_scroll_frame.pack(fill="both", expand=True, padx=8, pady=(0, 10))
 
         def get_current_sheet_idx_ref():
             # Helper to get index within sub-functions
@@ -2408,37 +2399,44 @@ class BatchTab:
 
             # Visual separators before grouped sections
             if name in ('Failed - No Failure Tag', 'Default Statistics'):
-                sep = ctk.CTkLabel(criteria_scroll_frame, text="─" * 30, text_color="gray", font=("Arial", 9))
-                sep.pack(anchor="w", padx=10)
+                sep = ctk.CTkFrame(criteria_scroll_frame, height=1, width=260, fg_color=COLORS["line"])
+                sep.pack(anchor="w", padx=10, pady=4)
 
             cb.pack(anchor="w", padx=10, pady=5)
-            
-        # --- Columns Section ---
-        current_sheet_label = ctk.CTkLabel(bottom_frame, text="Columns Configuration", font=FONTS["sub_header"])
-        current_sheet_label.pack(anchor="w", padx=10, pady=5)
 
-        cols_container = ctk.CTkFrame(bottom_frame, fg_color="transparent")
-        cols_container.pack(fill="both", expand=True, padx=5, pady=5)
+        # --- Columns Section ---
+        cols_card = card(bottom_frame)
+        cols_card.pack(fill="both", expand=True, padx=0, pady=(0, 6))
+
+        current_sheet_label = ctk.CTkLabel(cols_card, text="Columns Configuration", font=FONTS["sub_header"], anchor="w")
+        current_sheet_label.pack(fill="x", padx=18, pady=(14, 8))
+
+        cols_container = ctk.CTkFrame(cols_card, fg_color="transparent")
+        cols_container.pack(fill="both", expand=True, padx=12, pady=(0, 14))
 
         # Left: Available
-        left_frame = ctk.CTkFrame(cols_container)
-        left_frame.pack(side="left", fill="both", expand=True, padx=5)
-        
-        ctk.CTkLabel(left_frame, text="Available Columns", font=FONTS["main_bold"]).pack()
-        listbox_avail = tk.Listbox(left_frame, selectmode=tk.MULTIPLE, bg="#333333", fg="white", highlightthickness=0, bd=0, font=("Arial", 10), exportselection=False)
-        listbox_avail.pack(side="left", fill="both", expand=True, padx=5, pady=5)
-        
+        left_frame = ctk.CTkFrame(cols_container, fg_color="transparent")
+        left_frame.pack(side="left", fill="both", expand=True, padx=6)
+
+        section_label(left_frame, "Available columns").pack(fill="x", pady=(0, 4))
+        listbox_avail = tk.Listbox(left_frame, selectmode=tk.MULTIPLE, height=12, exportselection=False)
+        style_text_widget(listbox_avail, mono=False)
+        listbox_avail.configure(font=(FONTS["small"][0], 10), activestyle="none")
+        listbox_avail.pack(side="left", fill="both", expand=True)
+
         # Middle: Buttons
         mid_frame = ctk.CTkFrame(cols_container, fg_color="transparent")
-        mid_frame.pack(side="left", fill="y", padx=5)
+        mid_frame.pack(side="left", fill="y", padx=6, pady=(22, 0))
 
         # Right: Selected
-        right_frame = ctk.CTkFrame(cols_container)
-        right_frame.pack(side="left", fill="both", expand=True, padx=5)
-        
-        ctk.CTkLabel(right_frame, text="Selected Columns", font=FONTS["main_bold"]).pack()
-        listbox_sel = tk.Listbox(right_frame, selectmode=tk.MULTIPLE, bg="#333333", fg="white", highlightthickness=0, bd=0, font=("Arial", 10), exportselection=False)
-        listbox_sel.pack(side="left", fill="both", expand=True, padx=5, pady=5)
+        right_frame = ctk.CTkFrame(cols_container, fg_color="transparent")
+        right_frame.pack(side="left", fill="both", expand=True, padx=6)
+
+        section_label(right_frame, "Selected columns").pack(fill="x", pady=(0, 4))
+        listbox_sel = tk.Listbox(right_frame, selectmode=tk.MULTIPLE, height=12, exportselection=False)
+        style_text_widget(listbox_sel, mono=False)
+        listbox_sel.configure(font=(FONTS["small"][0], 10), activestyle="none")
+        listbox_sel.pack(side="left", fill="both", expand=True)
 
         # Functions
         def get_current_sheet_idx():
@@ -2546,9 +2544,9 @@ class BatchTab:
                 refresh_sheet_list()
                 sheet_listbox.select_set(idx)
 
-        ctk.CTkButton(sheet_controls, text="Add Sheet", command=add_sheet, width=80, font=FONTS["button"]).pack(pady=2)
-        ctk.CTkButton(sheet_controls, text="Rename", command=rename_sheet, width=80, font=FONTS["button"]).pack(pady=2)
-        ctk.CTkButton(sheet_controls, text="Remove", command=remove_sheet, width=80, fg_color="red", hover_color="#8b0000", font=FONTS["button"]).pack(pady=2)
+        button(sheet_controls, "Add sheet", add_sheet, "secondary", width=100).pack(pady=(0, 4))
+        button(sheet_controls, "Rename", rename_sheet, "secondary", width=100).pack(pady=4)
+        button(sheet_controls, "Remove", remove_sheet, "danger_outline", width=100).pack(pady=4)
 
         def add_col():
             idx = get_current_sheet_idx()
@@ -2569,7 +2567,7 @@ class BatchTab:
             to_remove = [listbox_sel.get(i) for i in indices]
             sheet_conf['columns'] = [c for c in sheet_conf['columns'] if c not in to_remove]
             refresh_columns_view()
-            
+
         def add_all():
             idx = get_current_sheet_idx()
             if idx is None: return
@@ -2584,13 +2582,13 @@ class BatchTab:
 
         # Keep references to column buttons so we can lock them
         col_buttons = []
-        col_buttons.append(ctk.CTkButton(mid_frame, text="Add >", command=add_col, width=80, font=FONTS["button"]))
+        col_buttons.append(button(mid_frame, "Add >", add_col, "secondary", width=96))
         col_buttons[-1].pack(pady=2)
-        col_buttons.append(ctk.CTkButton(mid_frame, text="< Remove", command=remove_col, width=80, font=FONTS["button"]))
+        col_buttons.append(button(mid_frame, "< Remove", remove_col, "secondary", width=96))
         col_buttons[-1].pack(pady=2)
-        col_buttons.append(ctk.CTkButton(mid_frame, text="Add All >>", command=add_all, width=80, font=FONTS["button"]))
+        col_buttons.append(button(mid_frame, "Add All >>", add_all, "secondary", width=96))
         col_buttons[-1].pack(pady=10)
-        col_buttons.append(ctk.CTkButton(mid_frame, text="<< Clear", command=remove_all, width=80, font=FONTS["button"]))
+        col_buttons.append(button(mid_frame, "<< Clear", remove_all, "secondary", width=96))
         col_buttons[-1].pack(pady=2)
 
         def save():
@@ -2607,7 +2605,7 @@ class BatchTab:
             self.custom_report_sheets = editing_config
             self.generate_custom_report = True
             dialog.destroy()
-            
+
         def cancel():
             # If user cancels, we might just unset the flag or allow them to continue without custom report
             # But usually cancel just closes dialog.
@@ -2617,9 +2615,9 @@ class BatchTab:
             dialog.destroy()
 
         # Populate button frame (already created and packed at top of function)
-        
-        ctk.CTkButton(btn_frame, text="Cancel", command=cancel, fg_color="gray", hover_color="#404040", font=FONTS["button"]).pack(side="left", padx=10, expand=True)
-        ctk.CTkButton(btn_frame, text="Save & Run", command=save, fg_color="green", hover_color="#006400", font=FONTS["button"]).pack(side="left", padx=10, expand=True)
+
+        button(btn_frame, "Save & Run", save, "primary", width=130).pack(side="right")
+        button(btn_frame, "Cancel", cancel, "secondary", width=100).pack(side="right", padx=(0, 8))
 
         refresh_sheet_list()
         dialog.protocol("WM_DELETE_WINDOW", cancel)
@@ -2627,7 +2625,7 @@ class BatchTab:
 
 
     # Reuse the original methods but adapted slightly
-    
+
     def browse_file(self):
         """Browse for Excel file"""
         file_path = filedialog.askopenfilename(
@@ -2653,7 +2651,7 @@ class BatchTab:
                 self.sheet_combo.configure(values=self.sheet_names)
                 self.sheet_combo.set(self.sheet_names[0])
                 self.current_sheet = self.sheet_names[0]
-                self.sheet_frame.pack(fill="x", pady=(0, 10), after=self.main_frame.winfo_children()[1]) # Pack after file frame
+                self.sheet_frame.pack(fill="x", padx=18, pady=(0, 14), after=self.file_row)
                 self.status_var.set(f"File has {len(self.sheet_names)} sheets. Select a sheet and click Load.")
             else:
                 # Single sheet - hide selector
@@ -2690,19 +2688,28 @@ class BatchTab:
             messagebox.showwarning("Warning", "Please load a file first")
             return
 
+        mode = self.execution_mode.get()
+        sends_to_production = mode == ExecutionMode.SYSTEM1_BOTH_ENVS or (
+            mode in (ExecutionMode.SYSTEM1_ONLY, ExecutionMode.BOTH_SYSTEMS) and self.target_env.get() == "production")
+        if sends_to_production and not messagebox.askyesno(
+                "Production target",
+                "This run will send requests to the Production environment.\n\nContinue?",
+                icon="warning", default="no"):
+            return
+
         dialog = ctk.CTkToplevel(self.frame)
         dialog.title("Test Execution Options")
-        dialog.geometry("650x800")
+        dialog.geometry("680x820")
         dialog.transient(self.frame)
         dialog.grab_set()
 
         # Create scrollable main container
-        main_scroll = ctk.CTkScrollableFrame(dialog)
-        main_scroll.pack(fill="both", expand=True, padx=20, pady=20)
+        main_scroll = ctk.CTkScrollableFrame(dialog, fg_color="transparent")
+        main_scroll.pack(fill="both", expand=True, padx=12, pady=(12, 8))
 
-        ctk.CTkLabel(main_scroll, text="Select Test Scope", font=FONTS["title"]).pack(pady=(0, 10))
-        ctk.CTkLabel(main_scroll, text=f"File: {os.path.basename(file_path)}", text_color="gray").pack(pady=(0, 5))
-        ctk.CTkLabel(main_scroll, text=f"Total sheets: {len(self.sheet_names)}", text_color="gray").pack(pady=(0, 20))
+        page_header(main_scroll, "Select test scope",
+                    f"File: {os.path.basename(file_path)}  ·  {len(self.sheet_names)} sheet(s)",
+                    wraplength=580).pack(fill="x", padx=8, pady=(4, 12))
 
         scope_var = tk.StringVar(value="current")
 
@@ -2734,29 +2741,31 @@ class BatchTab:
                     rule_id_sheet_combo.configure(state="disabled")
 
         # Current Sheet Option
-        current_frame = ctk.CTkFrame(main_scroll, border_width=1)
-        current_frame.pack(fill="x", pady=(0, 10))
-        ctk.CTkRadioButton(current_frame, text="Current Sheet Only", variable=scope_var, value="current", font=FONTS["main_bold"], command=on_scope_change).pack(anchor="w", padx=10, pady=5)
-        ctk.CTkLabel(current_frame, text=f"   → Test only: {self.current_sheet}", text_color="#1f538d", font=FONTS["main"]).pack(anchor="w", padx=20, pady=(0, 5))
+        current_frame = card(main_scroll)
+        current_frame.pack(fill="x", padx=8, pady=(0, 12))
+        ctk.CTkRadioButton(current_frame, text="Current sheet only", variable=scope_var, value="current", font=FONTS["sub_header"], command=on_scope_change).pack(anchor="w", padx=18, pady=(14, 2))
+        muted(current_frame, f"Test only: {self.current_sheet}").pack(anchor="w", padx=(46, 18), pady=(0, 12))
 
         # All Sheets Option
-        all_frame = ctk.CTkFrame(main_scroll, border_width=1)
-        all_frame.pack(fill="x", pady=(0, 10))
-        ctk.CTkRadioButton(all_frame, text="All Sheets in File", variable=scope_var, value="all", font=FONTS["main_bold"], command=on_scope_change).pack(anchor="w", padx=10, pady=5)
-        ctk.CTkLabel(all_frame, text=f"   → Test all {len(self.sheet_names)} sheets", text_color="#1f538d", font=FONTS["main"]).pack(anchor="w", padx=20, pady=(0, 5))
+        all_frame = card(main_scroll)
+        all_frame.pack(fill="x", padx=8, pady=(0, 12))
+        ctk.CTkRadioButton(all_frame, text="All sheets in file", variable=scope_var, value="all", font=FONTS["sub_header"], command=on_scope_change).pack(anchor="w", padx=18, pady=(14, 2))
+        muted(all_frame, f"Test all {len(self.sheet_names)} sheets").pack(anchor="w", padx=(46, 18), pady=(0, 12))
 
         # Selected Sheets Option
-        selected_frame = ctk.CTkFrame(main_scroll, border_width=1)
-        selected_frame.pack(fill="x", pady=(0, 10))
-        ctk.CTkRadioButton(selected_frame, text="Selected Sheets", variable=scope_var, value="selected", font=FONTS["main_bold"], command=on_scope_change).pack(anchor="w", padx=10, pady=5)
-        ctk.CTkLabel(selected_frame, text="   → Choose specific sheets below:", text_color="#1f538d", font=FONTS["main"]).pack(anchor="w", padx=20, pady=(0, 5))
+        selected_frame = card(main_scroll)
+        selected_frame.pack(fill="x", padx=8, pady=(0, 6))
+        ctk.CTkRadioButton(selected_frame, text="Selected sheets", variable=scope_var, value="selected", font=FONTS["sub_header"], command=on_scope_change).pack(anchor="w", padx=18, pady=(14, 2))
+        muted(selected_frame, "Choose the sheets to run:").pack(anchor="w", padx=(46, 18), pady=(0, 6))
 
-        listbox_frame = ctk.CTkFrame(selected_frame, height=120)
-        listbox_frame.pack(fill="both", expand=True, padx=20, pady=5)
-        
+        listbox_frame = ctk.CTkFrame(selected_frame, height=120, fg_color="transparent")
+        listbox_frame.pack(fill="both", expand=True, padx=(46, 18), pady=0)
+
         scrollbar = ttk.Scrollbar(listbox_frame)
         scrollbar.pack(side="right", fill="y")
-        sheet_listbox = tk.Listbox(listbox_frame, selectmode=tk.MULTIPLE, yscrollcommand=scrollbar.set, height=6, bg="#333333", fg="white", selectbackground="#1f538d", font=("Arial", 11))
+        sheet_listbox = tk.Listbox(listbox_frame, selectmode=tk.MULTIPLE, yscrollcommand=scrollbar.set, height=6)
+        style_text_widget(sheet_listbox, mono=False)
+        sheet_listbox.configure(font=(FONTS["main"][0], 10), activestyle="none")
         sheet_listbox.pack(side="left", fill="both", expand=True)
         scrollbar.config(command=sheet_listbox.yview)
 
@@ -2764,36 +2773,35 @@ class BatchTab:
             sheet_listbox.insert(tk.END, f"{sheet}")
 
         quick_btn_frame = ctk.CTkFrame(selected_frame, fg_color="transparent")
-        quick_btn_frame.pack(fill="x", padx=20, pady=5)
-        
-        ctk.CTkButton(quick_btn_frame, text="Select All", command=lambda: sheet_listbox.selection_set(0, tk.END), width=80, fg_color="transparent", border_width=1, font=FONTS["button"]).pack(side="left", padx=(0, 5))
-        ctk.CTkButton(quick_btn_frame, text="Clear All", command=lambda: sheet_listbox.selection_clear(0, tk.END), width=80, fg_color="transparent", border_width=1, font=FONTS["button"]).pack(side="left")
+        quick_btn_frame.pack(fill="x", padx=(46, 18), pady=(6, 14))
+
+        button(quick_btn_frame, "Select all", lambda: sheet_listbox.selection_set(0, tk.END), "secondary", width=90, height=28).pack(side="left", padx=(0, 6))
+        button(quick_btn_frame, "Clear all", lambda: sheet_listbox.selection_clear(0, tk.END), "secondary", width=90, height=28).pack(side="left")
 
         # Specific Cases Option
-        specific_frame = ctk.CTkFrame(main_scroll, border_width=1)
-        specific_frame.pack(fill="x", pady=(0, 10))
-        
-        ctk.CTkRadioButton(specific_frame, text="Specific Cases", variable=scope_var, value="specific", font=FONTS["main_bold"], command=on_scope_change).pack(anchor="w", padx=10, pady=5)
-        ctk.CTkLabel(specific_frame, text="   → Choose specific test cases below:", text_color="#1f538d", font=FONTS["main"]).pack(anchor="w", padx=20, pady=(0, 5))
-        
+        specific_frame = card(main_scroll)
+        specific_frame.pack(fill="x", padx=8, pady=(0, 6))
+        ctk.CTkRadioButton(specific_frame, text="Specific cases", variable=scope_var, value="specific", font=FONTS["sub_header"], command=on_scope_change).pack(anchor="w", padx=18, pady=(14, 2))
+        muted(specific_frame, "Choose the test cases to run:").pack(anchor="w", padx=(46, 18), pady=(0, 6))
+
         # Frame for sheet selection for cases
         case_sheet_frame = ctk.CTkFrame(specific_frame, fg_color="transparent")
-        case_sheet_frame.pack(fill="x", padx=20, pady=5)
-        
-        ctk.CTkLabel(case_sheet_frame, text="Load cases from:", font=FONTS["main"]).pack(side="left", padx=(0, 5))
+        case_sheet_frame.pack(fill="x", padx=(46, 18), pady=4)
+
+        ctk.CTkLabel(case_sheet_frame, text="Load cases from", font=FONTS["main"], text_color=COLORS["text_sub"]).pack(side="left", padx=(0, 8))
         case_sheet_var = tk.StringVar(value=self.current_sheet if self.current_sheet else self.sheet_names[0])
         case_sheet_combo = ctk.CTkComboBox(case_sheet_frame, values=self.sheet_names, variable=case_sheet_var, width=150, font=FONTS["main"])
         case_sheet_combo.pack(side="left", padx=(0, 5))
-        
+
         # Store test cases data
         test_cases_data = {}
-        
+
         def load_test_cases():
             """Load test cases from selected sheet"""
             selected_sheet = case_sheet_var.get()
             if not selected_sheet:
                 return
-            
+
             try:
                 # Load sheet data if not already loaded
                 if selected_sheet not in self.all_sheets_data:
@@ -2801,81 +2809,82 @@ class BatchTab:
                     self.all_sheets_data[selected_sheet] = data
                 else:
                     data = self.all_sheets_data[selected_sheet]
-                
+
                 # Enable listbox to allow modifications
                 case_listbox.configure(state="normal")
-                
+
                 # Clear current listbox
                 case_listbox.delete(0, tk.END)
                 test_cases_data.clear()
-                
+
                 # Populate with TC IDs
                 for row in data:
                     tc_id = row.get('TC ID', '')
                     if tc_id:
                         case_listbox.insert(tk.END, str(tc_id))
                         test_cases_data[str(tc_id)] = row
-                
+
                 case_count_label.configure(text=f"   {len(test_cases_data)} cases loaded from '{selected_sheet}'")
-                
+
                 # Keep listbox enabled after loading
                 # (it will be disabled by on_scope_change if user switches to another option)
-                
+
             except Exception as e:
                 messagebox.showerror("Error", f"Failed to load test cases: {str(e)}", parent=dialog)
-        
-        load_cases_btn = ctk.CTkButton(case_sheet_frame, text="Load Cases", command=load_test_cases, width=100, font=FONTS["button"])
+
+        load_cases_btn = button(case_sheet_frame, "Load cases", load_test_cases, "secondary", width=100)
         load_cases_btn.pack(side="left")
-        
-        case_count_label = ctk.CTkLabel(specific_frame, text="   Click 'Load Cases' to see available test cases", text_color="gray", font=FONTS["main"])
-        case_count_label.pack(anchor="w", padx=20, pady=(0, 5))
-        
-        case_listbox_frame = ctk.CTkFrame(specific_frame, height=150)
-        case_listbox_frame.pack(fill="both", expand=True, padx=20, pady=5)
-        
+
+        case_count_label = ctk.CTkLabel(specific_frame, text="   Click 'Load Cases' to see available test cases", text_color=COLORS["text_sub"], font=FONTS["small"])
+        case_count_label.pack(anchor="w", padx=(40, 18), pady=(2, 4))
+
+        case_listbox_frame = ctk.CTkFrame(specific_frame, height=150, fg_color="transparent")
+        case_listbox_frame.pack(fill="both", expand=True, padx=(46, 18), pady=0)
+
         case_scrollbar = ttk.Scrollbar(case_listbox_frame)
         case_scrollbar.pack(side="right", fill="y")
-        case_listbox = tk.Listbox(case_listbox_frame, selectmode=tk.EXTENDED, yscrollcommand=case_scrollbar.set, height=8, bg="#333333", fg="white", selectbackground="#1f538d", font=("Arial", 11), state="disabled")
+        case_listbox = tk.Listbox(case_listbox_frame, selectmode=tk.EXTENDED, yscrollcommand=case_scrollbar.set, height=8)
+        style_text_widget(case_listbox, mono=False)
+        case_listbox.configure(font=(FONTS["main"][0], 10), activestyle="none", disabledforeground=c("text_faint"), state="disabled")
         case_listbox.pack(side="left", fill="both", expand=True)
         case_scrollbar.config(command=case_listbox.yview)
-        
+
         case_quick_btn_frame = ctk.CTkFrame(specific_frame, fg_color="transparent")
-        case_quick_btn_frame.pack(fill="x", padx=20, pady=5)
-        
-        ctk.CTkButton(case_quick_btn_frame, text="Select All", command=lambda: case_listbox.selection_set(0, tk.END), width=80, fg_color="transparent", border_width=1, font=FONTS["button"]).pack(side="left", padx=(0, 5))
-        ctk.CTkButton(case_quick_btn_frame, text="Clear All", command=lambda: case_listbox.selection_clear(0, tk.END), width=80, fg_color="transparent", border_width=1, font=FONTS["button"]).pack(side="left")
+        case_quick_btn_frame.pack(fill="x", padx=(46, 18), pady=(6, 14))
+
+        button(case_quick_btn_frame, "Select all", lambda: case_listbox.selection_set(0, tk.END), "secondary", width=90, height=28).pack(side="left", padx=(0, 6))
+        button(case_quick_btn_frame, "Clear all", lambda: case_listbox.selection_clear(0, tk.END), "secondary", width=90, height=28).pack(side="left")
 
         # ── By Rule ID Option ──────────────────────────────────────────────────
-        rule_id_outer_frame = ctk.CTkFrame(main_scroll, border_width=1)
-        rule_id_outer_frame.pack(fill="x", pady=(0, 10))
-
-        ctk.CTkRadioButton(rule_id_outer_frame, text="By Rule ID", variable=scope_var, value="rule_id", font=FONTS["main_bold"], command=on_scope_change).pack(anchor="w", padx=10, pady=5)
-        ctk.CTkLabel(rule_id_outer_frame, text="   → Run cases from a selected sheet that match the given Rule ID(s)", text_color="#1f538d", font=FONTS["main"]).pack(anchor="w", padx=20, pady=(0, 5))
+        rule_id_outer_frame = card(main_scroll)
+        rule_id_outer_frame.pack(fill="x", padx=8, pady=(0, 6))
+        ctk.CTkRadioButton(rule_id_outer_frame, text="By rule ID", variable=scope_var, value="rule_id", font=FONTS["sub_header"], command=on_scope_change).pack(anchor="w", padx=18, pady=(14, 2))
+        muted(rule_id_outer_frame, "Run cases from a selected sheet that match the given Rule ID(s)").pack(anchor="w", padx=(46, 18), pady=(0, 6))
 
         # Sheet selector row (same pattern as Specific Cases)
         rule_id_sheet_frame = ctk.CTkFrame(rule_id_outer_frame, fg_color="transparent")
-        rule_id_sheet_frame.pack(fill="x", padx=20, pady=5)
+        rule_id_sheet_frame.pack(fill="x", padx=(46, 18), pady=4)
 
-        ctk.CTkLabel(rule_id_sheet_frame, text="Load from:", font=FONTS["main"]).pack(side="left", padx=(0, 5))
+        ctk.CTkLabel(rule_id_sheet_frame, text="Load from", width=72, anchor="w", font=FONTS["main"], text_color=COLORS["text_sub"]).pack(side="left", padx=(0, 8))
         rule_id_sheet_var = tk.StringVar(value=self.current_sheet if self.current_sheet else self.sheet_names[0])
         rule_id_sheet_combo = ctk.CTkComboBox(rule_id_sheet_frame, values=self.sheet_names, variable=rule_id_sheet_var, width=150, font=FONTS["main"], state="disabled")
         rule_id_sheet_combo.pack(side="left", padx=(0, 10))
 
         # Rule ID entry row
         rule_id_input_frame = ctk.CTkFrame(rule_id_outer_frame, fg_color="transparent")
-        rule_id_input_frame.pack(fill="x", padx=20, pady=(0, 5))
+        rule_id_input_frame.pack(fill="x", padx=(46, 18), pady=4)
 
-        ctk.CTkLabel(rule_id_input_frame, text="Rule ID(s):", font=FONTS["main"]).pack(side="left", padx=(0, 5))
+        ctk.CTkLabel(rule_id_input_frame, text="Rule ID(s)", width=72, anchor="w", font=FONTS["main"], text_color=COLORS["text_sub"]).pack(side="left", padx=(0, 8))
         rule_id_var = tk.StringVar()
         rule_id_entry = ctk.CTkEntry(rule_id_input_frame, textvariable=rule_id_var, width=200, placeholder_text="e.g. 92  or  82, 92", font=FONTS["main"], state="disabled")
         rule_id_entry.pack(side="left", padx=(0, 5))
 
-        rule_id_count_label = ctk.CTkLabel(rule_id_outer_frame, text="", text_color="gray", font=FONTS["main"])
-        rule_id_count_label.pack(anchor="w", padx=20, pady=(0, 3))
+        rule_id_count_label = ctk.CTkLabel(rule_id_outer_frame, text="", text_color=COLORS["text_sub"], font=FONTS["small"])
+        rule_id_count_label.pack(anchor="w", padx=(40, 18), pady=(0, 3))
 
         # Read-only listbox to show matched cases
-        rule_id_listbox_frame = ctk.CTkFrame(rule_id_outer_frame, height=130)
-        rule_id_listbox_frame.pack(fill="both", expand=True, padx=20, pady=(0, 8))
+        rule_id_listbox_frame = ctk.CTkFrame(rule_id_outer_frame, height=130, fg_color="transparent")
+        rule_id_listbox_frame.pack(fill="both", expand=True, padx=(46, 18), pady=(0, 14))
         rule_id_listbox_frame.pack_propagate(False)
 
         rule_id_scrollbar = ttk.Scrollbar(rule_id_listbox_frame)
@@ -2884,13 +2893,11 @@ class BatchTab:
             rule_id_listbox_frame,
             yscrollcommand=rule_id_scrollbar.set,
             height=6,
-            bg="#2b2b2b",
-            fg="#cccccc",
-            selectbackground="#2b2b2b",
-            selectforeground="#cccccc",
-            font=("Courier", 10),
-            state="disabled",
         )
+        style_text_widget(rule_id_listbox)
+        rule_id_listbox.configure(selectbackground=c("bg_field"), activestyle="none",
+                                  disabledforeground=c("text"), font=(FONTS["code"][0], 10),
+                                  state="disabled")
         rule_id_listbox.pack(side="left", fill="both", expand=True)
         rule_id_scrollbar.config(command=rule_id_listbox.yview)
 
@@ -2921,17 +2928,17 @@ class BatchTab:
                 rule_id_listbox.configure(state="disabled")
                 rule_id_count_label.configure(
                     text=f"   {len(matched)} matching case(s) in '{selected_sheet}' for Rule ID(s): {', '.join(rule_ids)}",
-                    text_color="#4CAF50" if matched else "#FF5252"
+                    text_color=COLORS["success"] if matched else COLORS["danger"]
                 )
             except Exception as e:
                 messagebox.showerror("Error", f"Failed to preview: {str(e)}", parent=dialog)
 
-        rule_id_preview_btn = ctk.CTkButton(rule_id_input_frame, text="Preview", command=preview_rule_id_cases, width=80, font=FONTS["button"], state="disabled")
+        rule_id_preview_btn = button(rule_id_input_frame, "Preview", preview_rule_id_cases, "secondary", width=80, state="disabled")
         rule_id_preview_btn.pack(side="left")
 
         # Button frame at bottom
         button_frame = ctk.CTkFrame(dialog, fg_color="transparent")
-        button_frame.pack(fill="x", padx=20, pady=(0, 20))
+        button_frame.pack(fill="x", padx=20, pady=(0, 16))
 
         def run():
             scope = scope_var.get()
@@ -2968,13 +2975,13 @@ class BatchTab:
             dialog.destroy()
             self.execute_tests(sheets_to_test, specific_cases=specific_cases, specific_rule_ids=specific_rule_ids)
 
-        ctk.CTkButton(button_frame, text="Cancel", command=dialog.destroy, fg_color="gray", hover_color="#404040", font=FONTS["button"]).pack(side="right", padx=(5, 0))
-        ctk.CTkButton(button_frame, text="Run Tests", command=run, fg_color="green", hover_color="#006400", font=FONTS["button"]).pack(side="right")
+        button(button_frame, "Run tests", run, "primary", width=120).pack(side="right")
+        button(button_frame, "Cancel", dialog.destroy, "secondary", width=100).pack(side="right", padx=(0, 8))
 
 
     def execute_tests(self, sheets_to_test, specific_cases=None, specific_rule_ids=None):
         file_path = self.file_path_var.get()
-        
+
         # Load any sheets that aren't cached
         for sheet in sheets_to_test:
             if sheet not in self.all_sheets_data:
@@ -3020,7 +3027,7 @@ class BatchTab:
             confirm_msg = f"Ready to execute {total_tests} test case(s) matching Rule ID(s): {', '.join(specific_rule_ids)}?"
         else:
             confirm_msg = f"Ready to execute {total_tests} tests across {len(sheets_to_test)} sheets?"
-        
+
         if not messagebox.askyesno("Confirm Execution", confirm_msg):
             return
 
@@ -3044,7 +3051,7 @@ class BatchTab:
 
 
         self.status_var.set(f"Executing {total_tests} tests...")
-        
+
         result, message = validate_excel(test_data_to_use)
         if result:
             if not message:
@@ -3157,18 +3164,18 @@ class BatchTab:
                             # The old code relied on self.rules_summary_path which was likely set by user or default.
                             # I will ask the user for save location or use a default.
                             # Just using default logic: report in 'reports' folder or alongside
-                            
+
                             try:
                                 timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
                                 default_name = f"custom_report_{timestamp}.xlsx"
-                                
+
                                 report_path = filedialog.asksaveasfilename(
                                     title="Save Custom Report",
                                     defaultextension=".xlsx",
                                     initialfile=default_name,
                                     filetypes=[("Excel files", "*.xlsx")]
                                 )
-                                
+
                                 if report_path:
                                     generate_custom_combined_report(
                                         allure_dir,
@@ -3184,7 +3191,7 @@ class BatchTab:
                                 else:
                                     self.status_var.set("Custom report generation cancelled")
                             except Exception as e:
-                                messagebox.showerror("Excel Error", f"Failed to generate Custom Report: {e}")
+                                show_error_details(self.frame, "Excel Error", "Failed to generate Custom Report:", e)
                     else:
                         self.status_var.set(f"Tests completed with issues (exit code: {result_code})")
 
@@ -3210,23 +3217,26 @@ class BatchTab:
         output_window.title("Pytest Execution Output")
         output_window.geometry("800x600")
 
-        tabview = ctk.CTkTabview(output_window)
-        tabview.pack(fill="both", expand=True, padx=10, pady=10)
-        
+        page_header(output_window, "Pytest output", "Console output of the last batch run.").pack(fill="x", padx=16, pady=(14, 4))
+
+        tabview = ctk.CTkTabview(output_window, fg_color=COLORS["bg_card"], border_width=1, border_color=COLORS["line"],
+                                segmented_button_selected_color=COLORS["primary_soft"], segmented_button_selected_hover_color=COLORS["primary_soft"], text_color=COLORS["text"])
+        tabview.pack(fill="both", expand=True, padx=16, pady=(0, 10))
+
         tabview.add("Standard Output")
         tabview.add("Error Output")
 
-        stdout_text = ctk.CTkTextbox(tabview.tab("Standard Output"))
+        stdout_text = ctk.CTkTextbox(tabview.tab("Standard Output"), font=FONTS["code"])
         stdout_text.pack(fill="both", expand=True)
         stdout_text.insert("1.0", stdout)
         stdout_text.configure(state='disabled')
 
-        stderr_text = ctk.CTkTextbox(tabview.tab("Error Output"))
+        stderr_text = ctk.CTkTextbox(tabview.tab("Error Output"), font=FONTS["code"])
         stderr_text.pack(fill="both", expand=True)
         stderr_text.insert("1.0", stderr)
         stderr_text.configure(state='disabled')
 
-        ctk.CTkButton(output_window, text="Close", command=output_window.destroy).pack(pady=5)
+        button(output_window, "Close", output_window.destroy, "secondary", width=100).pack(anchor="e", padx=16, pady=(0, 14))
 
     def _show_run_summary_dialog(self, allure_dir):
         counts = {"passed": 0, "failed": 0, "broken": 0, "skipped": 0}
@@ -3290,7 +3300,7 @@ class BatchTab:
                 self.current_page = 0
 
                 if total_rows > 100:
-                    self.pagination_frame.pack(fill="x", pady=(0, 10), before=self.tree.master)
+                    self.pagination_frame.pack(fill="x", padx=18, pady=(0, 10), before=self.tree.master)
                 else:
                     self.pagination_frame.pack_forget()
 
@@ -3338,7 +3348,7 @@ class BatchTab:
         else:
             self.rows_per_page = int(rows_per_page_str)
             if len(self.all_data) > 100:
-                self.pagination_frame.pack(fill="x", pady=(0, 10), before=self.tree.master)
+                self.pagination_frame.pack(fill="x", padx=18, pady=(0, 10), before=self.tree.master)
 
         self.total_pages = max(1, (len(self.all_data) + self.rows_per_page - 1) // self.rows_per_page)
         self.current_page = 0
@@ -3581,7 +3591,7 @@ class BatchTab:
             messagebox.showinfo("Excel Generated", f"Custom report generated at:\n{report_path}")
 
         except Exception as e:
-            messagebox.showerror("Excel Error", f"Failed to generate Custom Report: {e}")
+            show_error_details(self.frame, "Excel Error", "Failed to generate Custom Report:", e)
             self.status_var.set("Report generation failed")
 
     def stop_tests(self):
@@ -3598,7 +3608,7 @@ class BatchTab:
         # Step delay only applies between transactions of a Full Scenario chain
         enabled = self.execution_sequence.get() == "full_scenario"
         self.step_delay_entry.configure(state="normal" if enabled else "disabled")
-        text_color = ("gray10", "gray90") if enabled else ("gray60", "gray45")
+        text_color = COLORS["text"] if enabled else COLORS["text_faint"]
         self.step_delay_label.configure(text_color=text_color)
         self.step_delay_unit_label.configure(text_color=text_color)
 
@@ -3612,24 +3622,16 @@ class BatchTab:
         # Removed legacy checkboxes logic
 
         if mode in [ExecutionMode.SYSTEM1_ONLY, ExecutionMode.BOTH_SYSTEMS]:
-            self.pte_radio.configure(state='normal')
-            self.prod_radio.configure(state='normal')
+            self.legacy_env_seg.configure(state='normal')
         else:
-            self.pte_radio.configure(state='disabled')
-            self.prod_radio.configure(state='disabled')
+            self.legacy_env_seg.configure(state='disabled')
             if mode == ExecutionMode.SYSTEM2_ONLY:
                 self.target_env.set("pte")
 
         if mode in [ExecutionMode.SYSTEM2_ONLY, ExecutionMode.BOTH_SYSTEMS]:
-            self.new_target_test_radio.configure(state='normal')
-            self.new_target_dev_radio.configure(state='normal')
-            self.new_target_uat_radio.configure(state='normal')
-            self.new_target_stage_radio.configure(state='normal')
+            self.new_env_seg.configure(state='normal')
         else:
-            self.new_target_test_radio.configure(state='disabled')
-            self.new_target_dev_radio.configure(state='disabled')
-            self.new_target_uat_radio.configure(state='disabled')
-            self.new_target_stage_radio.configure(state='disabled')
+            self.new_env_seg.configure(state='disabled')
 
         if self.full_report_comparison is not None:
             if mode in [ExecutionMode.BOTH_SYSTEMS, ExecutionMode.SYSTEM1_BOTH_ENVS]:

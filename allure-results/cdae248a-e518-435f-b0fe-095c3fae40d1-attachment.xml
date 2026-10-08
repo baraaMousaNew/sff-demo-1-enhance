@@ -1,0 +1,59 @@
+<Person.Register>
+	<Header>
+		<SenderID>T001_Malaffi</SenderID>
+		<ReceiverID>HAAD</ReceiverID>
+		<TransactionDate>08/10/2026 01:00</TransactionDate>
+		<RecordCount>1</RecordCount>
+		<DispositionFlag>PRODUCTION</DispositionFlag>
+	</Header>
+	<Person>
+		<UnifiedNumber>213466789508</UnifiedNumber>
+		<FirstName>James</FirstName>
+		<FirstNameEn>Elijah</FirstNameEn>
+        <MiddleNameEn>Emma</MiddleNameEn>
+        <LastNameEn>Smith</LastNameEn>
+        <FirstNameAr>عربي اسم اول</FirstNameAr>
+        <MiddleNameAr>عربي اسم اوسط</MiddleNameAr>
+        <LastNameAr>عربي اسم اخير</LastNameAr>
+		<ContactNumber>+971-57-7562345</ContactNumber>
+		<BirthDate>04/05/1992</BirthDate>
+		<Gender>1</Gender>
+		<Nationality>Indian</Nationality>
+		<NationalityCode>100</NationalityCode>
+		<City>Abu Dhabi</City>
+		<CityCode>88</CityCode>
+		<CountryOfResidence>United Arab Emirates</CountryOfResidence>
+		<EmirateOfResidence>1</EmirateOfResidence>
+		<PassportNumber>0NKZGNNT</PassportNumber>
+		<EmiratesIDNumber>784-1953-8030197-8</EmiratesIDNumber>
+        <SponsorNumber>17099</SponsorNumber>
+        <SponsorNameEn>Noah</SponsorNameEn>
+        <SponsorNameAr>كفيل اسم عربي</SponsorNameAr>
+        <SpecialNationality>Indian</SpecialNationality>
+        <Privileges>None</Privileges>
+		<COCReferenceNumber>123456</COCReferenceNumber>
+        <BirthCertificateNumber>84690</BirthCertificateNumber>
+		<Member>
+			<ID>558992773</ID>
+			<Relation>Principal</Relation>
+			<RelationTo>558992773</RelationTo>
+            <RelationToEmiratesIDNumber>784-1953-8030197-8</RelationToEmiratesIDNumber>
+            <RelationToUnifiedNumber>213466789508</RelationToUnifiedNumber>
+			<Contract>
+				<PayerID>T001_Malaffi</PayerID>
+                <TPAID>T002_Malaffi</TPAID>
+				<PackageName>Malaffi-1234</PackageName>
+				<StartDate>07/03/2027</StartDate>
+				<RenewalDate>07/03/2027</RenewalDate>
+				<ExpiryDate>23/09/2027</ExpiryDate>
+				<GrossPremium>951</GrossPremium>
+				<PolicyHolder>4</PolicyHolder>
+				<CompanyID>XYZ Insurance</CompanyID>
+				<CollectedPremium>0</CollectedPremium>
+				<VAT>0</VAT>
+				<VATPercent>5</VATPercent>
+				<Status>Corrected Date</Status>
+			</Contract>
+		</Member>
+	</Person>
+</Person.Register>

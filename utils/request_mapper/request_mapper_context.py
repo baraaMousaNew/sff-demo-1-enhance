@@ -147,3 +147,12 @@ def do_assertion_requests(under_test_request, prerequisites):
         return DefaultAbstractRequest(prerequisites=prerequisites, request_name=under_test_request)
 
 
+
+
+# Precondition resolver for the assertion mappers: a precondition line may be another assertion
+# request (e.g. Set Transaction Downloaded before Search Transactions) or an upload request.
+def do_precondition_requests(under_test_request, prerequisites):
+    request = do_assertion_requests(under_test_request, prerequisites)
+    if isinstance(request, DefaultAbstractRequest):
+        return do_requests(under_test_request, prerequisites)
+    return request

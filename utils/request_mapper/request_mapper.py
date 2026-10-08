@@ -55,6 +55,12 @@ def extract_step_live_data(prerequisites, step_prefix):
     return step_live_data, remaining_prerequisites
 
 
+def _upload_response(prerequisite_response, upstream):
+    """Upload mappers return template_flow (a list) as the 3rd element; assertion mappers return the
+    upload's response dict. Only a dict means an upstream assertion step already resolved it."""
+    return upstream if isinstance(upstream, dict) else prerequisite_response
+
+
 class AbstractRequestMapper(ABC):
 
     def __init__(self, prerequisites):
@@ -2290,18 +2296,20 @@ class SearchTransactions(AbstractAssertionRequestMapper):
         prerequisite_transaction_response = None
         prerequisite_transaction_template = None
         prerequisite_prerequisite_response = None
+        upload_response = None
         if self.prerequisites:
             try:
                 self.prerequisites = self.prerequisites.split('\n')
             except AttributeError:
                 pass
             prerequisite = self.prerequisites[-1].replace('\t','').replace('•','').strip()
-            from utils.request_mapper.request_mapper_context import do_requests
-            prerequisite_transaction_response, prerequisite_transaction_template, prerequisite_prerequisite_response = do_requests(under_test_request=prerequisite, prerequisites=self.prerequisites[:-1]).do_request(system)
+            from utils.request_mapper.request_mapper_context import do_precondition_requests
+            prerequisite_transaction_response, prerequisite_transaction_template, prerequisite_prerequisite_response = do_precondition_requests(under_test_request=prerequisite, prerequisites=self.prerequisites[:-1]).do_request(system)
             XMLAsserterContext(prerequisite_transaction_response).assert_no_errors()
+            upload_response = _upload_response(prerequisite_transaction_response, prerequisite_prerequisite_response)
             upload_transaction_id = get_transaction_from_request(prerequisite_transaction_template.tag)
             with allure.step("Get search transactions request"):
-                self.search_transaction_template, variables, live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.search_transactions.value, live_data=live_data, prerequisites=[{"source": prerequisite_transaction_response['request_xml'] if prerequisite_prerequisite_response is None else prerequisite_prerequisite_response['request_xml'], "from": "fileName", "to":"transactionFileName", "process":None},
+                self.search_transaction_template, variables, live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.search_transactions.value, live_data=live_data, prerequisites=[{"source": upload_response['request_xml'], "from": "fileName", "to":"transactionFileName", "process":None},
                                                                                                                                                                         {"source": prerequisite_transaction_template, "from":"SenderID", "to":"callerLicense", "process":None},
                                                                                                                                                                         {"source": prerequisite_transaction_template, "from":"ReceiverID", "to":"ePartner", "process":None},
                                                                                                                                                                         {"source": prerequisite_transaction_response['request_xml'], "from": "login", "to":"login", "process":None},
@@ -2311,7 +2319,7 @@ class SearchTransactions(AbstractAssertionRequestMapper):
             with allure.step("Get search transactions request"):
                 self.search_transaction_template, variables, live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.search_transactions.value, live_data=live_data)
         # the condition is important so that any API search, get new, download, set downloaded can reach the upload transaction data
-        return SendRequestContext().send_request(system, SendSearchTransactions(self.search_transaction_template, live_data)), prerequisite_transaction_template, prerequisite_transaction_response if prerequisite_prerequisite_response is None else prerequisite_prerequisite_response
+        return SendRequestContext().send_request(system, SendSearchTransactions(self.search_transaction_template, live_data)), prerequisite_transaction_template, upload_response
 
    
 
@@ -2322,19 +2330,21 @@ class GetNewPriorAuthorizationTransactions(AbstractAssertionRequestMapper):
         prerequisite_transaction_response = None
         prerequisite_transaction_template = None
         prerequisite_prerequisite_response = None
+        upload_response = None
         if self.prerequisites:
             try:
                 self.prerequisites = self.prerequisites.split('\n')
             except AttributeError:
                 pass
             prerequisite = self.prerequisites[-1].replace('\t','').replace('•','').strip()
-            from utils.request_mapper.request_mapper_context import do_requests
-            prerequisite_transaction_response, prerequisite_transaction_template, prerequisite_prerequisite_response = do_requests(under_test_request=prerequisite, prerequisites=self.prerequisites[:-1]).do_request(system)
+            from utils.request_mapper.request_mapper_context import do_precondition_requests
+            prerequisite_transaction_response, prerequisite_transaction_template, prerequisite_prerequisite_response = do_precondition_requests(under_test_request=prerequisite, prerequisites=self.prerequisites[:-1]).do_request(system)
             XMLAsserterContext(prerequisite_transaction_response).assert_no_errors()
+            upload_response = _upload_response(prerequisite_transaction_response, prerequisite_prerequisite_response)
 
             with allure.step("Get new prior authorization transactions request"):
                 self.get_new_prior_authorization_template, variables, live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.get_new_prior_authorization.value, live_data=live_data, prerequisites=[
-                                                                                                                                                                        {"source": prerequisite_transaction_response['request_xml'] if prerequisite_prerequisite_response is None else prerequisite_prerequisite_response['request_xml'], "from": "fileName", "to":"transactionFileName", "process":None},
+                                                                                                                                                                        {"source": upload_response['request_xml'], "from": "fileName", "to":"transactionFileName", "process":None},
                                                                                                                                                                         {"source": prerequisite_transaction_template, "from":"SenderID", "to":"SenderID", "process":None},
                                                                                                                                                                         {"source": prerequisite_transaction_template, "from": "ReceiverID", "to":"login", "process":get_login_from_id},
                                                                                                                                                                         {"source": prerequisite_transaction_template, "from": "ReceiverID", "to":"pwd", "process":get_password_from_id}])
@@ -2342,7 +2352,7 @@ class GetNewPriorAuthorizationTransactions(AbstractAssertionRequestMapper):
             with allure.step("Get new prior authorization transactions request"):
                 self.get_new_prior_authorization_template, variables, live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.get_new_prior_authorization.value, live_data=live_data)
         # the condition is important so that any API search, get new, download, set downloaded can reach the upload transaction data
-        return SendRequestContext().send_request(system, SendGetNewPriorAuthorizationTransactions(self.get_new_prior_authorization_template, live_data)), prerequisite_transaction_template, prerequisite_transaction_response if prerequisite_prerequisite_response is None else prerequisite_prerequisite_response
+        return SendRequestContext().send_request(system, SendGetNewPriorAuthorizationTransactions(self.get_new_prior_authorization_template, live_data)), prerequisite_transaction_template, upload_response
 
 class GetNewTransactions(AbstractAssertionRequestMapper):
 
@@ -2350,16 +2360,18 @@ class GetNewTransactions(AbstractAssertionRequestMapper):
         prerequisite_transaction_response = None
         prerequisite_transaction_template = None
         prerequisite_prerequisite_response = None
+        upload_response = None
         if self.prerequisites:
             try:
                 self.prerequisites = self.prerequisites.split('\n')
             except AttributeError:
                 pass
             prerequisite = self.prerequisites[-1].replace('\t', '').replace('•','').strip()
-            from utils.request_mapper.request_mapper_context import do_requests
-            prerequisite_transaction_response, prerequisite_transaction_template, prerequisite_prerequisite_response = do_requests(
+            from utils.request_mapper.request_mapper_context import do_precondition_requests
+            prerequisite_transaction_response, prerequisite_transaction_template, prerequisite_prerequisite_response = do_precondition_requests(
                 under_test_request=prerequisite, prerequisites=self.prerequisites[:-1]).do_request(system)
             XMLAsserterContext(prerequisite_transaction_response).assert_no_errors()
+            upload_response = _upload_response(prerequisite_transaction_response, prerequisite_prerequisite_response)
             with allure.step("Get (get new transactions) request"):
                 self.get_new_transaction_template, variables, live_data = GetRequestTemplate().get_template_request(
                     request_name=RequestsName.get_new_transactions.value, live_data=live_data, prerequisites=[
@@ -2369,7 +2381,7 @@ class GetNewTransactions(AbstractAssertionRequestMapper):
         else:
             with allure.step("Get 'get new transactions' request"):
                 self.get_new_transaction_template, variables, live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.get_new_transactions.value, live_data=live_data)
-        return SendRequestContext().send_request(system, SendGetNewTransaction(self.get_new_transaction_template, live_data)), prerequisite_transaction_template, prerequisite_transaction_response if prerequisite_prerequisite_response is None else prerequisite_prerequisite_response
+        return SendRequestContext().send_request(system, SendGetNewTransaction(self.get_new_transaction_template, live_data)), prerequisite_transaction_template, upload_response
 
 class DownloadTransaction(AbstractAssertionRequestMapper):
 
@@ -2377,22 +2389,24 @@ class DownloadTransaction(AbstractAssertionRequestMapper):
         prerequisite_transaction_response = None
         prerequisite_transaction_template = None
         prerequisite_prerequisite_response = None
+        upload_response = None
         if self.prerequisites:
             try:
                 self.prerequisites = self.prerequisites.split('\n')
             except AttributeError:
                 pass
             prerequisite = self.prerequisites[-1].replace('\t', '').replace('•', '').strip()
-            from utils.request_mapper.request_mapper_context import do_requests
-            prerequisite_transaction_response, prerequisite_transaction_template, prerequisite_prerequisite_response = do_requests(
+            from utils.request_mapper.request_mapper_context import do_precondition_requests
+            prerequisite_transaction_response, prerequisite_transaction_template, prerequisite_prerequisite_response = do_precondition_requests(
                 under_test_request=prerequisite, prerequisites=self.prerequisites[:-1]).do_request(system)
             XMLAsserterContext(prerequisite_transaction_response).assert_no_errors()
+            upload_response = _upload_response(prerequisite_transaction_response, prerequisite_prerequisite_response)
             with allure.step("Get download transaction request"):
                 self.get_new_transaction_template, variables, live_data = GetRequestTemplate().get_template_request(
                     request_name=RequestsName.download_transaction.value, live_data=live_data, prerequisites=[
-                        {"source": prerequisite_transaction_response['content'] if prerequisite_prerequisite_response is None else prerequisite_prerequisite_response['content'], "from": "TransactionID", "to": "fileId", 'process':None},
-                        # {"source": prerequisite_transaction_response['request_xml'] if prerequisite_prerequisite_response is None else prerequisite_prerequisite_response['request_xml'], "from": "login", "to": "login", 'process':None},
-                        # {"source": prerequisite_transaction_response['request_xml'] if prerequisite_prerequisite_response is None else prerequisite_prerequisite_response['request_xml'], "from": "pwd", "to": "pwd", 'process':None}])
+                        {"source": upload_response['content'], "from": "TransactionID", "to": "fileId", 'process':None},
+                        # {"source": upload_response['request_xml'], "from": "login", "to": "login", 'process':None},
+                        # {"source": upload_response['request_xml'], "from": "pwd", "to": "pwd", 'process':None}])
                         {"source": prerequisite_transaction_template, "from": "ReceiverID", "to": "login",
                          "process": get_login_from_id},
                         {"source": prerequisite_transaction_template, "from": "ReceiverID", "to": "pwd",
@@ -2402,7 +2416,7 @@ class DownloadTransaction(AbstractAssertionRequestMapper):
                 self.get_new_transaction_template, variables, live_data = GetRequestTemplate().get_template_request(
                     request_name=RequestsName.download_transaction.value, live_data=live_data)
         return SendRequestContext().send_request(system, SendDownloadTransaction(
-            self.get_new_transaction_template, live_data)), prerequisite_transaction_template, prerequisite_transaction_response if prerequisite_prerequisite_response is None else prerequisite_prerequisite_response
+            self.get_new_transaction_template, live_data)), prerequisite_transaction_template, upload_response
 
 class SetTransactionDownloaded(AbstractAssertionRequestMapper):
 
@@ -2410,23 +2424,25 @@ class SetTransactionDownloaded(AbstractAssertionRequestMapper):
         prerequisite_transaction_response = None
         prerequisite_transaction_template = None
         prerequisite_prerequisite_response = None
+        upload_response = None
         if self.prerequisites:
             try:
                 self.prerequisites = self.prerequisites.split('\n')
             except AttributeError:
                 pass
             prerequisite = self.prerequisites[-1].replace('\t', '').replace('•', '').strip()
-            from utils.request_mapper.request_mapper_context import do_requests
-            prerequisite_transaction_response, prerequisite_transaction_template, prerequisite_prerequisite_response = do_requests(
+            from utils.request_mapper.request_mapper_context import do_precondition_requests
+            prerequisite_transaction_response, prerequisite_transaction_template, prerequisite_prerequisite_response = do_precondition_requests(
                 under_test_request=prerequisite, prerequisites=self.prerequisites[:-1]).do_request(system)
             XMLAsserterContext(prerequisite_transaction_response).assert_no_errors()
+            upload_response = _upload_response(prerequisite_transaction_response, prerequisite_prerequisite_response)
             with allure.step("Get set transaction downloaded request"):
                 self.get_new_transaction_template, variables, live_data = GetRequestTemplate().get_template_request(
                     request_name=RequestsName.set_transaction_downloaded.value, live_data=live_data, prerequisites=[
-                        {"source": prerequisite_transaction_response['content'] if prerequisite_prerequisite_response is None else prerequisite_prerequisite_response['content'], "from": "TransactionID",
+                        {"source": upload_response['content'], "from": "TransactionID",
                          "to": "fileId", 'process':None},
-                        # {"source": prerequisite_transaction_response['request_xml'] if prerequisite_prerequisite_response is None else prerequisite_prerequisite_response['request_xml'], "from": "login", "to": "login", 'process':None},
-                        # {"source": prerequisite_transaction_response['request_xml'] if prerequisite_prerequisite_response is None else prerequisite_prerequisite_response['request_xml'], "from": "pwd", "to": "pwd", 'process':None}])
+                        # {"source": upload_response['request_xml'], "from": "login", "to": "login", 'process':None},
+                        # {"source": upload_response['request_xml'], "from": "pwd", "to": "pwd", 'process':None}])
                         {"source": prerequisite_transaction_template, "from": "ReceiverID", "to": "login",
                          "process": get_login_from_id},
                         {"source": prerequisite_transaction_template, "from": "ReceiverID", "to": "pwd",
@@ -2436,7 +2452,7 @@ class SetTransactionDownloaded(AbstractAssertionRequestMapper):
                 self.get_new_transaction_template, variables, live_data = GetRequestTemplate().get_template_request(
                     request_name=RequestsName.set_transaction_downloaded.value, live_data=live_data)
         return SendRequestContext().send_request(system, SendSetTransactionDownloaded(
-            self.get_new_transaction_template, live_data)), prerequisite_transaction_template, prerequisite_transaction_response if prerequisite_prerequisite_response is None else prerequisite_prerequisite_response
+            self.get_new_transaction_template, live_data)), prerequisite_transaction_template, upload_response
 
 class Reconciliation(AbstractAssertionRequestMapper):
 
@@ -2444,16 +2460,18 @@ class Reconciliation(AbstractAssertionRequestMapper):
         prerequisite_transaction_response = None
         prerequisite_transaction_template = None
         prerequisite_prerequisite_response = None
+        upload_response = None
         if self.prerequisites:
             try:
                 self.prerequisites = self.prerequisites.split('\n')
             except AttributeError:
                 pass
             prerequisite = self.prerequisites[-1].replace('\t', '').replace('•', '').strip()
-            from utils.request_mapper.request_mapper_context import do_requests
-            prerequisite_transaction_response, prerequisite_transaction_template, prerequisite_prerequisite_response = do_requests(
+            from utils.request_mapper.request_mapper_context import do_precondition_requests
+            prerequisite_transaction_response, prerequisite_transaction_template, prerequisite_prerequisite_response = do_precondition_requests(
                 under_test_request=prerequisite, prerequisites=self.prerequisites[:-1]).do_request(system)
             XMLAsserterContext(prerequisite_transaction_response).assert_no_errors()
+            upload_response = _upload_response(prerequisite_transaction_response, prerequisite_prerequisite_response)
             with allure.step("Get Claim Count Reconciliation"):
                 self.claim_count_reconciliation_template, variables, live_data = GetRequestTemplate().get_template_request(
                     request_name=RequestsName.reconciliation_transaction.value, live_data=live_data, prerequisites=[
@@ -2479,7 +2497,7 @@ class Reconciliation(AbstractAssertionRequestMapper):
                     request_name=RequestsName.reconciliation_transaction.value, live_data=live_data)
         # the condition is important so that any API search, get new, download, set downloaded can reach the upload transaction data
         return SendRequestContext().send_request(system, SendClaimCountConciliation(self.claim_count_reconciliation_template,
-                                                                                live_data)), prerequisite_transaction_template, prerequisite_transaction_response if prerequisite_prerequisite_response is None else prerequisite_prerequisite_response
+                                                                                live_data)), prerequisite_transaction_template, upload_response
 
 class GetPersonInsuranceHistory(AbstractAssertionRequestMapper):
 
@@ -2487,16 +2505,18 @@ class GetPersonInsuranceHistory(AbstractAssertionRequestMapper):
         prerequisite_transaction_response = None
         prerequisite_transaction_template = None
         prerequisite_prerequisite_response = None
+        upload_response = None
         if self.prerequisites:
             try:
                 self.prerequisites = self.prerequisites.split('\n')
             except AttributeError:
                 pass
             prerequisite = self.prerequisites[-1].replace('\t', '').replace('•', '').strip()
-            from utils.request_mapper.request_mapper_context import do_requests
-            prerequisite_transaction_response, prerequisite_transaction_template, prerequisite_prerequisite_response = do_requests(
+            from utils.request_mapper.request_mapper_context import do_precondition_requests
+            prerequisite_transaction_response, prerequisite_transaction_template, prerequisite_prerequisite_response = do_precondition_requests(
                 under_test_request=prerequisite, prerequisites=self.prerequisites[:-1]).do_request(system)
             XMLAsserterContext(prerequisite_transaction_response).assert_no_errors()
+            upload_response = _upload_response(prerequisite_transaction_response, prerequisite_prerequisite_response)
             with allure.step("Get Person Insurance History"):
                 self.get_person_insurance_history_template, variables, live_data = GetRequestTemplate().get_template_request(
                     request_name=RequestsName.get_person_insurance_history.value, live_data=live_data, prerequisites=[
@@ -2527,7 +2547,7 @@ class GetPersonInsuranceHistory(AbstractAssertionRequestMapper):
         # the condition is important so that any API search, get new, download, set downloaded can reach the upload transaction data
         return SendRequestContext().send_request(system,
                                                  SendGetPersonInsuranceHistory(self.get_person_insurance_history_template,
-                                                                            live_data)), prerequisite_transaction_template, prerequisite_transaction_response if prerequisite_prerequisite_response is None else prerequisite_prerequisite_response
+                                                                            live_data)), prerequisite_transaction_template, upload_response
 
 class PayForQuality(AbstractRequestMapper):
 

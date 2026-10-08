@@ -49,7 +49,7 @@
 
 		<!-- Activity information -->
 		<Activity>
-			<ID>{{VAR.activity_id}}</ID>
+			<ID>{{VAR(activity_id).CUSTOM.generate_numbers_id()}}</ID>
 			<Start>{{DATE(DD/MM/YYYY)}} 13:00</Start>
 			<Type>3</Type>
 			<Code>{{VAR.activity_code}}</Code>

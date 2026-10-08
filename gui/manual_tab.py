@@ -4,7 +4,7 @@ Manual Testing Tab - Single API request testing with variable processing
 
 import base64
 import tkinter as tk
-from tkinter import messagebox, filedialog
+from tkinter import ttk, messagebox, filedialog
 import customtkinter as ctk
 import pathlib
 from utils.api_client import APIClient
@@ -12,7 +12,8 @@ from utils.xml_utils import format_xml
 from utils.variable_processor import VariableProcessor
 from utils.error_validator import ErrorValidator
 from datetime import datetime
-from .theme import FONTS
+from .theme import (FONTS, COLORS, c, button, card, card_title, section_label,
+                    page_header, style_text_widget)
 
 class ManualTab:
     def __init__(self, parent):
@@ -29,36 +30,45 @@ class ManualTab:
         self.create_widgets()
 
     def create_widgets(self):
-        """Create manual testing widgets"""
-        _canvas = tk.Canvas(self.frame, highlightthickness=0)
-        _scrollbar = tk.Scrollbar(self.frame, orient="vertical", command=_canvas.yview)
-        _canvas.configure(yscrollcommand=_scrollbar.set)
-        _scrollbar.pack(side="right", fill="y")
-        _canvas.pack(side="left", fill="both", expand=True)
+        """Request settings on the left, send actions and response on the right."""
+        self.frame.grid_columnconfigure(0, weight=1, uniform="col")
+        self.frame.grid_columnconfigure(1, weight=1, uniform="col")
+        self.frame.grid_rowconfigure(0, weight=1)
 
-        main_frame = ctk.CTkFrame(_canvas, fg_color="transparent")
-        _win = _canvas.create_window((0, 0), window=main_frame, anchor="nw")
+        # Left: scrollable request column
+        left_frame = ctk.CTkScrollableFrame(self.frame, fg_color="transparent")
+        left_frame.grid(row=0, column=0, sticky="nsew", padx=(0, 16))
 
-        def _sync(_=None):
-            _canvas.configure(scrollregion=_canvas.bbox("all"))
-            _canvas.itemconfig(_win,
-                width=_canvas.winfo_width(),
-                height=max(_canvas.winfo_height(), main_frame.winfo_reqheight()))
+        # Right: send panel + response
+        right_frame = ctk.CTkFrame(self.frame, fg_color="transparent")
+        right_frame.grid(row=0, column=1, sticky="nsew")
 
-        main_frame.bind("<Configure>", _sync)
-        _canvas.bind("<Configure>", _sync)
-        _canvas.bind_all("<MouseWheel>",
-            lambda e: _canvas.yview_scroll(int(-1 * (e.delta / 120)), "units"))
+        page_header(
+            left_frame, "Manual testing",
+            "Send a single SOAP request. Variables such as {{RUN_ID()}} are resolved before sending; "
+            "load several XML files to send them one after another and save each response.",
+            wraplength=640,
+        ).pack(fill="x", padx=2, pady=(0, 14))
 
-        # Left side - Input
-        left_frame = ctk.CTkFrame(main_frame)
-        left_frame.pack(side="left", fill="both", expand=True, padx=(0, 5))
+        def field_label(parent, text, hint=None):
+            row = ctk.CTkFrame(parent, fg_color="transparent")
+            row.pack(fill="x", padx=18, pady=(0, 4))
+            ctk.CTkLabel(row, text=text, font=FONTS["main"], text_color=COLORS["text_sub"], anchor="w").pack(side="left")
+            if hint:
+                ctk.CTkLabel(row, text=hint, font=FONTS["small"], text_color=COLORS["text_faint"],
+                             anchor="w").pack(side="left", padx=(8, 0))
+            return row
 
-        # Environment selector + URL input
-        env_frame = ctk.CTkFrame(left_frame, fg_color="transparent")
-        env_frame.pack(fill="x", padx=10, pady=(10, 0))
+        # ── Endpoint ──────────────────────────────────────────────────────
+        ep = card(left_frame)
+        ep.pack(fill="x", pady=(0, 14))
+        card_title(ep, "Endpoint").pack(fill="x", padx=18, pady=(14, 8))
 
-        ctk.CTkLabel(env_frame, text="Environment:", font=FONTS["main_bold"]).pack(side="left", padx=(0, 5))
+        env_frame = ctk.CTkFrame(ep, fg_color="transparent")
+        env_frame.pack(fill="x", padx=18, pady=(0, 10))
+
+        ctk.CTkLabel(env_frame, text="Environment", width=100, anchor="w", font=FONTS["main"],
+                     text_color=COLORS["text_sub"]).pack(side="left")
         self._url_options = self._load_url_options()
         env_labels = [o["label"] for o in self._url_options]
         self._env_var = tk.StringVar()
@@ -70,18 +80,24 @@ class ManualTab:
         if env_labels:
             self._env_combo.set(env_labels[0])
 
-        ctk.CTkLabel(left_frame, text="Endpoint URL:", anchor="w", font=FONTS["main_bold"]).pack(anchor="w", padx=10, pady=(8, 0))
+        url_row = ctk.CTkFrame(ep, fg_color="transparent")
+        url_row.pack(fill="x", padx=18, pady=(0, 14))
+        ctk.CTkLabel(url_row, text="URL", width=100, anchor="w", font=FONTS["main"],
+                     text_color=COLORS["text_sub"]).pack(side="left")
         self.url_var = tk.StringVar()
-        self.url_entry = ctk.CTkEntry(left_frame, textvariable=self.url_var, placeholder_text="http://...", font=FONTS["main"])
-        self.url_entry.pack(fill="x", padx=10, pady=(5, 10))
+        self.url_entry = ctk.CTkEntry(url_row, textvariable=self.url_var, placeholder_text="http://...", font=FONTS["main"])
+        self.url_entry.pack(side="left", fill="x", expand=True)
 
         if self._url_options:
             self.url_var.set(self._url_options[0]["url"])
 
+        # ── Headers and variables ────────────────────────────────────────
+        hv = card(left_frame)
+        hv.pack(fill="x", pady=(0, 14))
+        card_title(hv, "Headers and variables").pack(fill="x", padx=18, pady=(14, 8))
+
         # SOAP Version + Custom Headers
-        headers_label_row = ctk.CTkFrame(left_frame, fg_color="transparent")
-        headers_label_row.pack(fill="x", padx=10)
-        ctk.CTkLabel(headers_label_row, text="Custom Headers (one per line: Header: Value):", anchor="w", font=FONTS["main_bold"]).pack(side="left")
+        headers_label_row = field_label(hv, "Custom headers", "one per line: Header: Value")
         self._soap_version_var = tk.StringVar(value="SOAP 1.1")
         soap_combo = ctk.CTkComboBox(
             headers_label_row, variable=self._soap_version_var,
@@ -89,143 +105,133 @@ class ManualTab:
             command=self._on_soap_version_selected
         )
         soap_combo.pack(side="right")
-        ctk.CTkLabel(headers_label_row, text="SOAP:", font=FONTS["main_bold"]).pack(side="right", padx=(10, 4))
-        self.headers_text = ctk.CTkTextbox(left_frame, height=60)
-        self.headers_text.pack(fill="x", padx=10, pady=(5, 10))
+        ctk.CTkLabel(headers_label_row, text="SOAP version", font=FONTS["main"],
+                     text_color=COLORS["text_sub"]).pack(side="right", padx=(10, 8))
+        self.headers_text = ctk.CTkTextbox(hv, height=60, font=FONTS["code"])
+        self.headers_text.pack(fill="x", padx=18, pady=(0, 12))
         self.headers_text.insert("1.0", "SOAPAction: \nContent-Type: text/xml; charset=utf-8")
 
         # Variable Definitions
-        ctk.CTkLabel(left_frame, text="Variable Definitions (var_name={{FUNCTION()}};...):", anchor="w", font=FONTS["main_bold"]).pack(anchor="w", padx=10)
-        self.variables_text = ctk.CTkTextbox(left_frame, height=50)
-        self.variables_text.pack(fill="x", padx=10, pady=(5, 10))
+        field_label(hv, "Variable definitions", "var_name={{FUNCTION()}};...")
+        self.variables_text = ctk.CTkTextbox(hv, height=50, font=FONTS["code"])
+        self.variables_text.pack(fill="x", padx=18, pady=(0, 14))
         self.variables_text.insert("1.0", "txn_ref={{CUSTOM.generate_transaction_ref()}};batch_id={{RUN_ID()}}")
 
-        # Inner XML Files — Base64-encoded and injected at {{nested_xml}}
-        ctk.CTkLabel(left_frame, text="Inner XML Files (Base64-encoded as {{nested_xml}}):", anchor="w", font=FONTS["main_bold"]).pack(anchor="w", padx=10)
+        def file_list(parent, height):
+            outer = ctk.CTkFrame(parent, fg_color="transparent")
+            outer.pack(fill="x", padx=18, pady=(0, 8))
+            sb = ttk.Scrollbar(outer, orient="vertical")
+            sb.pack(side="right", fill="y")
+            lb = tk.Listbox(outer, selectmode=tk.EXTENDED, height=height, yscrollcommand=sb.set,
+                            activestyle="none")
+            style_text_widget(lb)
+            lb.configure(font=(FONTS["code"][0], 10))
+            lb.pack(side="left", fill="both", expand=True)
+            sb.config(command=lb.yview)
+            return lb
 
-        inner_files_outer = ctk.CTkFrame(left_frame)
-        inner_files_outer.pack(fill="x", padx=10, pady=(5, 0))
+        # ── Request body ─────────────────────────────────────────────────
+        rb = card(left_frame)
+        rb.pack(fill="x", pady=(0, 14))
+        card_title(rb, "Request body", "SOAP envelope").pack(fill="x", padx=18, pady=(14, 8))
 
-        inner_scrollbar = tk.Scrollbar(inner_files_outer)
-        inner_scrollbar.pack(side="right", fill="y")
-
-        self._inner_files_listbox = tk.Listbox(
-            inner_files_outer, selectmode=tk.EXTENDED, height=4,
-            yscrollcommand=inner_scrollbar.set,
-            bg="#2b2b2b", fg="white", selectbackground="#1f538d",
-            activestyle="none", font=("Consolas", 11),
-            relief="flat", bd=0, highlightthickness=0
-        )
-        self._inner_files_listbox.pack(side="left", fill="both", expand=True, padx=(4, 0), pady=4)
-        inner_scrollbar.config(command=self._inner_files_listbox.yview)
-        self._inner_files_listbox.bind("<<ListboxSelect>>", lambda e: self._update_inner_file_buttons())
-
-        inner_file_btn_row = ctk.CTkFrame(left_frame, fg_color="transparent")
-        inner_file_btn_row.pack(fill="x", padx=10, pady=(4, 5))
-        ctk.CTkButton(inner_file_btn_row, text="Load Inner XML File(s)", command=self.load_inner_xml_file, fg_color="gray", hover_color="#404040", font=FONTS["button"]).pack(side="left", padx=(0, 5))
-        self._select_all_inner_btn = ctk.CTkButton(inner_file_btn_row, text="Select All", command=self.select_all_inner_files, fg_color="gray", hover_color="#404040", font=FONTS["button"], state="disabled")
-        self._select_all_inner_btn.pack(side="left", padx=(0, 5))
-        self._view_inner_xml_btn = ctk.CTkButton(inner_file_btn_row, text="View XML", command=self.view_loaded_inner_xml, fg_color="gray", hover_color="#404040", font=FONTS["button"], state="disabled")
-        self._view_inner_xml_btn.pack(side="left", padx=(0, 5))
-        self._remove_inner_btn = ctk.CTkButton(inner_file_btn_row, text="Remove", command=self.remove_selected_inner_files, fg_color="#8b0000", hover_color="#5c0000", font=FONTS["button"], state="disabled")
-        self._remove_inner_btn.pack(side="left")
-
-        ctk.CTkLabel(left_frame, text="Inner XML (used when no files selected):", anchor="w", font=FONTS["main_bold"]).pack(anchor="w", padx=10, pady=(5, 0))
-        self.inner_xml_body = ctk.CTkTextbox(left_frame, height=120)
-        self.inner_xml_body.pack(fill="x", padx=10, pady=(5, 10))
-
-        # Loaded XML Files
-        ctk.CTkLabel(left_frame, text="Loaded XML Files:", anchor="w", font=FONTS["main_bold"]).pack(anchor="w", padx=10)
-
-        files_outer = ctk.CTkFrame(left_frame)
-        files_outer.pack(fill="x", padx=10, pady=(5, 0))
-
-        scrollbar = tk.Scrollbar(files_outer)
-        scrollbar.pack(side="right", fill="y")
-
-        self._files_listbox = tk.Listbox(
-            files_outer, selectmode=tk.EXTENDED, height=5,
-            yscrollcommand=scrollbar.set,
-            bg="#2b2b2b", fg="white", selectbackground="#1f538d",
-            activestyle="none", font=("Consolas", 11),
-            relief="flat", bd=0, highlightthickness=0
-        )
-        self._files_listbox.pack(side="left", fill="both", expand=True, padx=(4, 0), pady=4)
-        scrollbar.config(command=self._files_listbox.yview)
+        section_label(rb, "Loaded XML files").pack(fill="x", padx=18, pady=(0, 4))
+        self._files_listbox = file_list(rb, 5)
         self._files_listbox.bind("<<ListboxSelect>>", lambda e: self._update_file_buttons())
 
         # File management buttons
-        file_btn_row = ctk.CTkFrame(left_frame, fg_color="transparent")
-        file_btn_row.pack(fill="x", padx=10, pady=(4, 5))
-        ctk.CTkButton(file_btn_row, text="Load XML File(s)", command=self.load_xml_file, fg_color="gray", hover_color="#404040", font=FONTS["button"]).pack(side="left", padx=(0, 5))
-        self._select_all_btn = ctk.CTkButton(file_btn_row, text="Select All", command=self.select_all_files, fg_color="gray", hover_color="#404040", font=FONTS["button"], state="disabled")
-        self._select_all_btn.pack(side="left", padx=(0, 5))
-        self._view_xml_btn = ctk.CTkButton(file_btn_row, text="View XML", command=self.view_loaded_xml, fg_color="gray", hover_color="#404040", font=FONTS["button"], state="disabled")
-        self._view_xml_btn.pack(side="left", padx=(0, 5))
-        self._remove_btn = ctk.CTkButton(file_btn_row, text="Remove", command=self.remove_selected_files, fg_color="#8b0000", hover_color="#5c0000", font=FONTS["button"], state="disabled")
-        self._remove_btn.pack(side="left")
+        file_btn_row = ctk.CTkFrame(rb, fg_color="transparent")
+        file_btn_row.pack(fill="x", padx=18, pady=(0, 12))
+        button(file_btn_row, "Load XML file(s)…", self.load_xml_file, "secondary").pack(side="left", padx=(0, 8))
+        self._select_all_btn = button(file_btn_row, "Select all", self.select_all_files, "ghost", width=90, state="disabled")
+        self._select_all_btn.pack(side="left", padx=(0, 4))
+        self._view_xml_btn = button(file_btn_row, "View XML", self.view_loaded_xml, "ghost", width=90, state="disabled")
+        self._view_xml_btn.pack(side="left", padx=(0, 4))
+        self._remove_btn = button(file_btn_row, "Remove", self.remove_selected_files, "danger_outline", width=90, state="disabled")
+        self._remove_btn.pack(side="right")
 
         # XML Body (fallback when no files selected)
-        ctk.CTkLabel(left_frame, text="XML Body (used when no files selected):", anchor="w", font=FONTS["main_bold"]).pack(anchor="w", padx=10, pady=(5, 0))
-        self.xml_body = ctk.CTkTextbox(left_frame)
-        self.xml_body.pack(fill="both", expand=True, padx=10, pady=(5, 10))
+        body_label_row = field_label(rb, "XML body", "used when no file is selected")
+        button(body_label_row, "Format XML", self.format_xml, "ghost", width=90, height=24).pack(side="right")
+        self.xml_body = ctk.CTkTextbox(rb, height=260, font=FONTS["code"], wrap="none")
+        self.xml_body.pack(fill="x", padx=18, pady=(0, 14))
 
-        # Buttons — row 1: send actions
-        btn_row1 = ctk.CTkFrame(left_frame, fg_color="transparent")
-        btn_row1.pack(fill="x", padx=10, pady=(0, 4))
-        ctk.CTkButton(btn_row1, text="Send Request", command=self.send_request, fg_color="green", hover_color="#006400", font=FONTS["button"]).pack(side="left", padx=(0, 5))
-        ctk.CTkButton(btn_row1, text="Send Request and Save", command=self.send_request_and_save, fg_color="#1f538d", hover_color="#163d6b", font=FONTS["button"]).pack(side="left")
+        # ── Inner XML ────────────────────────────────────────────────────
+        ix = card(left_frame)
+        ix.pack(fill="x", pady=(0, 4))
+        card_title(ix, "Inner XML", "Base64-encoded into {{nested_xml}}").pack(fill="x", padx=18, pady=(14, 8))
 
-        # Buttons — row 2: utility
-        btn_row2 = ctk.CTkFrame(left_frame, fg_color="transparent")
-        btn_row2.pack(fill="x", padx=10, pady=(0, 10))
-        ctk.CTkButton(btn_row2, text="Format XML", command=self.format_xml, fg_color="gray", hover_color="#404040", font=FONTS["button"]).pack(side="left", padx=(0, 5))
-        ctk.CTkButton(btn_row2, text="Clear", command=self.clear_all, fg_color="gray", hover_color="#404040", font=FONTS["button"]).pack(side="left")
+        section_label(ix, "Inner XML files").pack(fill="x", padx=18, pady=(0, 4))
+        self._inner_files_listbox = file_list(ix, 4)
+        self._inner_files_listbox.bind("<<ListboxSelect>>", lambda e: self._update_inner_file_buttons())
 
-        # Right side - Response
-        right_frame = ctk.CTkFrame(main_frame)
-        right_frame.pack(side="right", fill="both", expand=True, padx=(5, 0))
+        inner_file_btn_row = ctk.CTkFrame(ix, fg_color="transparent")
+        inner_file_btn_row.pack(fill="x", padx=18, pady=(0, 12))
+        button(inner_file_btn_row, "Load inner XML file(s)…", self.load_inner_xml_file, "secondary").pack(side="left", padx=(0, 8))
+        self._select_all_inner_btn = button(inner_file_btn_row, "Select all", self.select_all_inner_files, "ghost", width=90, state="disabled")
+        self._select_all_inner_btn.pack(side="left", padx=(0, 4))
+        self._view_inner_xml_btn = button(inner_file_btn_row, "View XML", self.view_loaded_inner_xml, "ghost", width=90, state="disabled")
+        self._view_inner_xml_btn.pack(side="left", padx=(0, 4))
+        self._remove_inner_btn = button(inner_file_btn_row, "Remove", self.remove_selected_inner_files, "danger_outline", width=90, state="disabled")
+        self._remove_inner_btn.pack(side="right")
+
+        field_label(ix, "Inner XML", "used when no file is selected")
+        self.inner_xml_body = ctk.CTkTextbox(ix, height=120, font=FONTS["code"], wrap="none")
+        self.inner_xml_body.pack(fill="x", padx=18, pady=(0, 14))
+
+        # ── Send panel ───────────────────────────────────────────────────
+        send = card(right_frame)
+        send.pack(fill="x", pady=(0, 14))
+        card_title(send, "Send").pack(fill="x", padx=18, pady=(14, 8))
+
+        btn_row1 = ctk.CTkFrame(send, fg_color="transparent")
+        btn_row1.pack(fill="x", padx=18, pady=(0, 8))
+        btn_row1.grid_columnconfigure((0, 1), weight=1, uniform="s")
+        button(btn_row1, "Send request", self.send_request, "primary", height=38).grid(row=0, column=0, sticky="ew", padx=(0, 4))
+        button(btn_row1, "Send and save…", self.send_request_and_save, "secondary", height=38).grid(row=0, column=1, sticky="ew", padx=(4, 0))
+
+        btn_row2 = ctk.CTkFrame(send, fg_color="transparent")
+        btn_row2.pack(fill="x", padx=18, pady=(0, 8))
+        self._auto_decode_error_report = tk.BooleanVar(value=False)
+        ctk.CTkCheckBox(btn_row2, text="Auto-decode errorReport if found in response",
+                        variable=self._auto_decode_error_report, font=FONTS["main"]).pack(side="left")
+        button(btn_row2, "Clear all", self.clear_all, "ghost", width=80).pack(side="right")
 
         self.status_var = tk.StringVar(value="Ready")
-        ctk.CTkLabel(right_frame, textvariable=self.status_var, anchor="w", text_color="cyan", font=FONTS["main"]).pack(anchor="w", padx=10, pady=(10, 0))
+        ctk.CTkLabel(send, textvariable=self.status_var, anchor="w", justify="left", wraplength=560,
+                     text_color=COLORS["text_sub"], font=FONTS["small"]).pack(fill="x", padx=18, pady=(0, 14))
 
-        resp_label_row = ctk.CTkFrame(right_frame, fg_color="transparent")
-        resp_label_row.pack(fill="x", padx=10, pady=(10, 0))
-        ctk.CTkLabel(resp_label_row, text="Response:", anchor="w", font=FONTS["main_bold"]).pack(side="left")
+        # ── Response ─────────────────────────────────────────────────────
+        resp = card(right_frame)
+        resp.pack(fill="both", expand=True)
+        resp_label_row = card_title(resp, "Response")
+        resp_label_row.pack(fill="x", padx=18, pady=(14, 8))
 
         # Search bar
-        search_frame = ctk.CTkFrame(right_frame, fg_color="transparent")
-        search_frame.pack(fill="x", padx=10, pady=(4, 0))
+        search_frame = ctk.CTkFrame(resp, fg_color="transparent")
+        search_frame.pack(fill="x", padx=18, pady=(0, 8))
         self.search_var = tk.StringVar()
         self.search_var.trace_add("write", lambda *args: self.search_response())
         self.search_entry = ctk.CTkEntry(search_frame, textvariable=self.search_var,
                                          placeholder_text="Search response...", font=FONTS["main"])
-        self.search_entry.pack(side="left", fill="x", expand=True, padx=(0, 4))
+        self.search_entry.pack(side="left", fill="x", expand=True, padx=(0, 6))
         self.search_entry.bind("<Return>", lambda e: self.find_next())
         self.search_entry.bind("<Shift-Return>", lambda e: self.find_prev())
-        ctk.CTkButton(search_frame, text="▲", width=30, command=self.find_prev,
-                      fg_color="gray", hover_color="#404040", font=FONTS["button"]).pack(side="left", padx=(0, 2))
-        ctk.CTkButton(search_frame, text="▼", width=30, command=self.find_next,
-                      fg_color="gray", hover_color="#404040", font=FONTS["button"]).pack(side="left", padx=(0, 6))
+        button(search_frame, "▲", self.find_prev, "secondary", width=30).pack(side="left", padx=(0, 4))
+        button(search_frame, "▼", self.find_next, "secondary", width=30).pack(side="left", padx=(0, 8))
         self.search_count_var = tk.StringVar(value="")
-        ctk.CTkLabel(search_frame, textvariable=self.search_count_var,
-                     font=FONTS["main"], text_color="gray").pack(side="left")
+        ctk.CTkLabel(search_frame, textvariable=self.search_count_var, width=60, anchor="w",
+                     font=FONTS["small"], text_color=COLORS["text_sub"]).pack(side="left")
 
-        self.response_text = ctk.CTkTextbox(right_frame)
-        self.response_text.pack(fill="both", expand=True, padx=10, pady=(5, 10))
+        self.response_text = ctk.CTkTextbox(resp, font=FONTS["code"], wrap="none")
+        self.response_text.pack(fill="both", expand=True, padx=18, pady=(0, 10))
 
-        resp_buttons = ctk.CTkFrame(right_frame, fg_color="transparent")
-        resp_buttons.pack(fill="x", padx=10, pady=(0, 4))
-        ctk.CTkButton(resp_buttons, text="Decode Base64", command=self.decode_response, fg_color="#1f538d", font=FONTS["button"]).pack(side="left", padx=(0, 5))
-        ctk.CTkButton(resp_buttons, text="Copy Response", command=self.copy_response, fg_color="gray", hover_color="#404040", font=FONTS["button"]).pack(side="left", padx=(0, 5))
-        self._view_response_btn = ctk.CTkButton(resp_buttons, text="View Last Response", command=self.view_last_response, fg_color="#1f538d", hover_color="#163d6b", font=FONTS["button"], state="disabled")
+        resp_buttons = ctk.CTkFrame(resp, fg_color="transparent")
+        resp_buttons.pack(fill="x", padx=18, pady=(0, 14))
+        button(resp_buttons, "Copy response", self.copy_response, "secondary").pack(side="left", padx=(0, 8))
+        button(resp_buttons, "Decode Base64…", self.decode_response, "secondary").pack(side="left", padx=(0, 8))
+        self._view_response_btn = button(resp_buttons, "View last saved response", self.view_last_response, "ghost", state="disabled")
         self._view_response_btn.pack(side="left")
-
-        decode_check_row = ctk.CTkFrame(right_frame, fg_color="transparent")
-        decode_check_row.pack(fill="x", padx=10, pady=(0, 10))
-        self._auto_decode_error_report = tk.BooleanVar(value=False)
-        ctk.CTkCheckBox(decode_check_row, text="Auto-decode errorReport if found in response",
-                        variable=self._auto_decode_error_report, font=FONTS["main"]).pack(side="left")
 
     # ── File list helpers ──────────────────────────────────────────────────────
 
@@ -297,11 +303,12 @@ class ManualTab:
         window = ctk.CTkToplevel(self.frame)
         window.title(f"Inner XML Content — {name}")
         window.geometry("900x700")
-        txt = ctk.CTkTextbox(window, font=FONTS["main"])
-        txt.pack(fill="both", expand=True, padx=10, pady=(10, 5))
+        ctk.CTkLabel(window, text=name, font=FONTS["sub_header"], anchor="w").pack(fill="x", padx=16, pady=(14, 8))
+        txt = ctk.CTkTextbox(window, font=FONTS["code"], wrap="none")
+        txt.pack(fill="both", expand=True, padx=16, pady=(0, 10))
         txt.insert("1.0", content)
         txt.configure(state="disabled")
-        ctk.CTkButton(window, text="Close", command=window.destroy, fg_color="gray", hover_color="#404040", font=FONTS["button"]).pack(pady=(0, 10))
+        button(window, "Close", window.destroy, "secondary", width=100).pack(anchor="e", padx=16, pady=(0, 14))
 
     def load_xml_file(self):
         file_paths = filedialog.askopenfilenames(
@@ -329,11 +336,12 @@ class ManualTab:
         window = ctk.CTkToplevel(self.frame)
         window.title(f"XML Content — {name}")
         window.geometry("900x700")
-        txt = ctk.CTkTextbox(window, font=FONTS["main"])
-        txt.pack(fill="both", expand=True, padx=10, pady=(10, 5))
+        ctk.CTkLabel(window, text=name, font=FONTS["sub_header"], anchor="w").pack(fill="x", padx=16, pady=(14, 8))
+        txt = ctk.CTkTextbox(window, font=FONTS["code"], wrap="none")
+        txt.pack(fill="both", expand=True, padx=16, pady=(0, 10))
         txt.insert("1.0", content)
         txt.configure(state="disabled")
-        ctk.CTkButton(window, text="Close", command=window.destroy, fg_color="gray", hover_color="#404040", font=FONTS["button"]).pack(pady=(0, 10))
+        button(window, "Close", window.destroy, "secondary", width=100).pack(anchor="e", padx=16, pady=(0, 14))
 
     # ── Search ─────────────────────────────────────────────────────────────────
 
@@ -359,8 +367,8 @@ class ManualTab:
             self._search_matches.append(pos)
             start = end
 
-        txt.tag_config("search_highlight", background="#b5890a", foreground="white")
-        txt.tag_config("search_current", background="#e05c00", foreground="white")
+        txt.tag_config("search_highlight", background=c("warning_soft"), foreground=c("text"))
+        txt.tag_config("search_current", background=c("warning"), foreground=c("on_primary"))
 
         count = len(self._search_matches)
         if count:
@@ -729,18 +737,17 @@ class ManualTab:
         decode_window.title("Decode Base64 Content")
         decode_window.geometry("700x600")
 
-        ctk.CTkLabel(decode_window, text="Paste the Base64 content you want to decode:", anchor="w").pack(anchor="w", padx=10, pady=(10, 5))
+        body = card(decode_window)
+        body.pack(fill="both", expand=True, padx=16, pady=(16, 0))
+        card_title(body, "Decode Base64").pack(fill="x", padx=18, pady=(14, 8))
 
-        input_frame = ctk.CTkFrame(decode_window)
-        input_frame.pack(fill="both", expand=True, padx=10, pady=(0, 10))
+        section_label(body, "Base64 input").pack(fill="x", padx=18, pady=(0, 4))
+        base64_input = ctk.CTkTextbox(body, height=100, font=FONTS["code"])
+        base64_input.pack(fill="both", expand=True, padx=18, pady=(0, 12))
 
-        base64_input = ctk.CTkTextbox(input_frame, height=100)
-        base64_input.pack(fill="both", expand=True, padx=5, pady=5)
-
-        ctk.CTkLabel(decode_window, text="Decoded content will appear below:", anchor="w").pack(anchor="w", padx=10)
-
-        decoded_output = ctk.CTkTextbox(decode_window)
-        decoded_output.pack(fill="both", expand=True, padx=10, pady=(0, 10))
+        section_label(body, "Decoded content").pack(fill="x", padx=18, pady=(0, 4))
+        decoded_output = ctk.CTkTextbox(body, font=FONTS["code"])
+        decoded_output.pack(fill="both", expand=True, padx=18, pady=(0, 14))
 
         def perform_decode():
             base64_content = base64_input.get("1.0", "end").strip()
@@ -780,8 +787,8 @@ class ManualTab:
                         messagebox.showerror("Save Error", str(e))
 
         button_frame = ctk.CTkFrame(decode_window, fg_color="transparent")
-        button_frame.pack(fill="x", padx=10, pady=(0, 10))
+        button_frame.pack(fill="x", padx=16, pady=14)
 
-        ctk.CTkButton(button_frame, text="Decode", command=perform_decode).pack(side="left", padx=(0, 5))
-        ctk.CTkButton(button_frame, text="Save Decoded", command=save_decoded, fg_color="green", hover_color="#006400").pack(side="left", padx=(0, 5))
-        ctk.CTkButton(button_frame, text="Close", command=decode_window.destroy, fg_color="gray", hover_color="#404040").pack(side="right")
+        button(button_frame, "Decode", perform_decode, "primary", width=100).pack(side="left", padx=(0, 8))
+        button(button_frame, "Save decoded…", save_decoded, "secondary").pack(side="left")
+        button(button_frame, "Close", decode_window.destroy, "secondary", width=100).pack(side="right")

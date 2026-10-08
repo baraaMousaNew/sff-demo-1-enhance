@@ -7,7 +7,7 @@ from tkinter import messagebox
 import customtkinter as ctk
 import base64
 from utils.xml_utils import format_xml
-from .theme import FONTS
+from .theme import FONTS, button, card, card_title, page_header
 
 
 class EncoderTab:
@@ -18,35 +18,43 @@ class EncoderTab:
 
     def create_widgets(self):
         """Create encoder widgets"""
-        main_frame = ctk.CTkFrame(self.frame)
-        main_frame.pack(fill="both", expand=True, padx=10, pady=10)
+        main_frame = ctk.CTkFrame(self.frame, fg_color="transparent")
+        main_frame.pack(fill="both", expand=True)
+
+        page_header(main_frame, "XML encoder",
+                    "Encode raw XML to Base64 for request payloads, or decode a Base64 payload back to XML.",
+                    wraplength=900).pack(fill="x", padx=2, pady=(0, 14))
 
         # Raw XML section
-        ctk.CTkLabel(main_frame, text="Raw XML Input:", anchor="w", font=FONTS["main_bold"]).pack(anchor="w", padx=5, pady=5)
-        self.raw_xml = ctk.CTkTextbox(main_frame, height=150)
-        self.raw_xml.pack(fill="both", expand=True, padx=5, pady=(0, 10))
+        raw_card = card(main_frame)
+        raw_card.pack(fill="both", expand=True, pady=(0, 14))
+        card_title(raw_card, "Raw XML", "input").pack(fill="x", padx=18, pady=(14, 8))
+        self.raw_xml = ctk.CTkTextbox(raw_card, height=150, font=FONTS["code"])
+        self.raw_xml.pack(fill="both", expand=True, padx=18, pady=(0, 10))
 
         # Buttons
-        button_frame = ctk.CTkFrame(main_frame, fg_color="transparent")
-        button_frame.pack(fill="x", pady=(0, 10), padx=5)
+        button_frame = ctk.CTkFrame(raw_card, fg_color="transparent")
+        button_frame.pack(fill="x", padx=18, pady=(0, 14))
 
-        ctk.CTkButton(button_frame, text="Encode to Base64", command=self.encode_xml, font=FONTS["button"]).pack(side="left", padx=(0, 5))
-        ctk.CTkButton(button_frame, text="Format XML", command=self.format_xml, fg_color="gray", hover_color="#404040", font=FONTS["button"]).pack(side="left", padx=(0, 5))
-        ctk.CTkButton(button_frame, text="Clear", command=self.clear_all, fg_color="gray", hover_color="#404040", font=FONTS["button"]).pack(side="left", padx=(0, 5))
-        ctk.CTkButton(button_frame, text="Copy to Clipboard", command=self.copy_raw_to_clipboard, fg_color="transparent", border_width=1, text_color=("gray10", "gray90"), font=FONTS["button"]).pack(side="left")
+        button(button_frame, "Encode to Base64", self.encode_xml, "primary").pack(side="left", padx=(0, 8))
+        button(button_frame, "Format XML", self.format_xml, "secondary").pack(side="left", padx=(0, 8))
+        button(button_frame, "Copy to Clipboard", self.copy_raw_to_clipboard, "secondary").pack(side="left", padx=(0, 8))
+        button(button_frame, "Clear", self.clear_all, "ghost", width=60).pack(side="left")
 
         # Base64 output section
-        ctk.CTkLabel(main_frame, text="Base64 Output:", anchor="w", font=FONTS["main_bold"]).pack(anchor="w", padx=5, pady=5)
-        self.base64_output = ctk.CTkTextbox(main_frame, height=150)
-        self.base64_output.pack(fill="both", expand=True, padx=5, pady=(0, 10))
+        out_card = card(main_frame)
+        out_card.pack(fill="both", expand=True)
+        card_title(out_card, "Base64", "output").pack(fill="x", padx=18, pady=(14, 8))
+        self.base64_output = ctk.CTkTextbox(out_card, height=150, font=FONTS["code"])
+        self.base64_output.pack(fill="both", expand=True, padx=18, pady=(0, 10))
 
         # Output buttons
-        output_frame = ctk.CTkFrame(main_frame, fg_color="transparent")
-        output_frame.pack(fill="x", padx=5)
+        output_frame = ctk.CTkFrame(out_card, fg_color="transparent")
+        output_frame.pack(fill="x", padx=18, pady=(0, 14))
 
-        ctk.CTkButton(output_frame, text="Decode from Base64", command=self.decode_xml, fg_color="green", hover_color="#006400", font=FONTS["button"]).pack(side="left", padx=(0, 5))
-        ctk.CTkButton(output_frame, text="Copy to Clipboard", command=self.copy_to_clipboard, fg_color="transparent", border_width=1, text_color=("gray10", "gray90"), font=FONTS["button"]).pack(side="left", padx=(0, 5))
-        ctk.CTkButton(output_frame, text="Clear", command=lambda: self.base64_output.delete("1.0", "end"), fg_color="gray", hover_color="#404040", font=FONTS["button"]).pack(side="left")
+        button(output_frame, "Decode from Base64", self.decode_xml, "secondary").pack(side="left", padx=(0, 8))
+        button(output_frame, "Copy to Clipboard", self.copy_to_clipboard, "secondary").pack(side="left", padx=(0, 8))
+        button(output_frame, "Clear", lambda: self.base64_output.delete("1.0", "end"), "ghost", width=60).pack(side="left")
 
     def encode_xml(self):
         """Encode XML to Base64"""
