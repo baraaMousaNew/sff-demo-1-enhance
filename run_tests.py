@@ -45,8 +45,10 @@ def parse_args():
                         choices=["pte", "production"],
                         help="Legacy system target environment (default: pte)")
     parser.add_argument("--new-env", default="test",
-                        choices=["test", "dev", "uat", "stage"],
+                        choices=["test", "dev", "uat", "stage", "custom"],
                         help="New system target environment (default: test)")
+    parser.add_argument("--new-env-url", default="",
+                        help="Full URL used as-is when --new-env custom")
 
     # Assertions
     parser.add_argument("--assert-error-text", action="store_true",
@@ -88,6 +90,7 @@ def set_env(args):
     os.environ[EnvVar.SOAP_STEP_DELAY] = str(max(0.0, args.step_delay))
     os.environ[EnvVar.TARGET_ENVIRONMENT] = args.env
     os.environ[EnvVar.NEW_TARGET_ENVIRONMENT] = args.new_env
+    os.environ[EnvVar.NEW_TARGET_URL] = args.new_env_url
     os.environ[EnvVar.ASSERT_ERROR_TEXT] = "true" if args.assert_error_text else "false"
     os.environ[EnvVar.ASSERT_OBJECT_ELEMENT] = "true" if args.assert_object_element else "false"
     os.environ[EnvVar.ASSERT_FIELD_ADDITIONAL] = "true" if args.assert_field_additional else "false"
@@ -168,7 +171,7 @@ def main():
     print(f"Sheets     : {args.sheets}")
     print(f"Mode       : {args.mode}")
     print(f"Env (1.0)  : {args.env}")
-    print(f"Env (2.0)  : {args.new_env}")
+    print(f"Env (2.0)  : {args.new_env}" + (f" ({args.new_env_url})" if args.new_env == "custom" else ""))
     print(f"Parallel   : {args.parallel} (workers={args.workers})")
     print(f"Allure dir : {args.allure_dir}")
     print("=" * 60)

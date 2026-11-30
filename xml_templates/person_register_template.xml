@@ -44,7 +44,7 @@
 				<PayerID>T001_Malaffi</PayerID>
                 <TPAID>T002_Malaffi</TPAID>
 				<PackageName>Malaffi-1234</PackageName>
-				<StartDate>{{VAR(contract_start_date).CUSTOM.add_days_to_current_date(150)}}</StartDate>
+				<StartDate>{{VAR(contract_start_date).CUSTOM.get_current_date()}}</StartDate>
 				<RenewalDate>{{VAR(contract_renewal_date).CUSTOM.add_days_to_current_date(150)}}</RenewalDate>
 				<ExpiryDate>{{VAR(contract_end_date).CUSTOM.add_days_to_current_date(350)}}</ExpiryDate>
 				<GrossPremium>951</GrossPremium>

@@ -4,6 +4,7 @@ XML Utilities - XML formatting and Base64 encoding/decoding functions
 
 import xml.dom.minidom
 import base64
+import json
 import re
 
 def format_xml(xml_string):
@@ -14,8 +15,13 @@ def format_xml(xml_string):
         xml_string (str): Raw XML string
 
     Returns:
-        str: Formatted XML string or None if invalid
+        str: Formatted XML string or None if invalid. JSON input (REST bodies) is pretty-printed as JSON.
     """
+    if xml_string and xml_string.lstrip()[:1] in ('{', '['):
+        try:
+            return json.dumps(json.loads(xml_string), indent=2, ensure_ascii=False)
+        except ValueError:
+            pass
     try:
         dom = xml.dom.minidom.parseString(xml_string)
         formatted = dom.toprettyxml(indent="  ")

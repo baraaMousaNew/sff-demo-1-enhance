@@ -1,0 +1,5 @@
+{
+  "requestId": "{{CUSTOM.generate_numbers_id(AUTO-USERREM, 10)}}",
+  "username": "{{VAR.username}}",
+  "reason": "Automated test: user removal"
+}

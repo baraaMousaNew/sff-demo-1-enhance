@@ -3,12 +3,13 @@ Custom Functions for SOAP API Testing
 Add your own functions here for specific business logic
 """
 import base64
+import hashlib
 import io
 import random
 import os
 import string
 import zipfile
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from io import BytesIO
 
 import pandas as pd
@@ -123,6 +124,29 @@ def get_random_provider_login():
 def get_random_payer_id():
     payers = ['T001_Malaffi','T002_Malaffi']
     return random.choice(payers)
+
+def get_ifhas_exclusion_list_sender():
+    """Get random sender ID from the IFHAS exclusion list"""
+    try:
+        df = _get_cached_excel_data('resources/IFHAS Exclusion.xlsx', usecols=['IFHAS Exclusion'])
+
+        if df is not None:
+            if isinstance(df, dict):
+                df = list(df.values())[0]
+
+            if hasattr(df, 'columns') and 'IFHAS Exclusion' in df.columns:
+                senders = df['IFHAS Exclusion'].dropna().astype(str).str.strip().tolist()
+                if senders:
+                    return random.choice(senders)
+                else:
+                    return "No IFHAS Exclusion values found in data"
+            else:
+                return f"Unexpected data structure. Columns: {getattr(df, 'columns', 'No columns attr')}"
+        else:
+            return "Failed to load Excel file"
+
+    except Exception as e:
+        return f"Error reading file: {e}"
 
 def get_random_provider_id():
     providers = ['TF001_Malaffi','PF001_Malaffi']
@@ -322,6 +346,34 @@ def get_current_date_iso():
 def get_current_year():
     return str(datetime.now().year)
 
+def md5_base64(text=''):
+    """Base64 of the MD5 digest of text (24 characters ending in '=='), e.g. MDM passwordHash."""
+    return base64.b64encode(hashlib.md5(str(text).encode('utf-8')).digest()).decode('ascii')
+
+def literal(text=''):
+    """Return text unchanged; declares a fixed value as a variable: {{VAR(license_1).CUSTOM.literal(T001_Malaffi)}}."""
+    return str(text)
+
+def utc_now_iso(offset_days='0'):
+    """Current UTC time plus offset_days, ISO-8601 with Z and no microseconds (2027-02-18T19:59:59Z)."""
+    moment = datetime.now(timezone.utc) + timedelta(days=float(offset_days))
+    return moment.strftime('%Y-%m-%dT%H:%M:%SZ')
+
+def get_ifhas_expiry_date(days="0"):
+    days = int(days)
+    expiry_datetime = datetime(2026, 8, 31, 0, 0) + timedelta(days=days)
+    return expiry_datetime.strftime("%d/%m/%Y %H:%M")
+
+def get_ifhas_questionnaire_end_date(days="0"):
+    days = int(days)
+    expiry_datetime = datetime(2026, 10, 26, 0, 0) + timedelta(days=days)
+    return expiry_datetime.strftime("%d/%m/%Y %H:%M")
+
+def get_ifhas_start_date(days="0"):
+    days = int(days)
+    expiry_datetime = datetime(2026, 9, 1, 0, 0) + timedelta(days=days)
+    return expiry_datetime.strftime("%d/%m/%Y %H:%M")
+
 def add_minutes_to_current_date_time(minutes="5"):
     minutes = int(minutes)
     current_datetime = datetime.now()
@@ -509,6 +561,29 @@ def get_random_facility_license_number_by_status(status='Active'):
 
     except Exception as e:
         return f"Error reading 'Facility Licensing History.xlsx': {e}"
+
+
+def get_random_ipc_facility_license():
+    """Get a random FACILITY_LICENSE_ID from IPC_facility_license.xlsx."""
+    try:
+        df = _get_cached_excel_data(
+            'resources/IPC_facility_license.xlsx',
+            sheet_name='Export Worksheet',
+            usecols=['FACILITY_LICENSE_ID']
+        )
+
+        if df is None or not hasattr(df, 'columns'):
+            return "Failed to load 'IPC_facility_license.xlsx'"
+
+        license_ids = df['FACILITY_LICENSE_ID'].dropna().astype(str).str.strip().tolist()
+
+        if license_ids:
+            return random.choice(license_ids)
+        else:
+            return "No FACILITY_LICENSE_ID values found in 'IPC_facility_license.xlsx'"
+
+    except Exception as e:
+        return f"Error reading 'IPC_facility_license.xlsx': {e}"
 
 
 def get_random_encounter_type():
@@ -707,6 +782,60 @@ def get_random_clinician_license():
     except Exception as e:
         return f"Error reading 'Clinician Licensing History.xlsx': {e}"
 
+def _normalize_speciality(value):
+    """Normalize a speciality/category name for matching: lowercase, collapse spaces, drop trailing '.'."""
+    if value is None or pd.isna(value):
+        return ""
+    return " ".join(str(value).split()).lower().rstrip(".").strip()
+
+
+def _normalize_code(value):
+    """Normalize a code for matching; Excel may store 96161 as a number and 4144F as text."""
+    if value is None or pd.isna(value):
+        return ""
+    if isinstance(value, float) and value.is_integer():
+        value = int(value)
+    return str(value).strip()
+
+
+def _get_cpt_speciality_map():
+    """Get the cached mapping of CPT code -> set of allowed (normalized) clinician specialities.
+
+    Reads 'CPT-Codes-Speciality-Type.xlsx', which has one row per (Speciality, Code) pair.
+
+    Returns:
+        A dict {code: {speciality, ...}}, or an error message string on failure.
+    """
+    cache_key = 'cpt_speciality_map'
+    with _cache_lock:
+        speciality_map = _data_cache.get(cache_key)
+    if speciality_map is not None:
+        return speciality_map
+
+    df = _get_cached_excel_data(
+        'resources/CPT-Codes-Speciality-Type.xlsx',
+        sheet_name=0,
+        usecols=['Speciality', 'Code']
+    )
+    if df is None or not hasattr(df, 'columns'):
+        return "Failed to load 'CPT-Codes-Speciality-Type.xlsx'"
+
+    required_cols = {'Speciality', 'Code'}
+    if not required_cols.issubset(set(df.columns)):
+        missing = required_cols - set(df.columns)
+        return f"Missing columns in 'CPT-Codes-Speciality-Type.xlsx': {missing}"
+
+    speciality_map = {}
+    for code, speciality in zip(df['Code'], df['Speciality']):
+        code, speciality = _normalize_code(code), _normalize_speciality(speciality)
+        if code and speciality:
+            speciality_map.setdefault(code, set()).add(speciality)
+
+    with _cache_lock:
+        _data_cache[cache_key] = speciality_map
+    return speciality_map
+
+
 def get_clinician_license_starting_with(major, profession, category):
     """Get a random clinician license from Clinicians.xlsx filtered by major, profession, and category.
 
@@ -714,13 +843,17 @@ def get_clinician_license_starting_with(major, profession, category):
     To negate a filter (i.e. "does NOT start with"), prefix the value with "! ".
     For example, passing major="! pharma" returns licenses where major does NOT start with "pharma".
 
+    If category is a CPT code listed in 'CPT-Codes-Speciality-Type.xlsx' (e.g. VAR.activity_code),
+    only clinicians whose Category is one of the specialities allowed for that code are kept.
+
     Only clinicians whose license is currently active per 'Clinician Licensing History.xlsx' are
     considered (the 'To' date in Clinicians.xlsx is unreliable and is no longer used).
 
     Args:
         major:      The major to filter by, or "! <value>" to exclude entries starting with <value>.
         profession: The profession to filter by, or "! <value>" to exclude entries starting with <value>.
-        category:   The category to filter by, or "! <value>" to exclude entries starting with <value>.
+        category:   The category to filter by, "! <value>" to exclude entries starting with <value>,
+                    or a CPT code to match the code's allowed specialities.
 
     Returns:
         A random matching clinician license string, or an error/info message if none are found.
@@ -728,7 +861,7 @@ def get_clinician_license_starting_with(major, profession, category):
     try:
         df = _get_cached_excel_data(
             'resources/Clinicians.xlsx',
-            sheet_name="Sheet1",
+            sheet_name=0,  # first sheet, whatever it is named
             usecols=["Clinician License", "Major", "Profession", "Category"]
         )
 
@@ -749,25 +882,38 @@ def get_clinician_license_starting_with(major, profession, category):
             else:
                 return dataframe[dataframe[column].astype(str).str.lower().str.startswith(param.lower())]
 
+        speciality_map = _get_cpt_speciality_map()
+        if isinstance(speciality_map, str):
+            return speciality_map
+        specialities = speciality_map.get(_normalize_code(category))
+
         filtered = df.dropna(subset=["Clinician License", "Major", "Profession", "Category"])
         filtered = _apply_starts_with_filter(filtered, "Major", major)
         filtered = _apply_starts_with_filter(filtered, "Profession", profession)
-        filtered = _apply_starts_with_filter(filtered, "Category", category)
+        if specialities:
+            filtered = filtered[filtered["Category"].map(_normalize_speciality).isin(specialities)]
+        else:
+            filtered = _apply_starts_with_filter(filtered, "Category", category)
 
         active_licenses = _get_active_clinician_licenses()
         if isinstance(active_licenses, str):
             return active_licenses
 
-        active_set = set(active_licenses)
-        licenses = [lic for lic in filtered["Clinician License"].dropna().tolist() if lic in active_set]
+        active_set = {str(lic).strip() for lic in active_licenses}
+        licenses = [lic for lic in filtered["Clinician License"].tolist() if str(lic).strip() in active_set]
 
         if licenses:
             return random.choice(licenses)
-        else:
+        if specialities:
             return (
-                f"No active clinician license found where Major starts with '{major}', "
-                f"Profession starts with '{profession}', Category starts with '{category}'"
+                f"No active clinician license found for CPT code '{category}' "
+                f"(specialities: {', '.join(sorted(specialities))})"
             )
+        return (
+            f"No active clinician license found where Major starts with '{major}', "
+            f"Profession starts with '{profession}', Category starts with '{category}' "
+            f"(if '{category}' is a CPT code, it has no entry in CPT-Codes-Speciality-Type.xlsx)"
+        )
 
     except Exception as e:
         return f"Error reading Clinicians.xlsx: {e}"
@@ -793,7 +939,7 @@ def get_clinician_license_containing(major, profession, category):
     try:
         df = _get_cached_excel_data(
             'resources/Clinicians.xlsx',
-            sheet_name="Sheet1",
+            sheet_name=0,  # first sheet, whatever it is named
             usecols=["Clinician License", "Major", "Profession", "Category"]
         )
 
@@ -860,21 +1006,49 @@ def get_random_code_type():
     return key
 
 
-def get_random_cpt_code():
-    """Get random CPT code from cached data"""
+def get_random_cpt_code(facility_type=None, facility_sub_type=None):
+    """Get random CPT code from cached data, optionally filtered by facility.
+
+    Matching is exact and case-insensitive. Pass "*" (or omit) to skip a filter,
+    e.g. get_random_cpt_code(*, Field) filters by sub-type only.
+    Pass "-" to match rows where that column is empty,
+    e.g. get_random_cpt_code(-, -) returns a code with no facility type/sub-type.
+
+    Args:
+        facility_type:     Value of the 'Facility Type' column (e.g. "Hospital").
+        facility_sub_type: Value of the 'Facility Sub-Type' column (e.g. "Field").
+    """
     try:
-        df = _get_cached_excel_data('resources/CPT-Codes.xlsx', usecols=['Code'])
+        df = _get_cached_excel_data(
+            'resources/CPT-Codes.xlsx',
+            usecols=['Code', 'Facility Type', 'Facility Sub-Type']
+        )
         if df is not None:
             # Make sure it's a DataFrame, not a dict
             if isinstance(df, dict):
                 # If somehow we got multiple sheets, take the first one
                 df = list(df.values())[0]
-        if hasattr(df, 'columns') and 'Code' in df.columns:
-            values = df['Code'].dropna().tolist()
-            if values:
-                return random.choice(values)
-            return "No Code values found in data"
-        return f"Column 'Code' not found. Columns: {getattr(df, 'columns', 'N/A')}"
+        if not hasattr(df, 'columns') or 'Code' not in df.columns:
+            return f"Column 'Code' not found. Columns: {getattr(df, 'columns', 'N/A')}"
+
+        filtered = df
+        for column, value in (('Facility Type', facility_type), ('Facility Sub-Type', facility_sub_type)):
+            if value is None or str(value).strip() in ('', '*'):
+                continue
+            if str(value).strip() == '-':
+                # "-" matches rows where the column is empty
+                filtered = filtered[filtered[column].isna() | (filtered[column].astype(str).str.strip() == '')]
+                continue
+            filtered = filtered[filtered[column].astype(str).str.strip().str.lower() == str(value).strip().lower()]
+
+        # Codes repeat once per facility combination; dedupe so each code has equal odds
+        values = filtered['Code'].dropna().unique().tolist()
+        if values:
+            return random.choice(values)
+        return (
+            f"No CPT code found for Facility Type '{facility_type}', "
+            f"Facility Sub-Type '{facility_sub_type}'"
+        )
     except Exception as e:
         return f"Error reading file: {e}"
 
@@ -1403,7 +1577,7 @@ def preload_excel_files():
         ('resources/Broker-Or-TPA.xlsx', None, ['Auth.No']),
         ('resources/Facilities.xls', None, None),
         ('resources/All ICD codes.csv', None, ['DIAGNOSIS_CODE']),
-        ('resources/CPT-Codes.xlsx', None, ['Code']),
+        ('resources/CPT-Codes.xlsx', None, ['Code', 'Facility Type', 'Facility Sub-Type']),
         ('resources/Loinc.xlsx', None, ['LOINC_NUM']),
         ('resources/Location.xlsx', None, ['City']),
         ('resources/Nationalities.xlsx', None, ['Code']),

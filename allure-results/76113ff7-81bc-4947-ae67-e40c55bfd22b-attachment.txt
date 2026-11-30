@@ -1,2 +1,0 @@
-URL: https://shafafiyapte.doh.gov.ae/ClaimCheckerService
-Action: https://www.shafafiya.org/v2/UploadTransaction

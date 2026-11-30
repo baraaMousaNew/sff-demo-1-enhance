@@ -32,10 +32,10 @@
 			<ID>{{VAR(activity_id).CUSTOM.generate_numbers_id()}}</ID>
 			<Start>{{DATE(DD/MM/YYYY)}} 16:43</Start>
 			<Type>3</Type>
-			<Code>{{VAR(activity_code).CUSTOM.get_random_cpt_code()}}</Code>
+			<Code>{{VAR(activity_code).CUSTOM.get_random_cpt_code(-,-)}}</Code>
 			<Quantity>1.006</Quantity>
 			<Net>1500.002</Net>
-            <OrderingClinician>{{VAR(clinician_license).CUSTOM.get_clinician_license_starting_with(! pharma, ! pharma, ! pharma)}}</OrderingClinician>
+            <OrderingClinician>{{VAR(clinician_license).CUSTOM.get_clinician_license_starting_with(! pharma, ! pharma, VAR.activity_code)}}</OrderingClinician>
             <Clinician>{{VAR.clinician_license}}</Clinician>
 			<Observation>
 				<Type>LOINC</Type>

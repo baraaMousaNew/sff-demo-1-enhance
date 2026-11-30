@@ -11,7 +11,8 @@ import json
 import os
 import threading
 from datetime import datetime
-from tkinter import filedialog, messagebox
+from tkinter import filedialog
+from . import dialogs as messagebox
 from xml.dom import minidom
 
 import customtkinter as ctk

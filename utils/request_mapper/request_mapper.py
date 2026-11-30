@@ -107,6 +107,10 @@ class AbstractRequestMapper(ABC):
     def do_request(self, live_data, system: Systems):
         pass
 
+    def create_asserter(self, response, system_index=1):
+        """Asserter for this mapper's response. SOAP mappers use the XML asserter; FlowMapper overrides this."""
+        return XMLAsserterContext(response, system_index=system_index)
+
 
 class AbstractAssertionRequestMapper(AbstractRequestMapper):
     """Assertion-tab-only transactions — utils/allure_wrapper.py rejects any request mapper of this type."""
@@ -136,12 +140,15 @@ class PersonRegisterResubmission(AbstractRequestMapper):
         if self._should_use_single_request():
             return self._do_single_request(system=system, live_data=live_data)
         if self.person_register_template is None:
+            person_register_live_data, remaining = extract_step_live_data(self.prerequisites, RequestPrefix.person_register.value)
+            if remaining:
+                raise Exception(f"Unconsumed precondition entries (no matching step in this flow): {remaining}")
             with allure.step("Get person register request"):
-                self.person_register_template, variables, empty_live_data = GetRequestTemplate().get_template_request(
-                    request_name=RequestsName.person_register.value)
+                self.person_register_template, variables, person_register_live_data = GetRequestTemplate().get_template_request(
+                    request_name=RequestsName.person_register.value, live_data=person_register_live_data)
                 self._record_template(RequestPrefix.person_register.value, self.person_register_template)
             person_register_response = SendRequestContext().send_request(system, SendPersonRegister(
-                    self.person_register_template, None))
+                    self.person_register_template, person_register_live_data))
             XMLAsserterContext(person_register_response).assert_no_errors()
             with allure.step("Get person register request"):
                 self.person_register_template, variables, live_data = GetRequestTemplate().get_template_request(
@@ -182,10 +189,13 @@ class PriorRequest(AbstractRequestMapper):
         if self._should_use_single_request():
             return self._do_single_request(system=system, live_data=live_data)
         if self.person_register_template is None and self.prior_request_template is None:
+            person_register_live_data, remaining = extract_step_live_data(self.prerequisites, RequestPrefix.person_register.value)
+            if remaining:
+                raise Exception(f"Unconsumed precondition entries (no matching step in this flow): {remaining}")
             with allure.step("Get person register request"):
-                self.person_register_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.person_register.value)
+                self.person_register_template, variables, person_register_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.person_register.value, live_data=person_register_live_data)
                 self._record_template(RequestPrefix.person_register.value, self.person_register_template)
-            person_register_response = SendRequestContext().send_request(system, SendPersonRegister(self.person_register_template, None))
+            person_register_response = SendRequestContext().send_request(system, SendPersonRegister(self.person_register_template, person_register_live_data))
             XMLAsserterContext(person_register_response).assert_no_errors()
             with allure.step("Get prior request"):
                 self.prior_request_template, variables, live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.prior_request.value, live_data=live_data, variables=variables)
@@ -210,10 +220,13 @@ class PriorRequestToTPA(AbstractRequestMapper):
         if self._should_use_single_request():
             return self._do_single_request(system=system, live_data=live_data)
         if self.person_register_template is None and self.prior_request_template is None:
+            person_register_live_data, remaining = extract_step_live_data(self.prerequisites, RequestPrefix.person_register.value)
+            if remaining:
+                raise Exception(f"Unconsumed precondition entries (no matching step in this flow): {remaining}")
             with allure.step("Get person register request"):
-                self.person_register_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.person_register.value)
+                self.person_register_template, variables, person_register_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.person_register.value, live_data=person_register_live_data)
                 self._record_template(RequestPrefix.person_register.value, self.person_register_template)
-            person_register_response = SendRequestContext().send_request(system, SendPersonRegister(self.person_register_template, None))
+            person_register_response = SendRequestContext().send_request(system, SendPersonRegister(self.person_register_template, person_register_live_data))
             XMLAsserterContext(person_register_response).assert_no_errors()
             with allure.step("Get prior request"):
                 self.prior_request_template, variables, live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.prior_request_to_tpa.value, live_data=live_data, variables=variables)
@@ -239,12 +252,15 @@ class PriorRequestMultipleXmls(AbstractRequestMapper):
         if self._should_use_single_request():
             return self._do_single_request(system=system, live_data=live_data)
         if (self.person_register_template is None and self.prior_request_template is None):
+            person_register_live_data, remaining = extract_step_live_data(self.prerequisites, RequestPrefix.person_register.value)
+            if remaining:
+                raise Exception(f"Unconsumed precondition entries (no matching step in this flow): {remaining}")
             with allure.step("Get person register request"):
-                self.person_register_template, variables, empty_live_data = GetRequestTemplate().get_template_request(
-                    request_name=RequestsName.person_register.value)
+                self.person_register_template, variables, person_register_live_data = GetRequestTemplate().get_template_request(
+                    request_name=RequestsName.person_register.value, live_data=person_register_live_data)
                 self._record_template(RequestPrefix.person_register.value, self.person_register_template)
             person_register_response = SendRequestContext().send_request(system, SendPersonRegister(
-                self.person_register_template, None))
+                self.person_register_template, person_register_live_data))
             XMLAsserterContext(person_register_response).assert_no_errors()
             with allure.step("Get prior request"):
                 self.prior_request_template, variables, empty_live_data = GetRequestTemplate().get_template_request(
@@ -269,28 +285,33 @@ class PriorRequestGreaterThan6MB(AbstractRequestMapper):
             return self._do_single_request(system=system, live_data=live_data)
         if (self.person_register_template is None and self.prior_request_template is None and self.prior_authorization_template is None and
             self.prior_request_resubmission_template is None):
+            person_register_live_data, remaining = extract_step_live_data(self.prerequisites, RequestPrefix.person_register.value)
+            prior_request_live_data, remaining = extract_step_live_data(remaining, RequestPrefix.prior_request.value)
+            prior_authorization_live_data, remaining = extract_step_live_data(remaining, RequestPrefix.prior_authorization.value)
+            if remaining:
+                raise Exception(f"Unconsumed precondition entries (no matching step in this flow): {remaining}")
             with allure.step("Get person register request"):
-                self.person_register_template, variables, empty_live_data = GetRequestTemplate().get_template_request(
-                    request_name=RequestsName.person_register.value)
+                self.person_register_template, variables, person_register_live_data = GetRequestTemplate().get_template_request(
+                    request_name=RequestsName.person_register.value, live_data=person_register_live_data)
                 self._record_template(RequestPrefix.person_register.value, self.person_register_template)
             person_register_response = SendRequestContext().send_request(system, SendPersonRegister(
-                self.person_register_template, None))
+                self.person_register_template, person_register_live_data))
             XMLAsserterContext(person_register_response).assert_no_errors()
             with allure.step("Get prior request"):
-                self.prior_request_template, variables, empty_live_data = GetRequestTemplate().get_template_request(
-                    request_name=RequestsName.prior_request.value, variables=variables)
+                self.prior_request_template, variables, prior_request_live_data = GetRequestTemplate().get_template_request(
+                    request_name=RequestsName.prior_request.value, live_data=prior_request_live_data, variables=variables)
                 self._record_template(RequestPrefix.prior_request.value, self.prior_request_template)
             prior_request_response = SendRequestContext().send_request(system,
                                                                        SendPriorRequest(self.prior_request_template,
-                                                                                        None))
+                                                                                        prior_request_live_data))
             XMLAsserterContext(prior_request_response).assert_no_errors()
             with allure.step("Get prior authorization"):
-                self.prior_authorization_template, variables, empty_live_data = GetRequestTemplate().get_template_request(
-                    request_name=RequestsName.prior_authorization.value, variables=variables)
+                self.prior_authorization_template, variables, prior_authorization_live_data = GetRequestTemplate().get_template_request(
+                    request_name=RequestsName.prior_authorization.value, live_data=prior_authorization_live_data, variables=variables)
                 self._record_template(RequestPrefix.prior_authorization.value, self.prior_authorization_template)
             prior_authorization_response = SendRequestContext().send_request(system,
                                                                        SendPriorAuthorization(self.prior_authorization_template,
-                                                                                        None))
+                                                                                        prior_authorization_live_data))
             XMLAsserterContext(prior_authorization_response).assert_no_errors()
             with allure.step("Get prior request resubmission"):
                 self.prior_request_resubmission_template, variables, live_data = GetRequestTemplate().get_template_request(
@@ -306,7 +327,7 @@ class PriorRequestGreaterThan6MB(AbstractRequestMapper):
             XMLAsserterContext(prior_request_response).assert_no_errors()
             prior_authorization_response = SendRequestContext().send_request(system,SendPriorAuthorization(self.prior_authorization_template, None))
             XMLAsserterContext(prior_authorization_response).assert_no_errors()
-        return SendRequestContext().send_request(system,SendPriorRequest(self.prior_request_resubmission_template, live_data)), self.prior_request_template, list(self.template_flow)
+        return SendRequestContext().send_request(system,SendPriorRequest(self.prior_request_resubmission_template, live_data)), self.prior_request_resubmission_template, list(self.template_flow)
 
     def _do_single_request(self, system: Systems, live_data=None):
         if self.prior_request_resubmission_template is None:
@@ -323,28 +344,33 @@ class PriorRequestResubmission(AbstractRequestMapper):
             return self._do_single_request(system=system, live_data=live_data)
         if (self.person_register_template is None and self.prior_request_template is None and self.prior_authorization_template is None and
             self.prior_request_resubmission_template is None):
+            person_register_live_data, remaining = extract_step_live_data(self.prerequisites, RequestPrefix.person_register.value)
+            prior_request_live_data, remaining = extract_step_live_data(remaining, RequestPrefix.prior_request.value)
+            prior_authorization_live_data, remaining = extract_step_live_data(remaining, RequestPrefix.prior_authorization.value)
+            if remaining:
+                raise Exception(f"Unconsumed precondition entries (no matching step in this flow): {remaining}")
             with allure.step("Get person register request"):
-                self.person_register_template, variables, empty_live_data = GetRequestTemplate().get_template_request(
-                    request_name=RequestsName.person_register.value)
+                self.person_register_template, variables, person_register_live_data = GetRequestTemplate().get_template_request(
+                    request_name=RequestsName.person_register.value, live_data=person_register_live_data)
                 self._record_template(RequestPrefix.person_register.value, self.person_register_template)
             person_register_response = SendRequestContext().send_request(system, SendPersonRegister(
-                self.person_register_template, None))
+                self.person_register_template, person_register_live_data))
             XMLAsserterContext(person_register_response).assert_no_errors()
             with allure.step("Get prior request"):
-                self.prior_request_template, variables, empty_live_data = GetRequestTemplate().get_template_request(
-                    request_name=RequestsName.prior_request.value, variables=variables)
+                self.prior_request_template, variables, prior_request_live_data = GetRequestTemplate().get_template_request(
+                    request_name=RequestsName.prior_request.value, live_data=prior_request_live_data, variables=variables)
                 self._record_template(RequestPrefix.prior_request.value, self.prior_request_template)
             prior_request_response = SendRequestContext().send_request(system,
                                                                        SendPriorRequest(self.prior_request_template,
-                                                                                        None))
+                                                                                        prior_request_live_data))
             XMLAsserterContext(prior_request_response).assert_no_errors()
             with allure.step("Get prior authorization"):
-                self.prior_authorization_template, variables, empty_live_data = GetRequestTemplate().get_template_request(
-                    request_name=RequestsName.prior_authorization.value, variables=variables)
+                self.prior_authorization_template, variables, prior_authorization_live_data = GetRequestTemplate().get_template_request(
+                    request_name=RequestsName.prior_authorization.value, live_data=prior_authorization_live_data, variables=variables)
                 self._record_template(RequestPrefix.prior_authorization.value, self.prior_authorization_template)
             prior_authorization_response = SendRequestContext().send_request(system,
                                                                        SendPriorAuthorization(self.prior_authorization_template,
-                                                                                        None))
+                                                                                        prior_authorization_live_data))
             XMLAsserterContext(prior_authorization_response).assert_no_errors()
             with allure.step("Get prior request resubmission"):
                 self.prior_request_resubmission_template, variables, live_data = GetRequestTemplate().get_template_request(
@@ -377,12 +403,15 @@ class PriorRequestZipped(AbstractRequestMapper):
         if self._should_use_single_request():
             return self._do_single_request(system=system, live_data=live_data)
         if self.person_register_template is None and self.prior_request_template is None:
+            person_register_live_data, remaining = extract_step_live_data(self.prerequisites, RequestPrefix.person_register.value)
+            if remaining:
+                raise Exception(f"Unconsumed precondition entries (no matching step in this flow): {remaining}")
             with allure.step("Get person register request"):
-                self.person_register_template, variables, empty_live_data = GetRequestTemplate().get_template_request(
-                    request_name=RequestsName.person_register.value)
+                self.person_register_template, variables, person_register_live_data = GetRequestTemplate().get_template_request(
+                    request_name=RequestsName.person_register.value, live_data=person_register_live_data)
                 self._record_template(RequestPrefix.person_register.value, self.person_register_template)
             person_register_response = SendRequestContext().send_request(system, SendPersonRegister(
-                self.person_register_template, None))
+                self.person_register_template, person_register_live_data))
             XMLAsserterContext(person_register_response).assert_no_errors()
             with allure.step("Get prior request"):
                 self.prior_request_template, variables, live_data = GetRequestTemplate().get_template_request(
@@ -410,15 +439,19 @@ class PriorAuthorizationPrescription(AbstractRequestMapper):
         if self._should_use_single_request():
             return self._do_single_request(system=system, live_data=live_data)
         if self.person_register_template is None and self.prior_request_template is None and self.prior_authorization_template is None:
+            person_register_live_data, remaining = extract_step_live_data(self.prerequisites, RequestPrefix.person_register.value)
+            prior_request_live_data, remaining = extract_step_live_data(remaining, RequestPrefix.prior_request.value)
+            if remaining:
+                raise Exception(f"Unconsumed precondition entries (no matching step in this flow): {remaining}")
             with allure.step("Get person register request"):
-                self.person_register_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.person_register.value)
+                self.person_register_template, variables, person_register_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.person_register.value, live_data=person_register_live_data)
                 self._record_template(RequestPrefix.person_register.value, self.person_register_template)
-            person_register_response = SendRequestContext().send_request(system, SendPersonRegister(self.person_register_template,None))
+            person_register_response = SendRequestContext().send_request(system, SendPersonRegister(self.person_register_template,person_register_live_data))
             XMLAsserterContext(person_register_response).assert_no_errors()
             with allure.step("Get prior request - prescription"):
-                self.prior_request_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.prior_request_prescription.value, variables=variables)
+                self.prior_request_template, variables, prior_request_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.prior_request_prescription.value, live_data=prior_request_live_data, variables=variables)
                 self._record_template(RequestPrefix.prior_request.value, self.prior_request_template)
-            prior_request_response = SendRequestContext().send_request(system, SendPriorRequest(self.prior_request_template, None))
+            prior_request_response = SendRequestContext().send_request(system, SendPriorRequest(self.prior_request_template, prior_request_live_data))
             XMLAsserterContext(prior_request_response).assert_no_errors()
             with allure.step("Get prior authorization request"):
                 self.prior_authorization_template, variables, live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.prior_authorization_prescription.value, live_data=live_data, variables=variables)
@@ -447,15 +480,19 @@ class PriorAuthorizationCancellation(AbstractRequestMapper):
         if self._should_use_single_request():
             return self._do_single_request(system=system, live_data=live_data)
         if self.person_register_template is None and self.prior_request_template is None and self.prior_authorization_template is None:
+            person_register_live_data, remaining = extract_step_live_data(self.prerequisites, RequestPrefix.person_register.value)
+            prior_request_live_data, remaining = extract_step_live_data(remaining, RequestPrefix.prior_request.value)
+            if remaining:
+                raise Exception(f"Unconsumed precondition entries (no matching step in this flow): {remaining}")
             with allure.step("Get person register request"):
-                self.person_register_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.person_register.value)
+                self.person_register_template, variables, person_register_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.person_register.value, live_data=person_register_live_data)
                 self._record_template(RequestPrefix.person_register.value, self.person_register_template)
-            person_register_response = SendRequestContext().send_request(system, SendPersonRegister(self.person_register_template,None))
+            person_register_response = SendRequestContext().send_request(system, SendPersonRegister(self.person_register_template,person_register_live_data))
             XMLAsserterContext(person_register_response).assert_no_errors()
             with allure.step("Get prior request - cancellation"):
-                self.prior_request_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.prior_request_cancellation.value, variables=variables)
+                self.prior_request_template, variables, prior_request_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.prior_request_cancellation.value, live_data=prior_request_live_data, variables=variables)
                 self._record_template(RequestPrefix.prior_request.value, self.prior_request_template)
-            prior_request_response = SendRequestContext().send_request(system, SendPriorRequest(self.prior_request_template, None))
+            prior_request_response = SendRequestContext().send_request(system, SendPriorRequest(self.prior_request_template, prior_request_live_data))
             XMLAsserterContext(prior_request_response).assert_no_errors()
             with allure.step("Get prior authorization request"):
                 self.prior_authorization_template, variables, live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.prior_authorization_cancellation.value, live_data=live_data, variables=variables)
@@ -484,15 +521,19 @@ class PriorAuthorizationExtension(AbstractRequestMapper):
         if self._should_use_single_request():
             return self._do_single_request(system=system, live_data=live_data)
         if self.person_register_template is None and self.prior_request_template is None and self.prior_authorization_template is None:
+            person_register_live_data, remaining = extract_step_live_data(self.prerequisites, RequestPrefix.person_register.value)
+            prior_request_live_data, remaining = extract_step_live_data(remaining, RequestPrefix.prior_request.value)
+            if remaining:
+                raise Exception(f"Unconsumed precondition entries (no matching step in this flow): {remaining}")
             with allure.step("Get person register request"):
-                self.person_register_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.person_register.value)
+                self.person_register_template, variables, person_register_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.person_register.value, live_data=person_register_live_data)
                 self._record_template(RequestPrefix.person_register.value, self.person_register_template)
-            person_register_response = SendRequestContext().send_request(system, SendPersonRegister(self.person_register_template,None))
+            person_register_response = SendRequestContext().send_request(system, SendPersonRegister(self.person_register_template,person_register_live_data))
             XMLAsserterContext(person_register_response).assert_no_errors()
             with allure.step("Get prior request - extension"):
-                self.prior_request_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.prior_request_extension.value, variables=variables)
+                self.prior_request_template, variables, prior_request_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.prior_request_extension.value, live_data=prior_request_live_data, variables=variables)
                 self._record_template(RequestPrefix.prior_request.value, self.prior_request_template)
-            prior_request_response = SendRequestContext().send_request(system, SendPriorRequest(self.prior_request_template, None))
+            prior_request_response = SendRequestContext().send_request(system, SendPriorRequest(self.prior_request_template, prior_request_live_data))
             XMLAsserterContext(prior_request_response).assert_no_errors()
             with allure.step("Get prior authorization request"):
                 self.prior_authorization_template, variables, live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.prior_authorization_extension.value, live_data=live_data, variables=variables)
@@ -521,15 +562,19 @@ class PriorAuthorizationEligibility(AbstractRequestMapper):
         if self._should_use_single_request():
             return self._do_single_request(system=system, live_data=live_data)
         if self.person_register_template is None and self.prior_request_template is None and self.prior_authorization_template is None:
+            person_register_live_data, remaining = extract_step_live_data(self.prerequisites, RequestPrefix.person_register.value)
+            prior_request_live_data, remaining = extract_step_live_data(remaining, RequestPrefix.prior_request.value)
+            if remaining:
+                raise Exception(f"Unconsumed precondition entries (no matching step in this flow): {remaining}")
             with allure.step("Get person register request"):
-                self.person_register_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.person_register.value)
+                self.person_register_template, variables, person_register_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.person_register.value, live_data=person_register_live_data)
                 self._record_template(RequestPrefix.person_register.value, self.person_register_template)
-            person_register_response = SendRequestContext().send_request(system, SendPersonRegister(self.person_register_template,None))
+            person_register_response = SendRequestContext().send_request(system, SendPersonRegister(self.person_register_template,person_register_live_data))
             XMLAsserterContext(person_register_response).assert_no_errors()
             with allure.step("Get prior request - eligibility"):
-                self.prior_request_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.prior_request_eligibility.value, variables=variables)
+                self.prior_request_template, variables, prior_request_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.prior_request_eligibility.value, live_data=prior_request_live_data, variables=variables)
                 self._record_template(RequestPrefix.prior_request.value, self.prior_request_template)
-            prior_request_response = SendRequestContext().send_request(system, SendPriorRequest(self.prior_request_template, None))
+            prior_request_response = SendRequestContext().send_request(system, SendPriorRequest(self.prior_request_template, prior_request_live_data))
             XMLAsserterContext(prior_request_response).assert_no_errors()
             with allure.step("Get prior authorization request"):
                 self.prior_authorization_template, variables, live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.prior_authorization_eligibility.value, live_data=live_data, variables=variables)
@@ -558,15 +603,19 @@ class PriorAuthorizationLarge(AbstractRequestMapper):
         if self._should_use_single_request():
             return self._do_single_request(system=system, live_data=live_data)
         if self.person_register_template is None and self.prior_request_template is None and self.prior_authorization_template is None:
+            person_register_live_data, remaining = extract_step_live_data(self.prerequisites, RequestPrefix.person_register.value)
+            prior_request_live_data, remaining = extract_step_live_data(remaining, RequestPrefix.prior_request.value)
+            if remaining:
+                raise Exception(f"Unconsumed precondition entries (no matching step in this flow): {remaining}")
             with allure.step("Get person register request"):
-                self.person_register_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.person_register.value)
+                self.person_register_template, variables, person_register_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.person_register.value, live_data=person_register_live_data)
                 self._record_template(RequestPrefix.person_register.value, self.person_register_template)
-            person_register_response = SendRequestContext().send_request(system, SendPersonRegister(self.person_register_template,None))
+            person_register_response = SendRequestContext().send_request(system, SendPersonRegister(self.person_register_template,person_register_live_data))
             XMLAsserterContext(person_register_response).assert_no_errors()
             with allure.step("Get prior request"):
-                self.prior_request_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.prior_request.value, variables=variables)
+                self.prior_request_template, variables, prior_request_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.prior_request.value, live_data=prior_request_live_data, variables=variables)
                 self._record_template(RequestPrefix.prior_request.value, self.prior_request_template)
-            prior_request_response = SendRequestContext().send_request(system, SendPriorRequest(self.prior_request_template, None))
+            prior_request_response = SendRequestContext().send_request(system, SendPriorRequest(self.prior_request_template, prior_request_live_data))
             XMLAsserterContext(prior_request_response).assert_no_errors()
             with allure.step("Get prior authorization request - large"):
                 self.prior_authorization_template, variables, live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.prior_authorization_large.value, live_data=live_data, variables=variables)
@@ -595,15 +644,19 @@ class PriorAuthorization(AbstractRequestMapper):
         if self._should_use_single_request():
             return self._do_single_request(system=system, live_data=live_data)
         if self.person_register_template is None and self.prior_request_template is None and self.prior_authorization_template is None:
+            person_register_live_data, remaining = extract_step_live_data(self.prerequisites, RequestPrefix.person_register.value)
+            prior_request_live_data, remaining = extract_step_live_data(remaining, RequestPrefix.prior_request.value)
+            if remaining:
+                raise Exception(f"Unconsumed precondition entries (no matching step in this flow): {remaining}")
             with allure.step("Get person register request"):
-                self.person_register_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.person_register.value)
+                self.person_register_template, variables, person_register_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.person_register.value, live_data=person_register_live_data)
                 self._record_template(RequestPrefix.person_register.value, self.person_register_template)
-            person_register_response = SendRequestContext().send_request(system, SendPersonRegister(self.person_register_template,None))
+            person_register_response = SendRequestContext().send_request(system, SendPersonRegister(self.person_register_template,person_register_live_data))
             XMLAsserterContext(person_register_response).assert_no_errors()
             with allure.step("Get prior request"):
-                self.prior_request_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.prior_request.value, variables=variables)
+                self.prior_request_template, variables, prior_request_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.prior_request.value, live_data=prior_request_live_data, variables=variables)
                 self._record_template(RequestPrefix.prior_request.value, self.prior_request_template)
-            prior_request_response = SendRequestContext().send_request(system, SendPriorRequest(self.prior_request_template, None))
+            prior_request_response = SendRequestContext().send_request(system, SendPriorRequest(self.prior_request_template, prior_request_live_data))
             XMLAsserterContext(prior_request_response).assert_no_errors()
             with allure.step("Get prior authorization request"):
                 self.prior_authorization_template, variables, live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.prior_authorization.value, live_data=live_data, variables=variables)
@@ -632,15 +685,19 @@ class PriorAuthorizationTPA(AbstractRequestMapper):
         if self._should_use_single_request():
             return self._do_single_request(system=system, live_data=live_data)
         if self.person_register_template is None and self.prior_request_template is None and self.prior_authorization_template is None:
+            person_register_live_data, remaining = extract_step_live_data(self.prerequisites, RequestPrefix.person_register.value)
+            prior_request_live_data, remaining = extract_step_live_data(remaining, RequestPrefix.prior_request.value)
+            if remaining:
+                raise Exception(f"Unconsumed precondition entries (no matching step in this flow): {remaining}")
             with allure.step("Get person register request"):
-                self.person_register_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.person_register.value)
+                self.person_register_template, variables, person_register_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.person_register.value, live_data=person_register_live_data)
                 self._record_template(RequestPrefix.person_register.value, self.person_register_template)
-            person_register_response = SendRequestContext().send_request(system, SendPersonRegister(self.person_register_template,None))
+            person_register_response = SendRequestContext().send_request(system, SendPersonRegister(self.person_register_template,person_register_live_data))
             XMLAsserterContext(person_register_response).assert_no_errors()
             with allure.step("Get prior request"):
-                self.prior_request_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.prior_request_to_tpa.value, variables=variables)
+                self.prior_request_template, variables, prior_request_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.prior_request_to_tpa.value, live_data=prior_request_live_data, variables=variables)
                 self._record_template(RequestPrefix.prior_request.value, self.prior_request_template)
-            prior_request_response = SendRequestContext().send_request(system, SendPriorRequest(self.prior_request_template, None))
+            prior_request_response = SendRequestContext().send_request(system, SendPriorRequest(self.prior_request_template, prior_request_live_data))
             XMLAsserterContext(prior_request_response).assert_no_errors()
             with allure.step("Get prior authorization request"):
                 self.prior_authorization_template, variables, live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.prior_authorization_tpa.value, live_data=live_data, variables=variables)
@@ -669,15 +726,19 @@ class ClaimSubmission(AbstractRequestMapper):
         if self._should_use_single_request():
             return self._do_single_request(system=system, live_data=live_data)
         if self.person_register_template is None and self.prior_request_template is None and self.claim_submission_template is None:
+            person_register_live_data, remaining = extract_step_live_data(self.prerequisites, RequestPrefix.person_register.value)
+            prior_request_live_data, remaining = extract_step_live_data(remaining, RequestPrefix.prior_request.value)
+            if remaining:
+                raise Exception(f"Unconsumed precondition entries (no matching step in this flow): {remaining}")
             with allure.step("Get person register request"):
-                self.person_register_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.person_register.value)
+                self.person_register_template, variables, person_register_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.person_register.value, live_data=person_register_live_data)
                 self._record_template(RequestPrefix.person_register.value, self.person_register_template)
-            person_register_response = SendRequestContext().send_request(system, SendPersonRegister(self.person_register_template, None))
+            person_register_response = SendRequestContext().send_request(system, SendPersonRegister(self.person_register_template, person_register_live_data))
             XMLAsserterContext(person_register_response).assert_no_errors()
             with allure.step("Get prior request"):
-                self.prior_request_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.prior_request.value, variables=variables)
+                self.prior_request_template, variables, prior_request_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.prior_request.value, live_data=prior_request_live_data, variables=variables)
                 self._record_template(RequestPrefix.prior_request.value, self.prior_request_template)
-            prior_request_response = SendRequestContext().send_request(system, SendPriorRequest(self.prior_request_template, None))
+            prior_request_response = SendRequestContext().send_request(system, SendPriorRequest(self.prior_request_template, prior_request_live_data))
             XMLAsserterContext(prior_request_response).assert_no_errors()
             with allure.step("Get claim submission request"):
                 self.claim_submission_template, variables, live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.claim_submission.value, live_data=live_data, variables=variables)
@@ -896,6 +957,10 @@ class ClaimCheckerResubmission(AbstractRequestMapper):
                                                                        SendClaimSubmission(self.claim_submission_template,
                                                                                         None))
             XMLAsserterContext(claim_submission_response).assert_no_errors()
+            remittance_response = SendRequestContext().send_request(system,
+                                                                       SendRemittanceAdvice(self.remittance_advice_template,
+                                                                                        None))
+            XMLAsserterContext(remittance_response).assert_no_errors()
         return SendRequestContext().send_request(system, SendClaimChecker(self.claim_checker_resubmission_template, live_data)), self.claim_checker_resubmission_template, list(self.template_flow)
 
     def _do_single_request(self, system: Systems, live_data=None):
@@ -914,15 +979,19 @@ class ClaimSubmissionMultipleActivities(AbstractRequestMapper):
         if self._should_use_single_request():
             return self._do_single_request(system=system, live_data=live_data)
         if self.person_register_template is None and self.prior_request_template is None and self.claim_submission_template is None:
+            person_register_live_data, remaining = extract_step_live_data(self.prerequisites, RequestPrefix.person_register.value)
+            prior_request_live_data, remaining = extract_step_live_data(remaining, RequestPrefix.prior_request.value)
+            if remaining:
+                raise Exception(f"Unconsumed precondition entries (no matching step in this flow): {remaining}")
             with allure.step("Get person register request"):
-                self.person_register_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.person_register.value)
+                self.person_register_template, variables, person_register_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.person_register.value, live_data=person_register_live_data)
                 self._record_template(RequestPrefix.person_register.value, self.person_register_template)
-            person_register_response = SendRequestContext().send_request(system, SendPersonRegister(self.person_register_template, None))
+            person_register_response = SendRequestContext().send_request(system, SendPersonRegister(self.person_register_template, person_register_live_data))
             XMLAsserterContext(person_register_response).assert_no_errors()
             with allure.step("Get prior request"):
-                self.prior_request_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.prior_request_multiple_activities.value, variables=variables)
+                self.prior_request_template, variables, prior_request_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.prior_request_multiple_activities.value, live_data=prior_request_live_data, variables=variables)
                 self._record_template(RequestPrefix.prior_request.value, self.prior_request_template)
-            prior_request_response = SendRequestContext().send_request(system, SendPriorRequest(self.prior_request_template, None))
+            prior_request_response = SendRequestContext().send_request(system, SendPriorRequest(self.prior_request_template, prior_request_live_data))
             XMLAsserterContext(prior_request_response).assert_no_errors()
             with allure.step("Get claim submission request"):
                 self.claim_submission_template, variables, live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.claim_submission_multiple_activities.value, live_data=live_data, variables=variables)
@@ -951,10 +1020,13 @@ class ClaimSubmissionSelfPay(AbstractRequestMapper):
         if self._should_use_single_request():
             return self._do_single_request(system=system, live_data=live_data)
         if self.person_register_template is None and self.prior_request_template is None and self.claim_submission_template is None:
+            person_register_live_data, remaining = extract_step_live_data(self.prerequisites, RequestPrefix.person_register.value)
+            if remaining:
+                raise Exception(f"Unconsumed precondition entries (no matching step in this flow): {remaining}")
             with allure.step("Get person register request"):
-                self.person_register_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.person_register_self_pay.value)
+                self.person_register_template, variables, person_register_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.person_register_self_pay.value, live_data=person_register_live_data)
                 self._record_template(RequestPrefix.person_register.value, self.person_register_template)
-            person_register_response = SendRequestContext().send_request(system, SendPersonRegisterProvider(self.person_register_template, None))
+            person_register_response = SendRequestContext().send_request(system, SendPersonRegisterProvider(self.person_register_template, person_register_live_data))
             XMLAsserterContext(person_register_response).assert_no_errors()
             with allure.step("Get claim submission request"):
                 self.claim_submission_template, variables, live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.claim_submission_self_pay.value, live_data=live_data, variables=variables)
@@ -1018,28 +1090,33 @@ class SecondClaimNoRemittance(AbstractRequestMapper):
         if self._should_use_single_request():
             return self._do_single_request(system=system, live_data=live_data)
         if self.person_register_template is None and self.prior_request_template is None and self.claim_submission_template is None:
+            person_register_live_data, remaining = extract_step_live_data(self.prerequisites, RequestPrefix.person_register.value)
+            prior_request_live_data, remaining = extract_step_live_data(remaining, RequestPrefix.prior_request.value)
+            claim_submission_live_data, remaining = extract_step_live_data(remaining, RequestPrefix.claim_submission.value)
+            if remaining:
+                raise Exception(f"Unconsumed precondition entries (no matching step in this flow): {remaining}")
             with allure.step("Get person register request"):
-                self.person_register_template, variables, empty_live_data = GetRequestTemplate().get_template_request(
-                    request_name=RequestsName.person_register.value)
+                self.person_register_template, variables, person_register_live_data = GetRequestTemplate().get_template_request(
+                    request_name=RequestsName.person_register.value, live_data=person_register_live_data)
                 self._record_template(RequestPrefix.person_register.value, self.person_register_template)
             person_register_response = SendRequestContext().send_request(system, SendPersonRegister(
-                self.person_register_template, None))
+                self.person_register_template, person_register_live_data))
             XMLAsserterContext(person_register_response).assert_no_errors()
             with allure.step("Get prior request"):
-                self.prior_request_template, variables, empty_live_data = GetRequestTemplate().get_template_request(
-                    request_name=RequestsName.prior_request.value, variables=variables)
+                self.prior_request_template, variables, prior_request_live_data = GetRequestTemplate().get_template_request(
+                    request_name=RequestsName.prior_request.value, live_data=prior_request_live_data, variables=variables)
                 self._record_template(RequestPrefix.prior_request.value, self.prior_request_template)
             prior_request_response = SendRequestContext().send_request(system,
                                                                        SendPriorRequest(self.prior_request_template,
-                                                                                        None))
+                                                                                        prior_request_live_data))
             XMLAsserterContext(prior_request_response).assert_no_errors()
             with allure.step("Get claim submission request"):
-                self.claim_submission_template, variables, empty_live_data = GetRequestTemplate().get_template_request(
-                    request_name=RequestsName.claim_submission.value, variables=variables)
+                self.claim_submission_template, variables, claim_submission_live_data = GetRequestTemplate().get_template_request(
+                    request_name=RequestsName.claim_submission.value, live_data=claim_submission_live_data, variables=variables)
                 self._record_template(RequestPrefix.claim_submission.value, self.claim_submission_template)
             claim_submission_response = SendRequestContext().send_request(system,
                                                                        SendClaimSubmission(self.claim_submission_template,
-                                                                                        None))
+                                                                                        claim_submission_live_data))
             XMLAsserterContext(claim_submission_response).assert_no_errors()
             with allure.step("Get claim resubmission request"):
                 self.claim_submission_resubmission_template, variables, live_data = GetRequestTemplate().get_template_request(
@@ -1215,15 +1292,19 @@ class ClaimSubmissionToTPA(AbstractRequestMapper):
         if self._should_use_single_request():
             return self._do_single_request(system=system, live_data=live_data)
         if self.person_register_template is None and self.prior_request_template is None and self.claim_submission_template is None:
+            person_register_live_data, remaining = extract_step_live_data(self.prerequisites, RequestPrefix.person_register.value)
+            prior_request_live_data, remaining = extract_step_live_data(remaining, RequestPrefix.prior_request.value)
+            if remaining:
+                raise Exception(f"Unconsumed precondition entries (no matching step in this flow): {remaining}")
             with allure.step("Get person register request"):
-                self.person_register_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.person_register.value)
+                self.person_register_template, variables, person_register_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.person_register.value, live_data=person_register_live_data)
                 self._record_template(RequestPrefix.person_register.value, self.person_register_template)
-            person_register_response = SendRequestContext().send_request(system, SendPersonRegister(self.person_register_template, None))
+            person_register_response = SendRequestContext().send_request(system, SendPersonRegister(self.person_register_template, person_register_live_data))
             XMLAsserterContext(person_register_response).assert_no_errors()
             with allure.step("Get prior request"):
-                self.prior_request_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.prior_request_to_tpa.value, variables=variables)
+                self.prior_request_template, variables, prior_request_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.prior_request_to_tpa.value, live_data=prior_request_live_data, variables=variables)
                 self._record_template(RequestPrefix.prior_request.value, self.prior_request_template)
-            prior_request_response = SendRequestContext().send_request(system, SendPriorRequest(self.prior_request_template, None))
+            prior_request_response = SendRequestContext().send_request(system, SendPriorRequest(self.prior_request_template, prior_request_live_data))
             XMLAsserterContext(prior_request_response).assert_no_errors()
             with allure.step("Get claim submission request"):
                 self.claim_submission_template, variables, live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.claim_submission_to_tpa.value, live_data=live_data, variables=variables)
@@ -1252,20 +1333,25 @@ class ClaimSubmissionMultipleClaims(AbstractRequestMapper):
         if self._should_use_single_request():
             return self._do_single_request(system=system, live_data=live_data)
         if self.person_register_template is None and self.prior_request_template is None and self.claim_submission_template is None:
+            person_register_live_data, remaining = extract_step_live_data(self.prerequisites, RequestPrefix.person_register.value)
+            prior_request_live_data, remaining = extract_step_live_data(remaining, RequestPrefix.prior_request.value)
+            prior_authorization_live_data, remaining = extract_step_live_data(remaining, RequestPrefix.prior_authorization.value)
+            if remaining:
+                raise Exception(f"Unconsumed precondition entries (no matching step in this flow): {remaining}")
             with allure.step("Get person register request"):
-                self.person_register_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.person_register.value)
+                self.person_register_template, variables, person_register_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.person_register.value, live_data=person_register_live_data)
                 self._record_template(RequestPrefix.person_register.value, self.person_register_template)
-            person_register_response = SendRequestContext().send_request(system, SendPersonRegister(self.person_register_template, None))
+            person_register_response = SendRequestContext().send_request(system, SendPersonRegister(self.person_register_template, person_register_live_data))
             XMLAsserterContext(person_register_response).assert_no_errors()
             with allure.step("Get prior request"):
-                self.prior_request_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.prior_request.value, variables=variables)
+                self.prior_request_template, variables, prior_request_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.prior_request.value, live_data=prior_request_live_data, variables=variables)
                 self._record_template(RequestPrefix.prior_request.value, self.prior_request_template)
-            prior_request_response = SendRequestContext().send_request(system, SendPriorRequest(self.prior_request_template, None))
+            prior_request_response = SendRequestContext().send_request(system, SendPriorRequest(self.prior_request_template, prior_request_live_data))
             XMLAsserterContext(prior_request_response).assert_no_errors()
             with allure.step("Get prior authorization"):
-                self.prior_authorization_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.prior_authorization.value, variables=variables)
+                self.prior_authorization_template, variables, prior_authorization_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.prior_authorization.value, live_data=prior_authorization_live_data, variables=variables)
                 self._record_template(RequestPrefix.prior_authorization.value, self.prior_authorization_template)
-            prior_auth_response = SendRequestContext().send_request(system, SendPriorAuthorization(self.prior_authorization_template, None))
+            prior_auth_response = SendRequestContext().send_request(system, SendPriorAuthorization(self.prior_authorization_template, prior_authorization_live_data))
             XMLAsserterContext(prior_auth_response).assert_no_errors()
             with allure.step("Get claim submission request"):
                 self.claim_submission_template, variables, live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.claim_submission_multiple_claims.value, live_data=live_data, variables=variables)
@@ -1296,20 +1382,25 @@ class ClaimSubmissionMultipleClaimsZipped(AbstractRequestMapper):
         if self._should_use_single_request():
             return self._do_single_request(system=system, live_data=live_data)
         if self.person_register_template is None and self.prior_request_template is None and self.claim_submission_template is None:
+            person_register_live_data, remaining = extract_step_live_data(self.prerequisites, RequestPrefix.person_register.value)
+            prior_request_live_data, remaining = extract_step_live_data(remaining, RequestPrefix.prior_request.value)
+            prior_authorization_live_data, remaining = extract_step_live_data(remaining, RequestPrefix.prior_authorization.value)
+            if remaining:
+                raise Exception(f"Unconsumed precondition entries (no matching step in this flow): {remaining}")
             with allure.step("Get person register request"):
-                self.person_register_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.person_register.value)
+                self.person_register_template, variables, person_register_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.person_register.value, live_data=person_register_live_data)
                 self._record_template(RequestPrefix.person_register.value, self.person_register_template)
-            person_register_response = SendRequestContext().send_request(system, SendPersonRegister(self.person_register_template, None))
+            person_register_response = SendRequestContext().send_request(system, SendPersonRegister(self.person_register_template, person_register_live_data))
             XMLAsserterContext(person_register_response).assert_no_errors()
             with allure.step("Get prior request"):
-                self.prior_request_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.prior_request.value, variables=variables)
+                self.prior_request_template, variables, prior_request_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.prior_request.value, live_data=prior_request_live_data, variables=variables)
                 self._record_template(RequestPrefix.prior_request.value, self.prior_request_template)
-            prior_request_response = SendRequestContext().send_request(system, SendPriorRequest(self.prior_request_template, None))
+            prior_request_response = SendRequestContext().send_request(system, SendPriorRequest(self.prior_request_template, prior_request_live_data))
             XMLAsserterContext(prior_request_response).assert_no_errors()
             with allure.step("Get prior authorization"):
-                self.prior_authorization_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.prior_authorization.value, variables=variables)
+                self.prior_authorization_template, variables, prior_authorization_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.prior_authorization.value, live_data=prior_authorization_live_data, variables=variables)
                 self._record_template(RequestPrefix.prior_authorization.value, self.prior_authorization_template)
-            prior_auth_response = SendRequestContext().send_request(system, SendPriorAuthorization(self.prior_authorization_template, None))
+            prior_auth_response = SendRequestContext().send_request(system, SendPriorAuthorization(self.prior_authorization_template, prior_authorization_live_data))
             XMLAsserterContext(prior_auth_response).assert_no_errors()
             with allure.step("Get claim submission request"):
                 self.claim_submission_template, variables, live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.claim_submission_multiple_claims.value, live_data=live_data, variables=variables)
@@ -1387,29 +1478,35 @@ class ClaimResubmissionToTakeBack(AbstractRequestMapper):
         if self._should_use_single_request():
             return self._do_single_request(system=system, live_data=live_data)
         if self.person_register_template is None and self.prior_request_template is None and self.claim_submission_template is None and self.claim_submission_resubmission_template is None:
+            person_register_live_data, remaining = extract_step_live_data(self.prerequisites, RequestPrefix.person_register.value)
+            prior_request_live_data, remaining = extract_step_live_data(remaining, RequestPrefix.prior_request.value)
+            claim_submission_live_data, remaining = extract_step_live_data(remaining, RequestPrefix.claim_submission.value)
+            remittance_advice_live_data, remaining = extract_step_live_data(remaining, RequestPrefix.remittance_advice.value)
+            if remaining:
+                raise Exception(f"Unconsumed precondition entries (no matching step in this flow): {remaining}")
             with allure.step("Get person register request"):
-                self.person_register_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.person_register.value)
+                self.person_register_template, variables, person_register_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.person_register.value, live_data=person_register_live_data)
                 self._record_template(RequestPrefix.person_register.value, self.person_register_template)
-            person_register_response = SendRequestContext().send_request(system, SendPersonRegister(self.person_register_template, None))
+            person_register_response = SendRequestContext().send_request(system, SendPersonRegister(self.person_register_template, person_register_live_data))
             XMLAsserterContext(person_register_response).assert_no_errors()
             with allure.step("Get prior request"):
-                self.prior_request_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.prior_request.value, variables=variables)
+                self.prior_request_template, variables, prior_request_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.prior_request.value, live_data=prior_request_live_data, variables=variables)
                 self._record_template(RequestPrefix.prior_request.value, self.prior_request_template)
-            prior_request_response = SendRequestContext().send_request(system, SendPriorRequest(self.prior_request_template, None))
+            prior_request_response = SendRequestContext().send_request(system, SendPriorRequest(self.prior_request_template, prior_request_live_data))
             XMLAsserterContext(prior_request_response).assert_no_errors()
             with allure.step("Get claim submission request"):
-                self.claim_submission_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.claim_submission.value, variables=variables)
+                self.claim_submission_template, variables, claim_submission_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.claim_submission.value, live_data=claim_submission_live_data, variables=variables)
                 self._record_template(RequestPrefix.claim_submission.value, self.claim_submission_template)
             claim_submission_response = SendRequestContext().send_request(system,
                                                                        SendClaimSubmission(self.claim_submission_template,
-                                                                                        None))
+                                                                                        claim_submission_live_data))
             XMLAsserterContext(claim_submission_response).assert_no_errors()
             with allure.step("Get remittance advice request"):
-                self.remittance_advice_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.remittance_advice_tkbk.value, variables=variables)
+                self.remittance_advice_template, variables, remittance_advice_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.remittance_advice_tkbk.value, live_data=remittance_advice_live_data, variables=variables)
                 self._record_template(RequestPrefix.remittance_advice.value, self.remittance_advice_template)
             remittance_response = SendRequestContext().send_request(system,
                                                                        SendRemittanceAdvice(self.remittance_advice_template,
-                                                                                        None))
+                                                                                        remittance_advice_live_data))
             XMLAsserterContext(remittance_response).assert_no_errors()
             with allure.step("Get claim resubmission request"):
                 self.claim_submission_resubmission_template, variables, live_data = GetRequestTemplate().get_template_request(
@@ -1438,29 +1535,35 @@ class ClaimResubmission(AbstractRequestMapper):
         if self._should_use_single_request():
             return self._do_single_request(system=system, live_data=live_data)
         if self.person_register_template is None and self.prior_request_template is None and self.claim_submission_template is None and self.claim_submission_resubmission_template is None:
+            person_register_live_data, remaining = extract_step_live_data(self.prerequisites, RequestPrefix.person_register.value)
+            prior_request_live_data, remaining = extract_step_live_data(remaining, RequestPrefix.prior_request.value)
+            claim_submission_live_data, remaining = extract_step_live_data(remaining, RequestPrefix.claim_submission.value)
+            remittance_advice_live_data, remaining = extract_step_live_data(remaining, RequestPrefix.remittance_advice.value)
+            if remaining:
+                raise Exception(f"Unconsumed precondition entries (no matching step in this flow): {remaining}")
             with allure.step("Get person register request"):
-                self.person_register_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.person_register.value)
+                self.person_register_template, variables, person_register_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.person_register.value, live_data=person_register_live_data)
                 self._record_template(RequestPrefix.person_register.value, self.person_register_template)
-            person_register_response = SendRequestContext().send_request(system, SendPersonRegister(self.person_register_template, None))
+            person_register_response = SendRequestContext().send_request(system, SendPersonRegister(self.person_register_template, person_register_live_data))
             XMLAsserterContext(person_register_response).assert_no_errors()
             with allure.step("Get prior request"):
-                self.prior_request_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.prior_request.value, variables=variables)
+                self.prior_request_template, variables, prior_request_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.prior_request.value, live_data=prior_request_live_data, variables=variables)
                 self._record_template(RequestPrefix.prior_request.value, self.prior_request_template)
-            prior_request_response = SendRequestContext().send_request(system, SendPriorRequest(self.prior_request_template, None))
+            prior_request_response = SendRequestContext().send_request(system, SendPriorRequest(self.prior_request_template, prior_request_live_data))
             XMLAsserterContext(prior_request_response).assert_no_errors()
             with allure.step("Get claim submission request"):
-                self.claim_submission_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.claim_submission.value, variables=variables)
+                self.claim_submission_template, variables, claim_submission_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.claim_submission.value, live_data=claim_submission_live_data, variables=variables)
                 self._record_template(RequestPrefix.claim_submission.value, self.claim_submission_template)
             claim_submission_response = SendRequestContext().send_request(system,
                                                                        SendClaimSubmission(self.claim_submission_template,
-                                                                                        None))
+                                                                                        claim_submission_live_data))
             XMLAsserterContext(claim_submission_response).assert_no_errors()
             with allure.step("Get remittance advice request"):
-                self.remittance_advice_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.remittance_advice.value, variables=variables)
+                self.remittance_advice_template, variables, remittance_advice_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.remittance_advice.value, live_data=remittance_advice_live_data, variables=variables)
                 self._record_template(RequestPrefix.remittance_advice.value, self.remittance_advice_template)
             remittance_response = SendRequestContext().send_request(system,
                                                                        SendRemittanceAdvice(self.remittance_advice_template,
-                                                                                        None))
+                                                                                        remittance_advice_live_data))
             XMLAsserterContext(remittance_response).assert_no_errors()
             with allure.step("Get claim resubmission request"):
                 self.claim_submission_resubmission_template, variables, live_data = GetRequestTemplate().get_template_request(
@@ -1495,29 +1598,35 @@ class ClaimResubmissionConsultation(AbstractRequestMapper):
         if self._should_use_single_request():
             return self._do_single_request(system=system, live_data=live_data)
         if self.person_register_template is None and self.prior_request_template is None and self.claim_submission_template is None and self.claim_submission_resubmission_template is None:
+            person_register_live_data, remaining = extract_step_live_data(self.prerequisites, RequestPrefix.person_register.value)
+            prior_request_live_data, remaining = extract_step_live_data(remaining, RequestPrefix.prior_request.value)
+            claim_submission_live_data, remaining = extract_step_live_data(remaining, RequestPrefix.claim_submission.value)
+            remittance_advice_live_data, remaining = extract_step_live_data(remaining, RequestPrefix.remittance_advice.value)
+            if remaining:
+                raise Exception(f"Unconsumed precondition entries (no matching step in this flow): {remaining}")
             with allure.step("Get person register request"):
-                self.person_register_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.person_register.value)
+                self.person_register_template, variables, person_register_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.person_register.value, live_data=person_register_live_data)
                 self._record_template(RequestPrefix.person_register.value, self.person_register_template)
-            person_register_response = SendRequestContext().send_request(system, SendPersonRegister(self.person_register_template, None))
+            person_register_response = SendRequestContext().send_request(system, SendPersonRegister(self.person_register_template, person_register_live_data))
             XMLAsserterContext(person_register_response).assert_no_errors()
             with allure.step("Get prior request"):
-                self.prior_request_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.prior_request_consultation.value, variables=variables)
+                self.prior_request_template, variables, prior_request_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.prior_request_consultation.value, live_data=prior_request_live_data, variables=variables)
                 self._record_template(RequestPrefix.prior_request.value, self.prior_request_template)
-            prior_request_response = SendRequestContext().send_request(system, SendPriorRequest(self.prior_request_template, None))
+            prior_request_response = SendRequestContext().send_request(system, SendPriorRequest(self.prior_request_template, prior_request_live_data))
             XMLAsserterContext(prior_request_response).assert_no_errors()
             with allure.step("Get claim submission request"):
-                self.claim_submission_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.claim_submission.value, variables=variables)
+                self.claim_submission_template, variables, claim_submission_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.claim_submission.value, live_data=claim_submission_live_data, variables=variables)
                 self._record_template(RequestPrefix.claim_submission.value, self.claim_submission_template)
             claim_submission_response = SendRequestContext().send_request(system,
                                                                        SendClaimSubmission(self.claim_submission_template,
-                                                                                        None))
+                                                                                        claim_submission_live_data))
             XMLAsserterContext(claim_submission_response).assert_no_errors()
             with allure.step("Get remittance advice request"):
-                self.remittance_advice_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.remittance_advice.value, variables=variables)
+                self.remittance_advice_template, variables, remittance_advice_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.remittance_advice.value, live_data=remittance_advice_live_data, variables=variables)
                 self._record_template(RequestPrefix.remittance_advice.value, self.remittance_advice_template)
             remittance_response = SendRequestContext().send_request(system,
                                                                        SendRemittanceAdvice(self.remittance_advice_template,
-                                                                                        None))
+                                                                                        remittance_advice_live_data))
             XMLAsserterContext(remittance_response).assert_no_errors()
             with allure.step("Get claim resubmission request"):
                 self.claim_submission_resubmission_template, variables, live_data = GetRequestTemplate().get_template_request(
@@ -1545,22 +1654,27 @@ class ClaimResubmissionConsultationNoRemittance(AbstractRequestMapper):
         if self._should_use_single_request():
             return self._do_single_request(system=system, live_data=live_data)
         if self.person_register_template is None and self.prior_request_template is None and self.claim_submission_template is None and self.claim_submission_resubmission_template is None:
+            person_register_live_data, remaining = extract_step_live_data(self.prerequisites, RequestPrefix.person_register.value)
+            prior_request_live_data, remaining = extract_step_live_data(remaining, RequestPrefix.prior_request.value)
+            claim_submission_live_data, remaining = extract_step_live_data(remaining, RequestPrefix.claim_submission.value)
+            if remaining:
+                raise Exception(f"Unconsumed precondition entries (no matching step in this flow): {remaining}")
             with allure.step("Get person register request"):
-                self.person_register_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.person_register.value)
+                self.person_register_template, variables, person_register_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.person_register.value, live_data=person_register_live_data)
                 self._record_template(RequestPrefix.person_register.value, self.person_register_template)
-            person_register_response = SendRequestContext().send_request(system, SendPersonRegister(self.person_register_template, None))
+            person_register_response = SendRequestContext().send_request(system, SendPersonRegister(self.person_register_template, person_register_live_data))
             XMLAsserterContext(person_register_response).assert_no_errors()
             with allure.step("Get prior request"):
-                self.prior_request_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.prior_request_consultation.value, variables=variables)
+                self.prior_request_template, variables, prior_request_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.prior_request_consultation.value, live_data=prior_request_live_data, variables=variables)
                 self._record_template(RequestPrefix.prior_request.value, self.prior_request_template)
-            prior_request_response = SendRequestContext().send_request(system, SendPriorRequest(self.prior_request_template, None))
+            prior_request_response = SendRequestContext().send_request(system, SendPriorRequest(self.prior_request_template, prior_request_live_data))
             XMLAsserterContext(prior_request_response).assert_no_errors()
             with allure.step("Get claim submission request"):
-                self.claim_submission_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.claim_submission.value, variables=variables)
+                self.claim_submission_template, variables, claim_submission_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.claim_submission.value, live_data=claim_submission_live_data, variables=variables)
                 self._record_template(RequestPrefix.claim_submission.value, self.claim_submission_template)
             claim_submission_response = SendRequestContext().send_request(system,
                                                                        SendClaimSubmission(self.claim_submission_template,
-                                                                                        None))
+                                                                                        claim_submission_live_data))
             XMLAsserterContext(claim_submission_response).assert_no_errors()
             with allure.step("Get claim resubmission request"):
                 self.claim_submission_resubmission_template, variables, live_data = GetRequestTemplate().get_template_request(
@@ -1589,31 +1703,37 @@ class ClaimSecondResubmission(AbstractRequestMapper):
         if (self.person_register_template is None and self.prior_request_template is None
                 and self.claim_submission_template is None and self.claim_submission_resubmission_template is None
                 and self.claim_submission_second_resubmission_template is None):
+            person_register_live_data, remaining = extract_step_live_data(self.prerequisites, RequestPrefix.person_register.value)
+            prior_request_live_data, remaining = extract_step_live_data(remaining, RequestPrefix.prior_request.value)
+            claim_submission_live_data, remaining = extract_step_live_data(remaining, RequestPrefix.claim_submission.value)
+            claim_submission_resubmission_live_data, remaining = extract_step_live_data(remaining, f"{RequestPrefix.claim_submission.value}[2]")
+            if remaining:
+                raise Exception(f"Unconsumed precondition entries (no matching step in this flow): {remaining}")
             with allure.step("Get person register request"):
-                self.person_register_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.person_register.value)
+                self.person_register_template, variables, person_register_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.person_register.value, live_data=person_register_live_data)
                 self._record_template(RequestPrefix.person_register.value, self.person_register_template)
-            person_register_response = SendRequestContext().send_request(system, SendPersonRegister(self.person_register_template, None))
+            person_register_response = SendRequestContext().send_request(system, SendPersonRegister(self.person_register_template, person_register_live_data))
             XMLAsserterContext(person_register_response).assert_no_errors()
             with allure.step("Get prior request"):
-                self.prior_request_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.prior_request.value, variables=variables)
+                self.prior_request_template, variables, prior_request_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.prior_request.value, live_data=prior_request_live_data, variables=variables)
                 self._record_template(RequestPrefix.prior_request.value, self.prior_request_template)
-            prior_request_response = SendRequestContext().send_request(system, SendPriorRequest(self.prior_request_template, None))
+            prior_request_response = SendRequestContext().send_request(system, SendPriorRequest(self.prior_request_template, prior_request_live_data))
             XMLAsserterContext(prior_request_response).assert_no_errors()
             with allure.step("Get claim submission request"):
-                self.claim_submission_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.claim_submission.value, variables=variables)
+                self.claim_submission_template, variables, claim_submission_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.claim_submission.value, live_data=claim_submission_live_data, variables=variables)
                 self._record_template(RequestPrefix.claim_submission.value, self.claim_submission_template)
             claim_submission_response = SendRequestContext().send_request(system,
                                                                        SendClaimSubmission(self.claim_submission_template,
-                                                                                        None))
+                                                                                        claim_submission_live_data))
             XMLAsserterContext(claim_submission_response).assert_no_errors()
             with allure.step("Get first claim resubmission request"):
-                self.claim_submission_resubmission_template, variables, empty_live_data = GetRequestTemplate().get_template_request(
-                    request_name=RequestsName.claim_submission_resubmission.value, variables=variables)
+                self.claim_submission_resubmission_template, variables, claim_submission_resubmission_live_data = GetRequestTemplate().get_template_request(
+                    request_name=RequestsName.claim_submission_resubmission.value, live_data=claim_submission_resubmission_live_data, variables=variables)
                 self._record_template(RequestPrefix.claim_submission.value, self.claim_submission_resubmission_template)
             claim_submission_response = SendRequestContext().send_request(system,
                                                                           SendClaimSubmission(
                                                                               self.claim_submission_resubmission_template,
-                                                                              None))
+                                                                              claim_submission_resubmission_live_data))
             XMLAsserterContext(claim_submission_response).assert_no_errors()
             with allure.step("Get second claim resubmission request"):
                 self.claim_submission_second_resubmission_template, variables, live_data = GetRequestTemplate().get_template_request(
@@ -1736,20 +1856,25 @@ class RemittanceAdvice(AbstractRequestMapper):
             return self._do_single_request(system=system, live_data=live_data)
         if (self.person_register_template is None and self.prior_request_template is None and self.claim_submission_template is None
             and self.remittance_advice_template is None):
+            person_register_live_data, remaining = extract_step_live_data(self.prerequisites, RequestPrefix.person_register.value)
+            prior_request_live_data, remaining = extract_step_live_data(remaining, RequestPrefix.prior_request.value)
+            claim_submission_live_data, remaining = extract_step_live_data(remaining, RequestPrefix.claim_submission.value)
+            if remaining:
+                raise Exception(f"Unconsumed precondition entries (no matching step in this flow): {remaining}")
             with allure.step("Get person register request"):
-                self.person_register_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.person_register.value)
+                self.person_register_template, variables, person_register_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.person_register.value, live_data=person_register_live_data)
                 self._record_template(RequestPrefix.person_register.value, self.person_register_template)
-            person_register_response = SendRequestContext().send_request(system, SendPersonRegister(self.person_register_template, None))
+            person_register_response = SendRequestContext().send_request(system, SendPersonRegister(self.person_register_template, person_register_live_data))
             XMLAsserterContext(person_register_response).assert_no_errors()
             with allure.step("Get prior request"):
-                self.prior_request_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.prior_request.value, variables=variables)
+                self.prior_request_template, variables, prior_request_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.prior_request.value, live_data=prior_request_live_data, variables=variables)
                 self._record_template(RequestPrefix.prior_request.value, self.prior_request_template)
-            prior_request_response = SendRequestContext().send_request(system, SendPriorRequest(self.prior_request_template, None))
+            prior_request_response = SendRequestContext().send_request(system, SendPriorRequest(self.prior_request_template, prior_request_live_data))
             XMLAsserterContext(prior_request_response).assert_no_errors()
             with allure.step("Get claim submission request"):
-                self.claim_submission_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.claim_submission.value, variables=variables)
+                self.claim_submission_template, variables, claim_submission_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.claim_submission.value, live_data=claim_submission_live_data, variables=variables)
                 self._record_template(RequestPrefix.claim_submission.value, self.claim_submission_template)
-            claim_submission_response = SendRequestContext().send_request(system, SendClaimSubmission(self.claim_submission_template, None))
+            claim_submission_response = SendRequestContext().send_request(system, SendClaimSubmission(self.claim_submission_template, claim_submission_live_data))
             XMLAsserterContext(claim_submission_response).assert_no_errors()
             with allure.step("Get remittance advice request"):
                 self.remittance_advice_template, variables, live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.remittance_advice.value, live_data=live_data, variables=variables)
@@ -1782,20 +1907,25 @@ class RemittanceAdviceMultipleActivities(AbstractRequestMapper):
             return self._do_single_request(system=system, live_data=live_data)
         if (self.person_register_template is None and self.prior_request_template is None and self.claim_submission_template is None
             and self.remittance_advice_template is None):
+            person_register_live_data, remaining = extract_step_live_data(self.prerequisites, RequestPrefix.person_register.value)
+            prior_request_live_data, remaining = extract_step_live_data(remaining, RequestPrefix.prior_request.value)
+            claim_submission_live_data, remaining = extract_step_live_data(remaining, RequestPrefix.claim_submission.value)
+            if remaining:
+                raise Exception(f"Unconsumed precondition entries (no matching step in this flow): {remaining}")
             with allure.step("Get person register request"):
-                self.person_register_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.person_register.value)
+                self.person_register_template, variables, person_register_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.person_register.value, live_data=person_register_live_data)
                 self._record_template(RequestPrefix.person_register.value, self.person_register_template)
-            person_register_response = SendRequestContext().send_request(system, SendPersonRegister(self.person_register_template, None))
+            person_register_response = SendRequestContext().send_request(system, SendPersonRegister(self.person_register_template, person_register_live_data))
             XMLAsserterContext(person_register_response).assert_no_errors()
             with allure.step("Get prior request"):
-                self.prior_request_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.prior_request_multiple_activities.value, variables=variables)
+                self.prior_request_template, variables, prior_request_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.prior_request_multiple_activities.value, live_data=prior_request_live_data, variables=variables)
                 self._record_template(RequestPrefix.prior_request.value, self.prior_request_template)
-            prior_request_response = SendRequestContext().send_request(system, SendPriorRequest(self.prior_request_template, None))
+            prior_request_response = SendRequestContext().send_request(system, SendPriorRequest(self.prior_request_template, prior_request_live_data))
             XMLAsserterContext(prior_request_response).assert_no_errors()
             with allure.step("Get claim submission request"):
-                self.claim_submission_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.claim_submission_multiple_activities.value, variables=variables)
+                self.claim_submission_template, variables, claim_submission_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.claim_submission_multiple_activities.value, live_data=claim_submission_live_data, variables=variables)
                 self._record_template(RequestPrefix.claim_submission.value, self.claim_submission_template)
-            claim_submission_response = SendRequestContext().send_request(system, SendClaimSubmission(self.claim_submission_template, None))
+            claim_submission_response = SendRequestContext().send_request(system, SendClaimSubmission(self.claim_submission_template, claim_submission_live_data))
             XMLAsserterContext(claim_submission_response).assert_no_errors()
             with allure.step("Get remittance advice request"):
                 self.remittance_advice_template, variables, live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.remittance_advice_multiple_activities.value, live_data=live_data, variables=variables)
@@ -1828,20 +1958,25 @@ class RemittanceAdviceTPA(AbstractRequestMapper):
             return self._do_single_request(system=system, live_data=live_data)
         if (self.person_register_template is None and self.prior_request_template is None and self.claim_submission_template is None
             and self.remittance_advice_template is None):
+            person_register_live_data, remaining = extract_step_live_data(self.prerequisites, RequestPrefix.person_register.value)
+            prior_request_live_data, remaining = extract_step_live_data(remaining, RequestPrefix.prior_request.value)
+            claim_submission_live_data, remaining = extract_step_live_data(remaining, RequestPrefix.claim_submission.value)
+            if remaining:
+                raise Exception(f"Unconsumed precondition entries (no matching step in this flow): {remaining}")
             with allure.step("Get person register request"):
-                self.person_register_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.person_register.value)
+                self.person_register_template, variables, person_register_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.person_register.value, live_data=person_register_live_data)
                 self._record_template(RequestPrefix.person_register.value, self.person_register_template)
-            person_register_response = SendRequestContext().send_request(system, SendPersonRegister(self.person_register_template, None))
+            person_register_response = SendRequestContext().send_request(system, SendPersonRegister(self.person_register_template, person_register_live_data))
             XMLAsserterContext(person_register_response).assert_no_errors()
             with allure.step("Get prior request"):
-                self.prior_request_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.prior_request_to_tpa.value, variables=variables)
+                self.prior_request_template, variables, prior_request_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.prior_request_to_tpa.value, live_data=prior_request_live_data, variables=variables)
                 self._record_template(RequestPrefix.prior_request.value, self.prior_request_template)
-            prior_request_response = SendRequestContext().send_request(system, SendPriorRequest(self.prior_request_template, None))
+            prior_request_response = SendRequestContext().send_request(system, SendPriorRequest(self.prior_request_template, prior_request_live_data))
             XMLAsserterContext(prior_request_response).assert_no_errors()
             with allure.step("Get claim submission request"):
-                self.claim_submission_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.claim_submission_to_tpa.value, variables=variables)
+                self.claim_submission_template, variables, claim_submission_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.claim_submission_to_tpa.value, live_data=claim_submission_live_data, variables=variables)
                 self._record_template(RequestPrefix.claim_submission.value, self.claim_submission_template)
-            claim_submission_response = SendRequestContext().send_request(system, SendClaimSubmission(self.claim_submission_template, None))
+            claim_submission_response = SendRequestContext().send_request(system, SendClaimSubmission(self.claim_submission_template, claim_submission_live_data))
             XMLAsserterContext(claim_submission_response).assert_no_errors()
             with allure.step("Get remittance advice request"):
                 self.remittance_advice_template, variables, live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.remittance_advice_tpa.value, live_data=live_data, variables=variables)
@@ -1873,20 +2008,25 @@ class CostSubmission(AbstractRequestMapper):
             return self._do_single_request(system=system, live_data=live_data)
         if (self.person_register_template is None and self.prior_request_template is None and self.claim_submission_template is None
             and self.remittance_advice_template is None):
+            person_register_live_data, remaining = extract_step_live_data(self.prerequisites, RequestPrefix.person_register.value)
+            prior_request_live_data, remaining = extract_step_live_data(remaining, RequestPrefix.prior_request.value)
+            claim_submission_live_data, remaining = extract_step_live_data(remaining, RequestPrefix.claim_submission.value)
+            if remaining:
+                raise Exception(f"Unconsumed precondition entries (no matching step in this flow): {remaining}")
             with allure.step("Get person register request"):
-                self.person_register_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.person_register.value)
+                self.person_register_template, variables, person_register_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.person_register.value, live_data=person_register_live_data)
                 self._record_template(RequestPrefix.person_register.value, self.person_register_template)
-            person_register_response = SendRequestContext().send_request(system, SendPersonRegister(self.person_register_template, None))
+            person_register_response = SendRequestContext().send_request(system, SendPersonRegister(self.person_register_template, person_register_live_data))
             XMLAsserterContext(person_register_response).assert_no_errors()
             with allure.step("Get prior request"):
-                self.prior_request_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.prior_request.value, variables=variables)
+                self.prior_request_template, variables, prior_request_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.prior_request.value, live_data=prior_request_live_data, variables=variables)
                 self._record_template(RequestPrefix.prior_request.value, self.prior_request_template)
-            prior_request_response = SendRequestContext().send_request(system, SendPriorRequest(self.prior_request_template, None))
+            prior_request_response = SendRequestContext().send_request(system, SendPriorRequest(self.prior_request_template, prior_request_live_data))
             XMLAsserterContext(prior_request_response).assert_no_errors()
             with allure.step("Get claim submission request"):
-                self.claim_submission_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.claim_submission.value, variables=variables)
+                self.claim_submission_template, variables, claim_submission_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.claim_submission.value, live_data=claim_submission_live_data, variables=variables)
                 self._record_template(RequestPrefix.claim_submission.value, self.claim_submission_template)
-            claim_submission_response = SendRequestContext().send_request(system, SendClaimSubmission(self.claim_submission_template, None))
+            claim_submission_response = SendRequestContext().send_request(system, SendClaimSubmission(self.claim_submission_template, claim_submission_live_data))
             XMLAsserterContext(claim_submission_response).assert_no_errors()
             with allure.step("Get cost submission request"):
                 self.cost_Submission_template, variables, live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.cost_submission.value, live_data=live_data, variables=variables)
@@ -1919,20 +2059,25 @@ class CostSubmissionMultipleClaims(AbstractRequestMapper):
             return self._do_single_request(system=system, live_data=live_data)
         if (self.person_register_template is None and self.prior_request_template is None and self.claim_submission_template is None
             and self.remittance_advice_template is None):
+            person_register_live_data, remaining = extract_step_live_data(self.prerequisites, RequestPrefix.person_register.value)
+            prior_request_live_data, remaining = extract_step_live_data(remaining, RequestPrefix.prior_request.value)
+            claim_submission_live_data, remaining = extract_step_live_data(remaining, RequestPrefix.claim_submission.value)
+            if remaining:
+                raise Exception(f"Unconsumed precondition entries (no matching step in this flow): {remaining}")
             with allure.step("Get person register request"):
-                self.person_register_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.person_register.value)
+                self.person_register_template, variables, person_register_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.person_register.value, live_data=person_register_live_data)
                 self._record_template(RequestPrefix.person_register.value, self.person_register_template)
-            person_register_response = SendRequestContext().send_request(system, SendPersonRegister(self.person_register_template, None))
+            person_register_response = SendRequestContext().send_request(system, SendPersonRegister(self.person_register_template, person_register_live_data))
             XMLAsserterContext(person_register_response).assert_no_errors()
             with allure.step("Get prior request"):
-                self.prior_request_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.prior_request.value, variables=variables)
+                self.prior_request_template, variables, prior_request_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.prior_request.value, live_data=prior_request_live_data, variables=variables)
                 self._record_template(RequestPrefix.prior_request.value, self.prior_request_template)
-            prior_request_response = SendRequestContext().send_request(system, SendPriorRequest(self.prior_request_template, None))
+            prior_request_response = SendRequestContext().send_request(system, SendPriorRequest(self.prior_request_template, prior_request_live_data))
             XMLAsserterContext(prior_request_response).assert_no_errors()
             with allure.step("Get claim submission request"):
-                self.claim_submission_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.claim_submission_multiple_claims.value, variables=variables)
+                self.claim_submission_template, variables, claim_submission_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.claim_submission_multiple_claims.value, live_data=claim_submission_live_data, variables=variables)
                 self._record_template(RequestPrefix.claim_submission.value, self.claim_submission_template)
-            claim_submission_response = SendRequestContext().send_request(system, SendClaimSubmission(self.claim_submission_template, None))
+            claim_submission_response = SendRequestContext().send_request(system, SendClaimSubmission(self.claim_submission_template, claim_submission_live_data))
             XMLAsserterContext(claim_submission_response).assert_no_errors()
             with allure.step("Get cost submission multiple claims request"):
                 self.cost_Submission_template, variables, live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.cost_submission_multiple_claims.value, live_data=live_data, variables=variables)
@@ -1963,20 +2108,25 @@ class CostSubmissionZipped(AbstractRequestMapper):
             return self._do_single_request(system=system, live_data=live_data)
         if (self.person_register_template is None and self.prior_request_template is None and self.claim_submission_template is None
             and self.remittance_advice_template is None):
+            person_register_live_data, remaining = extract_step_live_data(self.prerequisites, RequestPrefix.person_register.value)
+            prior_request_live_data, remaining = extract_step_live_data(remaining, RequestPrefix.prior_request.value)
+            claim_submission_live_data, remaining = extract_step_live_data(remaining, RequestPrefix.claim_submission.value)
+            if remaining:
+                raise Exception(f"Unconsumed precondition entries (no matching step in this flow): {remaining}")
             with allure.step("Get person register request"):
-                self.person_register_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.person_register.value)
+                self.person_register_template, variables, person_register_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.person_register.value, live_data=person_register_live_data)
                 self._record_template(RequestPrefix.person_register.value, self.person_register_template)
-            person_register_response = SendRequestContext().send_request(system, SendPersonRegister(self.person_register_template, None))
+            person_register_response = SendRequestContext().send_request(system, SendPersonRegister(self.person_register_template, person_register_live_data))
             XMLAsserterContext(person_register_response).assert_no_errors()
             with allure.step("Get prior request"):
-                self.prior_request_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.prior_request.value, variables=variables)
+                self.prior_request_template, variables, prior_request_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.prior_request.value, live_data=prior_request_live_data, variables=variables)
                 self._record_template(RequestPrefix.prior_request.value, self.prior_request_template)
-            prior_request_response = SendRequestContext().send_request(system, SendPriorRequest(self.prior_request_template, None))
+            prior_request_response = SendRequestContext().send_request(system, SendPriorRequest(self.prior_request_template, prior_request_live_data))
             XMLAsserterContext(prior_request_response).assert_no_errors()
             with allure.step("Get claim submission request"):
-                self.claim_submission_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.claim_submission.value, variables=variables)
+                self.claim_submission_template, variables, claim_submission_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.claim_submission.value, live_data=claim_submission_live_data, variables=variables)
                 self._record_template(RequestPrefix.claim_submission.value, self.claim_submission_template)
-            claim_submission_response = SendRequestContext().send_request(system, SendClaimSubmission(self.claim_submission_template, None))
+            claim_submission_response = SendRequestContext().send_request(system, SendClaimSubmission(self.claim_submission_template, claim_submission_live_data))
             XMLAsserterContext(claim_submission_response).assert_no_errors()
             with allure.step("Get cost submission request"):
                 self.cost_Submission_template, variables, live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.cost_submission.value, live_data=live_data, variables=variables)
@@ -2007,26 +2157,32 @@ class CostResubmission(AbstractRequestMapper):
             return self._do_single_request(system=system, live_data=live_data)
         if (self.person_register_template is None and self.prior_request_template is None and self.claim_submission_template is None
             and self.remittance_advice_template is None):
+            person_register_live_data, remaining = extract_step_live_data(self.prerequisites, RequestPrefix.person_register.value)
+            prior_request_live_data, remaining = extract_step_live_data(remaining, RequestPrefix.prior_request.value)
+            claim_submission_live_data, remaining = extract_step_live_data(remaining, RequestPrefix.claim_submission.value)
+            cost_submission_live_data, remaining = extract_step_live_data(remaining, RequestPrefix.cost_submission.value)
+            if remaining:
+                raise Exception(f"Unconsumed precondition entries (no matching step in this flow): {remaining}")
             with allure.step("Get person register request"):
-                self.person_register_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.person_register.value)
+                self.person_register_template, variables, person_register_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.person_register.value, live_data=person_register_live_data)
                 self._record_template(RequestPrefix.person_register.value, self.person_register_template)
-            person_register_response = SendRequestContext().send_request(system, SendPersonRegister(self.person_register_template, None))
+            person_register_response = SendRequestContext().send_request(system, SendPersonRegister(self.person_register_template, person_register_live_data))
             XMLAsserterContext(person_register_response).assert_no_errors()
             with allure.step("Get prior request"):
-                self.prior_request_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.prior_request.value, variables=variables)
+                self.prior_request_template, variables, prior_request_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.prior_request.value, live_data=prior_request_live_data, variables=variables)
                 self._record_template(RequestPrefix.prior_request.value, self.prior_request_template)
-            prior_request_response = SendRequestContext().send_request(system, SendPriorRequest(self.prior_request_template, None))
+            prior_request_response = SendRequestContext().send_request(system, SendPriorRequest(self.prior_request_template, prior_request_live_data))
             XMLAsserterContext(prior_request_response).assert_no_errors()
             with allure.step("Get claim submission request"):
-                self.claim_submission_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.claim_submission.value, variables=variables)
+                self.claim_submission_template, variables, claim_submission_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.claim_submission.value, live_data=claim_submission_live_data, variables=variables)
                 self._record_template(RequestPrefix.claim_submission.value, self.claim_submission_template)
-            claim_submission_response = SendRequestContext().send_request(system, SendClaimSubmission(self.claim_submission_template, None))
+            claim_submission_response = SendRequestContext().send_request(system, SendClaimSubmission(self.claim_submission_template, claim_submission_live_data))
             XMLAsserterContext(claim_submission_response).assert_no_errors()
             with allure.step("Get cost submission request"):
-                self.cost_Submission_template, variables, live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.cost_submission.value, variables=variables)
+                self.cost_Submission_template, variables, cost_submission_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.cost_submission.value, live_data=cost_submission_live_data, variables=variables)
                 self._record_template(RequestPrefix.cost_submission.value, self.cost_Submission_template)
             cost_submission_response = SendRequestContext().send_request(system, SendCostSubmission(
-                self.cost_Submission_template, None))
+                self.cost_Submission_template, cost_submission_live_data))
             XMLAsserterContext(cost_submission_response).assert_no_errors()
             with allure.step("Get cost resubmission request"):
                 self.cost_resubmission_template, variables, live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.cost_resubmission.value, live_data=live_data, variables=variables)
@@ -2061,20 +2217,25 @@ class RemittanceAdviceMultipleClaims(AbstractRequestMapper):
             return self._do_single_request(system=system, live_data=live_data)
         if (self.person_register_template is None and self.prior_request_template is None and self.claim_submission_template is None
             and self.remittance_advice_template is None):
+            person_register_live_data, remaining = extract_step_live_data(self.prerequisites, RequestPrefix.person_register.value)
+            prior_request_live_data, remaining = extract_step_live_data(remaining, RequestPrefix.prior_request.value)
+            claim_submission_live_data, remaining = extract_step_live_data(remaining, RequestPrefix.claim_submission.value)
+            if remaining:
+                raise Exception(f"Unconsumed precondition entries (no matching step in this flow): {remaining}")
             with allure.step("Get person register request"):
-                self.person_register_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.person_register.value)
+                self.person_register_template, variables, person_register_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.person_register.value, live_data=person_register_live_data)
                 self._record_template(RequestPrefix.person_register.value, self.person_register_template)
-            person_register_response = SendRequestContext().send_request(system, SendPersonRegister(self.person_register_template, None))
+            person_register_response = SendRequestContext().send_request(system, SendPersonRegister(self.person_register_template, person_register_live_data))
             XMLAsserterContext(person_register_response).assert_no_errors()
             with allure.step("Get prior request"):
-                self.prior_request_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.prior_request.value, variables=variables)
+                self.prior_request_template, variables, prior_request_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.prior_request.value, live_data=prior_request_live_data, variables=variables)
                 self._record_template(RequestPrefix.prior_request.value, self.prior_request_template)
-            prior_request_response = SendRequestContext().send_request(system, SendPriorRequest(self.prior_request_template, None))
+            prior_request_response = SendRequestContext().send_request(system, SendPriorRequest(self.prior_request_template, prior_request_live_data))
             XMLAsserterContext(prior_request_response).assert_no_errors()
             with allure.step("Get claim submission request"):
-                self.claim_submission_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.claim_submission_multiple_claims.value, variables=variables)
+                self.claim_submission_template, variables, claim_submission_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.claim_submission_multiple_claims.value, live_data=claim_submission_live_data, variables=variables)
                 self._record_template(RequestPrefix.claim_submission.value, self.claim_submission_template)
-            claim_submission_response = SendRequestContext().send_request(system, SendClaimSubmission(self.claim_submission_template, None))
+            claim_submission_response = SendRequestContext().send_request(system, SendClaimSubmission(self.claim_submission_template, claim_submission_live_data))
             XMLAsserterContext(claim_submission_response).assert_no_errors()
             with allure.step("Get remittance advice request"):
                 self.remittance_advice_template, variables, live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.remittance_advice_multiple_claims.value, live_data=live_data, variables=variables)
@@ -2108,33 +2269,40 @@ class SecondRemittanceAdvice(AbstractRequestMapper):
         if self._should_use_single_request():
             return self._do_single_request(system=system, live_data=live_data)
 
+        person_register_live_data, remaining = extract_step_live_data(self.prerequisites, RequestPrefix.person_register.value)
+        prior_request_live_data, remaining = extract_step_live_data(remaining, RequestPrefix.prior_request.value)
+        claim_submission_live_data, remaining = extract_step_live_data(remaining, RequestPrefix.claim_submission.value)
+        remittance_advice_live_data, remaining = extract_step_live_data(remaining, RequestPrefix.remittance_advice.value)
+        claim_submission_resubmission_live_data, remaining = extract_step_live_data(remaining, f"{RequestPrefix.claim_submission.value}[2]")
+        if remaining:
+            raise Exception(f"Unconsumed precondition entries (no matching step in this flow): {remaining}")
         with allure.step("Get person register request"):
-            self.person_register_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.person_register.value)
+            self.person_register_template, variables, person_register_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.person_register.value, live_data=person_register_live_data)
             self._record_template(RequestPrefix.person_register.value, self.person_register_template)
-        person_register_response = SendRequestContext().send_request(system, SendPersonRegister(self.person_register_template, None))
+        person_register_response = SendRequestContext().send_request(system, SendPersonRegister(self.person_register_template, person_register_live_data))
         XMLAsserterContext(person_register_response).assert_no_errors()
         with allure.step("Get prior request"):
-            self.prior_request_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.prior_request.value, variables=variables)
+            self.prior_request_template, variables, prior_request_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.prior_request.value, live_data=prior_request_live_data, variables=variables)
             self._record_template(RequestPrefix.prior_request.value, self.prior_request_template)
-        prior_request_response = SendRequestContext().send_request(system, SendPriorRequest(self.prior_request_template, None))
+        prior_request_response = SendRequestContext().send_request(system, SendPriorRequest(self.prior_request_template, prior_request_live_data))
         XMLAsserterContext(prior_request_response).assert_no_errors()
         with allure.step("Get claim submission request"):
-            self.claim_submission_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.claim_submission.value, variables=variables)
+            self.claim_submission_template, variables, claim_submission_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.claim_submission.value, live_data=claim_submission_live_data, variables=variables)
             self._record_template(RequestPrefix.claim_submission.value, self.claim_submission_template)
-        claim_submission_response = SendRequestContext().send_request(system, SendClaimSubmission(self.claim_submission_template, None))
+        claim_submission_response = SendRequestContext().send_request(system, SendClaimSubmission(self.claim_submission_template, claim_submission_live_data))
         XMLAsserterContext(claim_submission_response).assert_no_errors()
         with allure.step("Get remittance advice request"):
-            self.remittance_advice_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.remittance_advice_tkbk.value, variables=variables)
+            self.remittance_advice_template, variables, remittance_advice_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.remittance_advice_tkbk.value, live_data=remittance_advice_live_data, variables=variables)
             self._record_template(RequestPrefix.remittance_advice.value, self.remittance_advice_template)
         remittance_advice_response = SendRequestContext().send_request(system, SendRemittanceAdvice(
-            self.remittance_advice_template, None))
+            self.remittance_advice_template, remittance_advice_live_data))
         XMLAsserterContext(remittance_advice_response).assert_no_errors()
         with allure.step("Get claim resubmission request"):
-            self.claim_submission_resubmission_template, variables, empty_live_data = GetRequestTemplate().get_template_request(
-                request_name=RequestsName.claim_resubmission_correction.value, variables=variables)
+            self.claim_submission_resubmission_template, variables, claim_submission_resubmission_live_data = GetRequestTemplate().get_template_request(
+                request_name=RequestsName.claim_resubmission_correction.value, live_data=claim_submission_resubmission_live_data, variables=variables)
             self._record_template(RequestPrefix.claim_submission.value, self.claim_submission_resubmission_template)
         claim_resubmission_response = SendRequestContext().send_request(system, SendClaimSubmission(
-            self.claim_submission_resubmission_template, None))
+            self.claim_submission_resubmission_template, claim_submission_resubmission_live_data))
         XMLAsserterContext(claim_resubmission_response).assert_no_errors()
         with allure.step("Get remittance advice request"):
             self.second_remittance_advice_template, variables, live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.second_remittance_advice.value, live_data=live_data, variables=variables)
@@ -2151,46 +2319,55 @@ class ThirdRemittanceAdvice(AbstractRequestMapper):
         if self._should_use_single_request():
             return self._do_single_request(system=system, live_data=live_data)
 
+        person_register_live_data, remaining = extract_step_live_data(self.prerequisites, RequestPrefix.person_register.value)
+        prior_request_live_data, remaining = extract_step_live_data(remaining, RequestPrefix.prior_request.value)
+        claim_submission_live_data, remaining = extract_step_live_data(remaining, RequestPrefix.claim_submission.value)
+        remittance_advice_tkbk_live_data, remaining = extract_step_live_data(remaining, RequestPrefix.remittance_advice_tkbk.value)
+        claim_submission_resubmission_live_data, remaining = extract_step_live_data(remaining, f"{RequestPrefix.claim_submission.value}[2]")
+        remittance_advice_tkbk_2_live_data, remaining = extract_step_live_data(remaining, f"{RequestPrefix.remittance_advice_tkbk.value}[2]")
+        claim_submission_second_resubmission_live_data, remaining = extract_step_live_data(remaining, f"{RequestPrefix.claim_submission.value}[3]")
+        if remaining:
+            raise Exception(f"Unconsumed precondition entries (no matching step in this flow): {remaining}")
         with allure.step("Get person register request"):
-            self.person_register_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.person_register.value)
+            self.person_register_template, variables, person_register_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.person_register.value, live_data=person_register_live_data)
             self._record_template(RequestPrefix.person_register.value, self.person_register_template)
-        person_register_response = SendRequestContext().send_request(system, SendPersonRegister(self.person_register_template, None))
+        person_register_response = SendRequestContext().send_request(system, SendPersonRegister(self.person_register_template, person_register_live_data))
         XMLAsserterContext(person_register_response).assert_no_errors()
         with allure.step("Get prior request"):
-            self.prior_request_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.prior_request.value, variables=variables)
+            self.prior_request_template, variables, prior_request_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.prior_request.value, live_data=prior_request_live_data, variables=variables)
             self._record_template(RequestPrefix.prior_request.value, self.prior_request_template)
-        prior_request_response = SendRequestContext().send_request(system, SendPriorRequest(self.prior_request_template, None))
+        prior_request_response = SendRequestContext().send_request(system, SendPriorRequest(self.prior_request_template, prior_request_live_data))
         XMLAsserterContext(prior_request_response).assert_no_errors()
         with allure.step("Get claim submission request"):
-            self.claim_submission_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.claim_submission.value, variables=variables)
+            self.claim_submission_template, variables, claim_submission_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.claim_submission.value, live_data=claim_submission_live_data, variables=variables)
             self._record_template(RequestPrefix.claim_submission.value, self.claim_submission_template)
-        claim_submission_response = SendRequestContext().send_request(system, SendClaimSubmission(self.claim_submission_template, None))
+        claim_submission_response = SendRequestContext().send_request(system, SendClaimSubmission(self.claim_submission_template, claim_submission_live_data))
         XMLAsserterContext(claim_submission_response).assert_no_errors()
         with allure.step("Get remittance advice request"):
-            self.remittance_advice_tkbk_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.remittance_advice_tkbk.value, variables=variables)
+            self.remittance_advice_tkbk_template, variables, remittance_advice_tkbk_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.remittance_advice_tkbk.value, live_data=remittance_advice_tkbk_live_data, variables=variables)
             self._record_template(RequestPrefix.remittance_advice_tkbk.value, self.remittance_advice_tkbk_template)
         remittance_advice_response = SendRequestContext().send_request(system, SendRemittanceAdvice(
-            self.remittance_advice_tkbk_template, None))
+            self.remittance_advice_tkbk_template, remittance_advice_tkbk_live_data))
         XMLAsserterContext(remittance_advice_response).assert_no_errors()
         with allure.step("Get claim resubmission request"):
-            self.claim_submission_resubmission_template, variables, empty_live_data = GetRequestTemplate().get_template_request(
-                request_name=RequestsName.claim_resubmission_correction.value, variables=variables)
+            self.claim_submission_resubmission_template, variables, claim_submission_resubmission_live_data = GetRequestTemplate().get_template_request(
+                request_name=RequestsName.claim_resubmission_correction.value, live_data=claim_submission_resubmission_live_data, variables=variables)
             self._record_template(RequestPrefix.claim_submission.value, self.claim_submission_resubmission_template)
         claim_resubmission_response = SendRequestContext().send_request(system, SendClaimSubmission(
-            self.claim_submission_resubmission_template, None))
+            self.claim_submission_resubmission_template, claim_submission_resubmission_live_data))
         XMLAsserterContext(claim_resubmission_response).assert_no_errors()
         with allure.step("Get remittance advice request"):
-            self.remittance_advice_tkbk_2_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.remittance_advice_second_tkbk.value, variables=variables)
+            self.remittance_advice_tkbk_2_template, variables, remittance_advice_tkbk_2_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.remittance_advice_second_tkbk.value, live_data=remittance_advice_tkbk_2_live_data, variables=variables)
             self._record_template(RequestPrefix.remittance_advice_tkbk.value, self.remittance_advice_tkbk_2_template)
         remittance_advice_response = SendRequestContext().send_request(system, SendRemittanceAdvice(
-            self.remittance_advice_tkbk_2_template, None))
+            self.remittance_advice_tkbk_2_template, remittance_advice_tkbk_2_live_data))
         XMLAsserterContext(remittance_advice_response).assert_no_errors()
         with allure.step("Get claim resubmission request"):
-            self.claim_submission_second_resubmission_template, variables, empty_live_data = GetRequestTemplate().get_template_request(
-                request_name=RequestsName.claim_resubmission_correction.value, variables=variables)
+            self.claim_submission_second_resubmission_template, variables, claim_submission_second_resubmission_live_data = GetRequestTemplate().get_template_request(
+                request_name=RequestsName.claim_resubmission_correction.value, live_data=claim_submission_second_resubmission_live_data, variables=variables)
             self._record_template(RequestPrefix.claim_submission.value, self.claim_submission_second_resubmission_template)
         claim_second_resubmission_response = SendRequestContext().send_request(system, SendClaimSubmission(
-            self.claim_submission_second_resubmission_template, None))
+            self.claim_submission_second_resubmission_template, claim_submission_second_resubmission_live_data))
         XMLAsserterContext(claim_second_resubmission_response).assert_no_errors()
         with allure.step("Get remittance advice request"):
             self.second_remittance_advice_template, variables, live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.second_remittance_advice.value, live_data=live_data, variables=variables)
@@ -2208,26 +2385,32 @@ class SecondRemittanceAdviceAfterTKBK(AbstractRequestMapper):
             return self._do_single_request(system=system, live_data=live_data)
         if (self.person_register_template is None and self.prior_request_template is None and self.claim_submission_template is None
             and self.remittance_advice_template is None):
+            person_register_live_data, remaining = extract_step_live_data(self.prerequisites, RequestPrefix.person_register.value)
+            prior_request_live_data, remaining = extract_step_live_data(remaining, RequestPrefix.prior_request.value)
+            claim_submission_live_data, remaining = extract_step_live_data(remaining, RequestPrefix.claim_submission.value)
+            remittance_advice_live_data, remaining = extract_step_live_data(remaining, RequestPrefix.remittance_advice.value)
+            if remaining:
+                raise Exception(f"Unconsumed precondition entries (no matching step in this flow): {remaining}")
             with allure.step("Get person register request"):
-                self.person_register_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.person_register.value)
+                self.person_register_template, variables, person_register_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.person_register.value, live_data=person_register_live_data)
                 self._record_template(RequestPrefix.person_register.value, self.person_register_template)
-            person_register_response = SendRequestContext().send_request(system, SendPersonRegister(self.person_register_template, None))
+            person_register_response = SendRequestContext().send_request(system, SendPersonRegister(self.person_register_template, person_register_live_data))
             XMLAsserterContext(person_register_response).assert_no_errors()
             with allure.step("Get prior request"):
-                self.prior_request_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.prior_request.value, variables=variables)
+                self.prior_request_template, variables, prior_request_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.prior_request.value, live_data=prior_request_live_data, variables=variables)
                 self._record_template(RequestPrefix.prior_request.value, self.prior_request_template)
-            prior_request_response = SendRequestContext().send_request(system, SendPriorRequest(self.prior_request_template, None))
+            prior_request_response = SendRequestContext().send_request(system, SendPriorRequest(self.prior_request_template, prior_request_live_data))
             XMLAsserterContext(prior_request_response).assert_no_errors()
             with allure.step("Get claim submission request"):
-                self.claim_submission_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.claim_submission.value, variables=variables)
+                self.claim_submission_template, variables, claim_submission_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.claim_submission.value, live_data=claim_submission_live_data, variables=variables)
                 self._record_template(RequestPrefix.claim_submission.value, self.claim_submission_template)
-            claim_submission_response = SendRequestContext().send_request(system, SendClaimSubmission(self.claim_submission_template, None))
+            claim_submission_response = SendRequestContext().send_request(system, SendClaimSubmission(self.claim_submission_template, claim_submission_live_data))
             XMLAsserterContext(claim_submission_response).assert_no_errors()
             with allure.step("Get remittance advice request"):
-                self.remittance_advice_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.remittance_advice_tkbk.value, variables=variables)
+                self.remittance_advice_template, variables, remittance_advice_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.remittance_advice_tkbk.value, live_data=remittance_advice_live_data, variables=variables)
                 self._record_template(RequestPrefix.remittance_advice.value, self.remittance_advice_template)
             remittance_advice_response = SendRequestContext().send_request(system, SendRemittanceAdvice(
-                self.remittance_advice_template, None))
+                self.remittance_advice_template, remittance_advice_live_data))
             XMLAsserterContext(remittance_advice_response).assert_no_errors()
             with allure.step("Get remittance advice request"):
                 self.second_remittance_advice_template, variables, live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.second_remittance_advice.value, live_data=live_data, variables=variables)
@@ -2245,10 +2428,69 @@ class SecondRemittanceAdviceAfterTKBK(AbstractRequestMapper):
             remittance_advice_response = SendRequestContext().send_request(system, SendRemittanceAdvice(
                 self.remittance_advice_template, None))
             XMLAsserterContext(remittance_advice_response).assert_no_errors()
-        return SendRequestContext().send_request(system, SendRemittanceAdvice(self.second_remittance_advice_template, live_data)), self.remittance_advice_template, list(self.template_flow)
+        return SendRequestContext().send_request(system, SendRemittanceAdvice(self.second_remittance_advice_template, live_data)), self.second_remittance_advice_template, list(self.template_flow)
 
     def _do_single_request(self, system: Systems, live_data=None):
         raise Exception("Please use full scenario for this transaction type")
+
+
+class SecondRemittanceNoClaimResubmission(AbstractRequestMapper):
+    """Person Register -> Prior Request -> Claim Submission -> Second Remittance Advice -> Second Remittance Advice
+    (request under test). Both remittance calls use the second_remittance_advice template; no claim resubmission."""
+
+    def do_request(self, system: Systems, live_data=None):
+        if self._should_use_single_request():
+            return self._do_single_request(system=system, live_data=live_data)
+        if (self.person_register_template is None and self.prior_request_template is None and self.claim_submission_template is None
+            and self.remittance_advice_template is None):
+            person_register_live_data, remaining = extract_step_live_data(self.prerequisites, RequestPrefix.person_register.value)
+            prior_request_live_data, remaining = extract_step_live_data(remaining, RequestPrefix.prior_request.value)
+            claim_submission_live_data, remaining = extract_step_live_data(remaining, RequestPrefix.claim_submission.value)
+            remittance_advice_live_data, remaining = extract_step_live_data(remaining, RequestPrefix.remittance_advice.value)
+            if remaining:
+                raise Exception(f"Unconsumed precondition entries (no matching step in this flow): {remaining}")
+            with allure.step("Get person register request"):
+                self.person_register_template, variables, person_register_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.person_register.value, live_data=person_register_live_data)
+                self._record_template(RequestPrefix.person_register.value, self.person_register_template)
+            person_register_response = SendRequestContext().send_request(system, SendPersonRegister(self.person_register_template, person_register_live_data))
+            XMLAsserterContext(person_register_response).assert_no_errors()
+            with allure.step("Get prior request"):
+                self.prior_request_template, variables, prior_request_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.prior_request.value, live_data=prior_request_live_data, variables=variables)
+                self._record_template(RequestPrefix.prior_request.value, self.prior_request_template)
+            prior_request_response = SendRequestContext().send_request(system, SendPriorRequest(self.prior_request_template, prior_request_live_data))
+            XMLAsserterContext(prior_request_response).assert_no_errors()
+            with allure.step("Get claim submission request"):
+                self.claim_submission_template, variables, claim_submission_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.claim_submission.value, live_data=claim_submission_live_data, variables=variables)
+                self._record_template(RequestPrefix.claim_submission.value, self.claim_submission_template)
+            claim_submission_response = SendRequestContext().send_request(system, SendClaimSubmission(self.claim_submission_template, claim_submission_live_data))
+            XMLAsserterContext(claim_submission_response).assert_no_errors()
+            with allure.step("Get remittance advice request"):
+                self.remittance_advice_template, variables, remittance_advice_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.remittance_advice.value, live_data=remittance_advice_live_data, variables=variables)
+                self._record_template(RequestPrefix.remittance_advice.value, self.remittance_advice_template)
+            remittance_advice_response = SendRequestContext().send_request(system, SendRemittanceAdvice(
+                self.remittance_advice_template, remittance_advice_live_data))
+            XMLAsserterContext(remittance_advice_response).assert_no_errors()
+            with allure.step("Get second remittance advice request"):
+                self.second_remittance_advice_template, variables, live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.second_remittance_advice.value, live_data=live_data, variables=variables)
+                self._record_template(RequestPrefix.remittance_advice.value, self.second_remittance_advice_template)
+        else:
+            person_register_response = SendRequestContext().send_request(system, SendPersonRegister(
+                self.person_register_template, None))
+            XMLAsserterContext(person_register_response).assert_no_errors()
+            prior_request_response = SendRequestContext().send_request(system,
+                                                                       SendPriorRequest(self.prior_request_template, None))
+            XMLAsserterContext(prior_request_response).assert_no_errors()
+            claim_submission_response = SendRequestContext().send_request(system, SendClaimSubmission(
+                self.claim_submission_template, None))
+            XMLAsserterContext(claim_submission_response).assert_no_errors()
+            remittance_advice_response = SendRequestContext().send_request(system, SendRemittanceAdvice(
+                self.remittance_advice_template, None))
+            XMLAsserterContext(remittance_advice_response).assert_no_errors()
+        return SendRequestContext().send_request(system, SendRemittanceAdvice(self.second_remittance_advice_template, live_data)), self.second_remittance_advice_template, list(self.template_flow)
+
+    def _do_single_request(self, system: Systems, live_data=None):
+        raise Exception("Please use full scenario for this transaction type")
+
 
 class RemittanceAdviceHAADClaim(AbstractRequestMapper):
 
@@ -2257,20 +2499,25 @@ class RemittanceAdviceHAADClaim(AbstractRequestMapper):
             return self._do_single_request(system=system, live_data=live_data)
         if (self.person_register_template is None and self.prior_request_template is None and self.claim_submission_template is None
             and self.remittance_advice_template is None):
+            person_register_live_data, remaining = extract_step_live_data(self.prerequisites, RequestPrefix.person_register.value)
+            prior_request_live_data, remaining = extract_step_live_data(remaining, RequestPrefix.prior_request.value)
+            claim_submission_live_data, remaining = extract_step_live_data(remaining, RequestPrefix.claim_submission.value)
+            if remaining:
+                raise Exception(f"Unconsumed precondition entries (no matching step in this flow): {remaining}")
             with allure.step("Get person register request"):
-                self.person_register_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.person_register.value)
+                self.person_register_template, variables, person_register_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.person_register.value, live_data=person_register_live_data)
                 self._record_template(RequestPrefix.person_register.value, self.person_register_template)
-            person_register_response = SendRequestContext().send_request(system, SendPersonRegister(self.person_register_template, None))
+            person_register_response = SendRequestContext().send_request(system, SendPersonRegister(self.person_register_template, person_register_live_data))
             XMLAsserterContext(person_register_response).assert_no_errors()
             with allure.step("Get prior request"):
-                self.prior_request_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.prior_request.value, variables=variables)
+                self.prior_request_template, variables, prior_request_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.prior_request.value, live_data=prior_request_live_data, variables=variables)
                 self._record_template(RequestPrefix.prior_request.value, self.prior_request_template)
-            prior_request_response = SendRequestContext().send_request(system, SendPriorRequest(self.prior_request_template, None))
+            prior_request_response = SendRequestContext().send_request(system, SendPriorRequest(self.prior_request_template, prior_request_live_data))
             XMLAsserterContext(prior_request_response).assert_no_errors()
             with allure.step("Get claim submission request"):
-                self.claim_submission_template, variables, empty_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.claim_submission_haad.value, variables=variables)
+                self.claim_submission_template, variables, claim_submission_live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.claim_submission_haad.value, live_data=claim_submission_live_data, variables=variables)
                 self._record_template(RequestPrefix.claim_submission.value, self.claim_submission_template)
-            claim_submission_response = SendRequestContext().send_request(system, SendClaimSubmission(self.claim_submission_template, None))
+            claim_submission_response = SendRequestContext().send_request(system, SendClaimSubmission(self.claim_submission_template, claim_submission_live_data))
             XMLAsserterContext(claim_submission_response).assert_no_errors()
             with allure.step("Get remittance advice request"):
                 self.remittance_advice_template, variables, live_data = GetRequestTemplate().get_template_request(request_name=RequestsName.remittance_advice.value, live_data=live_data, variables=variables)

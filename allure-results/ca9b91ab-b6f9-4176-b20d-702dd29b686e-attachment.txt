@@ -1,0 +1,3 @@
+Test ID: TC_CSub_NA_007
+Description: Claim.Submission | Rule-N/A | Positive | CDT --> clean claim validates
+Timestamp: 2026-11-17 01:07:16.112976

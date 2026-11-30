@@ -11,6 +11,7 @@ a = Analysis(
     datas=[
         (ctk_path, 'customtkinter'),
         ('xml_templates', 'xml_templates'),
+        ('json_templates', 'json_templates'),
         ('xsd', 'xsd'),
         ('resources', 'resources'),
     ],

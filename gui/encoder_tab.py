@@ -3,11 +3,12 @@ XML Encoder Tab - Base64 encoding/decoding for XML
 """
 
 import tkinter as tk
-from tkinter import messagebox
+from . import dialogs as messagebox
 import customtkinter as ctk
 import base64
 from utils.xml_utils import format_xml
 from .theme import FONTS, button, card, card_title, page_header
+from .find_replace import FindReplaceBar
 
 
 class EncoderTab:
@@ -31,6 +32,7 @@ class EncoderTab:
         card_title(raw_card, "Raw XML", "input").pack(fill="x", padx=18, pady=(14, 8))
         self.raw_xml = ctk.CTkTextbox(raw_card, height=150, font=FONTS["code"])
         self.raw_xml.pack(fill="both", expand=True, padx=18, pady=(0, 10))
+        self.raw_find = FindReplaceBar.attach(self.raw_xml)
 
         # Buttons
         button_frame = ctk.CTkFrame(raw_card, fg_color="transparent")
@@ -39,6 +41,7 @@ class EncoderTab:
         button(button_frame, "Encode to Base64", self.encode_xml, "primary").pack(side="left", padx=(0, 8))
         button(button_frame, "Format XML", self.format_xml, "secondary").pack(side="left", padx=(0, 8))
         button(button_frame, "Copy to Clipboard", self.copy_raw_to_clipboard, "secondary").pack(side="left", padx=(0, 8))
+        button(button_frame, "Find / Replace", lambda: self.raw_find.show(replace=True), "secondary").pack(side="left", padx=(0, 8))
         button(button_frame, "Clear", self.clear_all, "ghost", width=60).pack(side="left")
 
         # Base64 output section
@@ -47,6 +50,7 @@ class EncoderTab:
         card_title(out_card, "Base64", "output").pack(fill="x", padx=18, pady=(14, 8))
         self.base64_output = ctk.CTkTextbox(out_card, height=150, font=FONTS["code"])
         self.base64_output.pack(fill="both", expand=True, padx=18, pady=(0, 10))
+        self.base64_find = FindReplaceBar.attach(self.base64_output)
 
         # Output buttons
         output_frame = ctk.CTkFrame(out_card, fg_color="transparent")
@@ -54,6 +58,7 @@ class EncoderTab:
 
         button(output_frame, "Decode from Base64", self.decode_xml, "secondary").pack(side="left", padx=(0, 8))
         button(output_frame, "Copy to Clipboard", self.copy_to_clipboard, "secondary").pack(side="left", padx=(0, 8))
+        button(output_frame, "Find", lambda: self.base64_find.show(), "secondary").pack(side="left", padx=(0, 8))
         button(output_frame, "Clear", lambda: self.base64_output.delete("1.0", "end"), "ghost", width=60).pack(side="left")
 
     def encode_xml(self):

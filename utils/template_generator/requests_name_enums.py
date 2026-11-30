@@ -72,6 +72,7 @@ class RequestsName(Enum):
     second_remittance_advice = 'second remittance advice'
     third_remittance_advice = 'third remittance advice'
     second_remittance_after_tkbk = 'second remittance advice after tkbk'
+    second_remittance_no_claim_resubmission = 'second remittance no claim resubmission'
     remittance_advice_multiple_claims = 'remittance advice multiple claims'
     remittance_advice_multiple_claims_isolated = 'remittance advice multiple claims isolated'
     remittance_advice_haad_claim = 'remittance advice haad claim'

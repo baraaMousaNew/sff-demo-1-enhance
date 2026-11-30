@@ -1,5 +1,0 @@
-Worker main: Executing test TC_CC_N/A_3
-Current time: 2026-10-08
-Current time: 2026-10-08
-Current time: 2026-10-08
-Loaded and cached: resources/Clinicians.xlsx:Sheet1:['Clinician License', 'Major', 'Profession', 'Category']

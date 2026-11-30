@@ -4,7 +4,8 @@ Manual Testing Tab - Single API request testing with variable processing
 
 import base64
 import tkinter as tk
-from tkinter import ttk, messagebox, filedialog
+from tkinter import ttk, filedialog
+from . import dialogs as messagebox
 import customtkinter as ctk
 import pathlib
 from utils.api_client import APIClient
@@ -463,12 +464,6 @@ class ManualTab:
                 elif key_lower == 'content-type':
                     content_type = value.strip()
 
-        if inner_xml_content is None:
-            inner_xml_content = self.inner_xml_body.get("1.0", "end").strip()
-        if inner_xml_content:
-            encoded_inner = base64.b64encode(inner_xml_content.encode("utf-8")).decode("utf-8")
-            xml_content = xml_content.replace("{{nested_xml}}", encoded_inner)
-
         self.variable_processor.set_batch_context()
         self.variable_processor.set_test_context(1)
         variables_definition = self.variables_text.get("1.0", "end").strip()
@@ -476,7 +471,17 @@ class ManualTab:
         if variables_definition:
             mock_excel_data['Variable_Definitions'] = variables_definition
 
-        processed_xml = self.variable_processor.process_variables(xml_content, mock_excel_data)
+        if inner_xml_content is None:
+            inner_xml_content = self.inner_xml_body.get("1.0", "end").strip()
+        if inner_xml_content:
+            # Resolve placeholders in the inner XML before encoding it; this also evaluates
+            # the variable definitions once, so the main XML below reuses the same values
+            processed_inner = self.variable_processor.process_variables(inner_xml_content, mock_excel_data)
+            encoded_inner = base64.b64encode(processed_inner.encode("utf-8")).decode("utf-8")
+            xml_content = xml_content.replace("{{nested_xml}}", encoded_inner)
+            processed_xml = self.variable_processor.process_variables(xml_content)
+        else:
+            processed_xml = self.variable_processor.process_variables(xml_content, mock_excel_data)
         response = self.api_client.send_request(url=url, xml_body=processed_xml, soap_action=soap_action, content_type=content_type, debug=True)
 
         status_text = f"Status: {response['status_code']} | Time: {response['response_time']:.2f}ms"

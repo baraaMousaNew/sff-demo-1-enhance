@@ -1,0 +1,3 @@
+Test ID: TC_CSub_NA_005
+Description: Claim.Submission | Rule-N/A | Positive | OP- ICD, CPT --> clean claim validates
+Timestamp: 2026-11-17 01:07:16.052420

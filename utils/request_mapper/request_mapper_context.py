@@ -5,7 +5,7 @@ from utils.request_mapper.request_mapper import SecondRemittanceAdviceAfterTKBK,
     GetPersonInsuranceHistory, PreconditionClaimSubmission, ClaimResubmissionToTakeBack, \
     ClaimResubmissionConsultation, ClaimSubmissionSelfPay, PersonRegisterResubmission, \
     ClaimSubmissionMultipleActivities, RemittanceAdviceMultipleActivities, ThirdRemittanceAdvice, \
-    ClaimResubmissionConsultationNoRemittance, PayForQuality
+    ClaimResubmissionConsultationNoRemittance, PayForQuality, SecondRemittanceNoClaimResubmission
 from utils.request_mapper.request_mapper import PriorRequestMultipleXmls
 from utils.request_mapper.request_mapper import PriorRequest, PersonRegister, PriorAuthorization, \
     ClaimSubmission, RemittanceAdvice, DefaultAbstractRequest, SearchTransactions, GetNewTransactions, \
@@ -18,6 +18,8 @@ from utils.request_mapper.request_mapper import PriorRequest, PersonRegister, Pr
     ClaimChecker, ClaimCheckerNoPriorAuthorization, ClaimCheckerResubmission, PersonCorrectedClaimChecker, \
     ClaimCheckerNoRemittance, ClaimCheckerConsultationNoRemittance, ClaimCheckerSelfPay, ClaimCheckerMultipleClaimsZipped
 from utils.template_generator.requests_name_enums import RequestsName
+from utils.flow.flow_mapper import FlowMapper
+from utils.rest.registry import rest_registry
 
 
 def do_requests(under_test_request, prerequisites):
@@ -105,6 +107,8 @@ def do_requests(under_test_request, prerequisites):
         return ThirdRemittanceAdvice(prerequisites=prerequisites)
     elif under_test_request.lower() == RequestsName.second_remittance_after_tkbk.value:
         return SecondRemittanceAdviceAfterTKBK(prerequisites=prerequisites)
+    elif under_test_request.lower() == RequestsName.second_remittance_no_claim_resubmission.value:
+        return SecondRemittanceNoClaimResubmission(prerequisites=prerequisites)
     elif under_test_request.lower() == RequestsName.remittance_advice_multiple_claims.value:
         return RemittanceAdviceMultipleClaims(prerequisites=prerequisites)
     elif under_test_request.lower() == RequestsName.prior_request_greater_than_6MB.value:
@@ -123,6 +127,9 @@ def do_requests(under_test_request, prerequisites):
         return SecondClaimNoRemittance(prerequisites=prerequisites)
     elif under_test_request.lower() == RequestsName.pay_for_quality.value:
         return PayForQuality(prerequisites=prerequisites)
+    elif rest_registry().has(under_test_request):
+        # REST transactions and mixed REST/SOAP flows from resources/rest/*.json
+        return FlowMapper(under_test_request, prerequisites)
     else:
         return DefaultAbstractRequest(prerequisites=prerequisites, request_name=under_test_request)
 

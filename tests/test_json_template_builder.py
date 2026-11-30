@@ -1,0 +1,95 @@
+import json
+
+import pytest
+
+from tests.rest_fixtures import CREATE_TEMPLATE
+from utils.template_generator.json_template.decorators.apply_json_live_data_decorator import JsonLiveDataError
+from utils.template_generator.json_template.json_template_builder import JsonTemplateBuilder
+
+
+@pytest.fixture
+def template_file(tmp_path):
+    path = tmp_path / "create.json"
+    path.write_text(json.dumps(CREATE_TEMPLATE), encoding="utf-8")
+    return str(path)
+
+
+def build(template, live_data=None, variables=None):
+    return JsonTemplateBuilder().build(template, live_data=live_data, variables=variables, request_name="t")
+
+
+def var(variables, name):
+    for record in reversed(variables):
+        if name in record["tag_variables"]:
+            return record["tag_values"][record["tag_variables"].index(name)]
+    raise KeyError(name)
+
+
+def test_placeholders_are_generated_and_types_kept(template_file):
+    body, variables, remaining = build(template_file)
+    assert body["username"].startswith("HCP.T.") and "{{" not in body["username"]
+    assert body["licenses"][0]["licenseNumber"].startswith("L-")
+    assert body["isLocked"] is False
+    assert var(variables, "username") == body["username"]
+    assert remaining is None
+    locations = {r["tag_location"] for r in variables}
+    assert {"requestId", "username", "licenses[1].licenseNumber"} <= locations
+
+
+def test_live_data_literals(template_file):
+    body, variables, remaining = build(template_file, "username=HCP.X;isLocked={json:true};requestId={null};"
+                                                      "licenses[1].facilityNameEn={empty};newKey={json:[1, 2]}")
+    assert body["username"] == "HCP.X"
+    assert body["isLocked"] is True
+    assert body["requestId"] is None
+    assert body["licenses"][0]["facilityNameEn"] == ""
+    assert body["newKey"] == [1, 2]
+    assert remaining is None
+
+
+def test_live_data_variables_and_custom_with_current_value(template_file):
+    body, variables, _ = build(template_file, "licenses[1].facilityNameEn={{VAR.username}}")
+    assert body["licenses"][0]["facilityNameEn"] == body["username"]
+
+
+def test_repeat_and_remove(template_file):
+    body, _, remaining = build(template_file, "<licenses[1]>=3;<isLocked>=0")
+    assert len(body["licenses"]) == 3
+    numbers = {item["licenseNumber"] for item in body["licenses"]}
+    assert len(numbers) == 3                     # copies are regenerated, not cloned
+    assert "isLocked" not in body
+    assert remaining is None
+
+
+def test_unmatched_entries_are_returned(template_file):
+    _, _, remaining = build(template_file, "nope.child=1;<licenses[4]>=2;username=ok")
+    assert remaining == "<licenses[4]>=2;nope.child=1"
+
+
+def test_invalid_entries(template_file):
+    with pytest.raises(JsonLiveDataError):
+        build(template_file, "username")
+    with pytest.raises(JsonLiveDataError):
+        build(template_file, "isLocked={json:tru}")
+
+
+def test_shared_variables_list_is_extended(template_file):
+    existing = [{"tag_location": None, "tag_name": "x", "tag_functions": [], "tag_values": ["E-1"],
+                 "tag_variables": ["outside"]}]
+    template = {"ref": "{{VAR.outside}}", "path": "{{VAR(local).CUSTOM.generate_numbers_id(P, 3)}}"}
+    body, variables, _ = build(template, variables=existing)
+    assert variables is existing and body["ref"] == "E-1"
+    assert var(variables, "local") == body["path"]
+
+
+def test_body_less_request():
+    body, variables, remaining = build(None, "x=1")
+    assert body is None and variables == [] and remaining == "x=1"
+
+
+def test_resolve_placeholders_on_strings_and_maps():
+    variables = [{"tag_location": None, "tag_name": "x", "tag_functions": [], "tag_values": ["42"],
+                  "tag_variables": ["user_id"]}]
+    parts, _ = JsonTemplateBuilder().resolve_placeholders(
+        {"path": "/users/{{VAR.user_id}}", "headers": {"X-Id": "{{VAR.user_id}}"}, "query": {}}, variables)
+    assert parts == {"path": "/users/42", "headers": {"X-Id": "42"}, "query": {}}

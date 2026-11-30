@@ -22,7 +22,8 @@ import sys
 import threading
 import tkinter as tk
 from datetime import datetime
-from tkinter import ttk, filedialog, messagebox, simpledialog
+from tkinter import ttk, filedialog
+from . import dialogs as messagebox, dialogs as simpledialog
 import customtkinter as ctk
 
 from utils.azure_reporting import (

@@ -1,0 +1,101 @@
+import pytest
+
+from utils.rest.auth.auth_provider import AuthError
+from utils.rest.auth.oauth2_client_credentials import OAuth2ClientCredentials, clear_token_cache
+
+SETTINGS = {"client_id": "cid", "client_secret_env": "TEST_REST_SECRET", "scope": "users.write",
+            "token_urls": {"new_system": {"default": "https://auth/token"}}}
+
+
+class FakeTokenResponse:
+    def __init__(self, status=200, payload=None):
+        self.status_code = status
+        self._payload = payload or {}
+        self.text = str(self._payload)
+
+    def json(self):
+        return self._payload
+
+
+class FakePost:
+    def __init__(self, *responses):
+        self.responses = list(responses)
+        self.calls = []
+
+    def __call__(self, url, **kwargs):
+        self.calls.append((url, kwargs))
+        return self.responses.pop(0)
+
+
+class Clock:
+    def __init__(self):
+        self.now = 1000.0
+
+    def __call__(self):
+        return self.now
+
+
+@pytest.fixture(autouse=True)
+def secret(monkeypatch):
+    clear_token_cache()
+    monkeypatch.setenv("TEST_REST_SECRET", "s3cret")
+    yield
+    clear_token_cache()
+
+
+def provider(post, clock=None):
+    return OAuth2ClientCredentials(SETTINGS, token_url_for=lambda urls, system: urls[system]["default"],
+                                   http_post=post, clock=clock or Clock())
+
+
+def test_fetches_with_basic_auth_and_caches():
+    post = FakePost(FakeTokenResponse(payload={"access_token": "T1", "expires_in": 3600}))
+    auth = provider(post)
+    headers = {}
+    auth.apply(headers, "new_system")
+    auth.apply(headers, "new_system")
+    assert headers["Authorization"] == "Bearer T1"
+    assert len(post.calls) == 1
+    url, kwargs = post.calls[0]
+    assert url == "https://auth/token"
+    assert kwargs["auth"] == ("cid", "s3cret")
+    assert kwargs["data"] == {"grant_type": "client_credentials", "scope": "users.write"}
+
+
+def test_refreshes_before_expiry():
+    clock = Clock()
+    post = FakePost(FakeTokenResponse(payload={"access_token": "T1", "expires_in": 120}),
+                    FakeTokenResponse(payload={"access_token": "T2", "expires_in": 120}))
+    auth = provider(post, clock)
+    headers = {}
+    auth.apply(headers, "new_system")
+    clock.now += 61            # inside the 60 s refresh margin
+    auth.apply(headers, "new_system")
+    assert headers["Authorization"] == "Bearer T2"
+
+
+def test_unauthorized_drops_cached_token():
+    post = FakePost(FakeTokenResponse(payload={"access_token": "T1"}),
+                    FakeTokenResponse(payload={"access_token": "T2"}))
+    auth = provider(post)
+    headers = {}
+    auth.apply(headers, "new_system")
+    assert auth.on_unauthorized("new_system") is True
+    auth.apply(headers, "new_system")
+    assert headers["Authorization"] == "Bearer T2"
+
+
+def test_missing_secret_names_the_variable(monkeypatch):
+    monkeypatch.delenv("TEST_REST_SECRET")
+    with pytest.raises(AuthError, match="TEST_REST_SECRET"):
+        provider(FakePost()).apply({}, "new_system")
+
+
+def test_token_endpoint_error():
+    with pytest.raises(AuthError, match="HTTP 401"):
+        provider(FakePost(FakeTokenResponse(status=401))).apply({}, "new_system")
+
+
+def test_incomplete_settings():
+    with pytest.raises(AuthError):
+        OAuth2ClientCredentials({"client_id": "x"}, token_url_for=lambda u, s: "")
