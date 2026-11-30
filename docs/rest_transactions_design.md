@@ -143,7 +143,7 @@ Each file `resources/rest/<service>.json` describes one service. All files are l
   "auth": {
     "type": "oauth2_client_credentials",
     "token_urls": { "new_system": { "default": "https://afthibisvr001.internal.npsff.ae/oauth2/token" } },
-    "client_id": "2nSVc2WJF5rpciJtra95ac79i7huPmZ_PESnJtJE7xA",
+    "client_id_env": "REST_MDM_CLIENT_ID",           // or "client_id": "<value>"; exactly one of the two
     "client_secret_env": "REST_MDM_CLIENT_SECRET",   // the secret itself is NEVER stored in the repo
     "scope": "users.write"
   },
@@ -316,7 +316,10 @@ class AuthProvider(ABC):
   `401`, it refreshes once and retries once.
 - `AuthProviderFactory` maps `auth.type` to a class through a registration dict. **A new scheme means a new class plus
   one line in that dict.**
-- The secret is read from the env var named in `client_secret_env`. If it's missing, the error names that variable.
+- The client ID comes from either `client_id` (the value, in the file) or `client_id_env` (a secret name, see
+  §14.1); a service gives exactly one. MDM uses `client_id_env: REST_MDM_CLIENT_ID`, so no MDM credential is in the
+  repo.
+- The secret is read by the name in `client_secret_env` (§14.1). If it's missing, the error names it.
 
 ### 6.4 Allure attachments
 
@@ -541,10 +544,8 @@ same way `XMLAsserterContext` dispatches.
 
 ## 10. GUI changes (only what the generic layer needs)
 
-1. **Batch tab → REST credentials.** A small section generated **from the registry**. It lists each loaded service
-   whose auth needs a secret (`client_secret_env`), with a masked entry per service. At run start the values are put
-   in the run's environment, the same way `NEW_TARGET_URL` is passed today. They are **never written to disk**. A new
-   service appears there automatically.
+1. **Secrets tab** (replaces the first version's per-service secret fields on the Batch tab). Secrets are saved once
+   per machine and used by every tab and run mode. See §14.1.
 2. **Batch tab → REST custom base URL**, shown next to the existing custom URL. It's only used when the 2.0
    environment is `custom`.
 3. **Response/request viewers** (Batch results and any XML pretty-printer on Allure attachments): detect JSON
@@ -552,7 +553,7 @@ same way `XMLAsserterContext` dispatches.
 4. **Help tab:** a "REST transactions" section covering the test-data syntax, custom-assert lines and how to add a
    transaction.
 
-No new tab is needed. REST rows live in the same Excel sheets as SOAP rows.
+REST rows live in the same Excel sheets as SOAP rows. The only new tab is Secrets.
 
 ---
 
@@ -645,12 +646,48 @@ rest of the framework.)
 
 ## 14. Security
 
-- The OAuth client secret comes only from an env var or the Batch tab's masked field. It is never committed and
+- Secrets come only from an environment variable or the Secrets tab's store (§14.1). They are never committed and
   never written to Allure (the `Authorization` header is masked).
 - **The shared curl file embeds the TEST client secret inside its `Authorization: Basic` header.** Don't copy that
   header into the repo. Consider rotating the secret if the file has been circulated.
 - TLS: `verify=False`, matching `APIClient`, because the internal hosts use internal certificates. This can be
   overridden per service later (`"verify_tls": true`).
+
+### 14.1 Secrets tab and secret store
+
+**Why.** The first version had a masked field per service on the Batch tab, filled in every session. Other tabs,
+pytest from a terminal, and CI never saw it. Secrets are now saved once and looked up by the test process itself.
+
+**Secrets have names.** A service's registry file names each secret it needs; the name is also the environment
+variable name. Today that's `client_id_env` and `client_secret_env` (OAuth) and the values of `headers_env` (static headers). Each auth
+provider lists its own names (`AuthProvider.secret_names(settings)`), so a new auth type adds its own without
+touching the GUI.
+
+**Lookup** (`utils/secret_store.get_secret(name)`), at request time, first hit wins:
+
+1. An environment variable with that name (CI, terminal runs, one-off overrides).
+2. The saved secrets store.
+
+When neither has it, the error names the secret and where to add it, for example:
+`Secret 'REST_MDM_CLIENT_SECRET' is not set. Add it in the Secrets tab (Name: REST_MDM_CLIENT_SECRET) or set an
+environment variable with that name.`
+
+**Store.** `%APPDATA%\sff-demo\secrets.json` (path can be overridden with `SFF_SECRETS_FILE`).
+
+- Outside the repo and `dist`: never committed, and survives rebuilds and robocopy.
+- Values are encrypted with Windows DPAPI, so only the same Windows user on the same machine can read them. Off
+  Windows they're stored unencrypted and the file says so (`"protection": "plain"`).
+- Written atomically (temp file + rename); test workers only read it.
+
+**Secrets tab.**
+
+- Rows of **Name** + masked **Value** (Show toggle, Remove), **Add secret**, and **Save**.
+- **Needed by REST services:** generated from the registry. Each secret name with its service and status (Saved /
+  From environment / Missing), and an **Add** button that creates a row with the name filled in.
+- Any name can be saved. Nothing in the tab is specific to MDM or REST.
+
+**SOLID.** `SecretStore` (file persistence) uses a `SecretProtector` strategy (`DpapiProtector`, `PlainProtector`).
+`get_secret` chains the sources. Auth providers depend only on `get_secret`.
 
 ---
 
@@ -703,10 +740,10 @@ rest of the framework.)
 4. **GUI and docs:** credentials and custom-URL fields, JSON pretty-printing, Help tab section, and a pointer from
    `request_mapper_transaction_flows.md`.
    **Status: done.** Notes:
-   - `gui/rest_settings.py` builds the rows (inside the Batch tab's Target card) from the registry; the Batch tab
-     only creates the panel, toggles the custom URL with the existing "Custom" logic, and applies it at run start.
-     A blank secret keeps a value already in the environment. A registry that fails to load shows its error in
-     the panel instead of stopping the GUI.
+   - `gui/rest_settings.py` adds the REST custom URL row to the Batch tab's Target card; the Batch tab toggles it
+     with the existing "Custom" logic and applies it at run start.
+   - **Follow-up: Secrets tab (§14.1).** Replaced the Batch tab's per-service secret fields, which only reached
+     Batch runs and had to be typed every session.
    - The GUI's 2.0 environments are `test`/`dev`/`uat`/`stage`/`custom`, so `mdm.json` has a `test` entry (the
      TEST URLs) next to `default` (used when no environment is set, e.g. `tools/mdm_smoke.py`).
    - JSON pretty-printing: REST Allure attachments were already pretty JSON, so the Batch results views needed no

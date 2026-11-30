@@ -14,7 +14,7 @@
         "default": "https://afthibisvr001.internal.npsff.ae/oauth2/token"
       }
     },
-    "client_id": "2nSVc2WJF5rpciJtra95ac79i7huPmZ_PESnJtJE7xA",
+    "client_id_env": "REST_MDM_CLIENT_ID",
     "client_secret_env": "REST_MDM_CLIENT_SECRET",
     "scope": "users.write"
   },

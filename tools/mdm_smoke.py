@@ -1,7 +1,7 @@
 """Live smoke test for the MDM REST transactions against TEST (no Excel, no GUI).
 
-Usage, from the repo root, in a terminal where the client secret is set:
-    PowerShell:  $env:REST_MDM_CLIENT_SECRET = '<secret>'   (do not commit or paste it anywhere)
+Usage, from the repo root, once REST_MDM_CLIENT_SECRET is saved in the GUI's Secrets tab (or set in the terminal:
+    PowerShell:  $env:REST_MDM_CLIENT_SECRET = '<secret>'   -- do not commit or paste it anywhere):
     .venv\\Scripts\\python tools\\mdm_smoke.py                       # mdm useradd, then mdm licenseadd
     .venv\\Scripts\\python tools\\mdm_smoke.py "mdm reset" "mdm userremove"
 
@@ -15,6 +15,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from utils.common_variables import tc_error_text, tc_objective, tc_rule_id  # noqa: E402
+from utils.secret_store import get_secret  # noqa: E402
 from utils.env_vars import EnvVar  # noqa: E402
 from utils.request_mapper.request_mapper_context import do_requests  # noqa: E402
 from utils.request_sender.system_enums import Systems  # noqa: E402
@@ -44,8 +45,10 @@ def run(name):
 
 def main(names):
     os.environ.setdefault(EnvVar.SOAP_EXECUTION_SEQUENCE, "full_scenario")
-    if not os.environ.get("REST_MDM_CLIENT_SECRET"):
-        sys.exit("Set REST_MDM_CLIENT_SECRET in this terminal first (see the docstring).")
+    try:
+        get_secret("REST_MDM_CLIENT_SECRET")
+    except Exception as e:
+        sys.exit(str(e))
     results = [run(name) for name in names or ["mdm useradd", "mdm licenseadd"]]
     sys.exit(0 if all(results) else 1)
 

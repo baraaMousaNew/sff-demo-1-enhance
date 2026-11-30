@@ -1,12 +1,11 @@
 """OAuth2 client-credentials grant with a per-process token cache."""
-import os
 import threading
 import time
 from typing import Callable, Dict, Mapping, Optional, Tuple
 
 import requests
 
-from utils.rest.auth.auth_provider import AuthError, AuthProvider
+from utils.rest.auth.auth_provider import AuthError, AuthProvider, read_secret
 
 REFRESH_MARGIN_SECONDS = 60
 DEFAULT_EXPIRES_IN = 300
@@ -22,19 +21,24 @@ def clear_token_cache() -> None:
 
 
 class OAuth2ClientCredentials(AuthProvider):
-    """settings: client_id, client_secret_env, scope (optional), token_urls (system -> env -> URL).
+    """settings: client_id or client_id_env, client_secret_env, scope (optional), token_urls (system -> env -> URL).
 
-    The secret itself is only ever read from the environment variable named by client_secret_env.
+    client_id is the value itself; client_id_env names it instead (give exactly one). client_id_env and
+    client_secret_env are secret names: an environment variable or a Secrets-tab entry with that name.
+    Named values are read when the first token is needed, not when the provider is built.
     """
 
     def __init__(self, settings: Mapping, token_url_for: Callable[[Mapping, str], str], verify: bool = False,
                  timeout: float = 30, http_post: Optional[Callable] = None, clock: Callable[[], float] = time.monotonic):
-        self.client_id = settings.get("client_id")
+        self._client_id = settings.get("client_id")
+        self.client_id_env = settings.get("client_id_env")
         self.secret_env = settings.get("client_secret_env")
         self.scope = settings.get("scope") or ""
         self.token_urls = settings.get("token_urls") or {}
-        if not self.client_id or not self.secret_env or not self.token_urls:
-            raise AuthError("oauth2_client_credentials auth needs 'client_id', 'client_secret_env' and 'token_urls'")
+        if bool(self._client_id) == bool(self.client_id_env):
+            raise AuthError("oauth2_client_credentials auth needs exactly one of 'client_id' and 'client_id_env'")
+        if not self.secret_env or not self.token_urls:
+            raise AuthError("oauth2_client_credentials auth needs 'client_secret_env' and 'token_urls'")
         self._token_url_for = token_url_for
         self._verify = verify
         self._timeout = timeout
@@ -49,8 +53,19 @@ class OAuth2ClientCredentials(AuthProvider):
             _token_cache.pop(self._cache_key(system_key), None)
         return True
 
+    @property
+    def client_id(self) -> str:
+        if not self._client_id:
+            self._client_id = read_secret(self.client_id_env)
+        return self._client_id
+
     def _cache_key(self, system_key: str) -> Tuple[str, str, str]:
         return self._token_url_for(self.token_urls, system_key), self.client_id, self.scope
+
+    @staticmethod
+    def secret_names(settings) -> list:
+        settings = settings or {}
+        return [n for n in (settings.get("client_id_env"), settings.get("client_secret_env")) if n]
 
     def _token(self, system_key: str) -> str:
         key = self._cache_key(system_key)
@@ -63,10 +78,7 @@ class OAuth2ClientCredentials(AuthProvider):
             return token
 
     def _fetch(self, token_url: str) -> Tuple[str, float]:
-        secret = os.environ.get(self.secret_env)
-        if not secret:
-            raise AuthError(f"OAuth client secret is not set. Provide it in the Batch tab or set the environment "
-                            f"variable '{self.secret_env}'")
+        secret = read_secret(self.secret_env)
         data = {"grant_type": "client_credentials"}
         if self.scope:
             data["scope"] = self.scope

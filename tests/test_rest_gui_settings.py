@@ -1,8 +1,7 @@
 """Phase 4 logic that doesn't need a display: Batch-tab REST settings, MDM env URLs, JSON formatting."""
 import pytest
 
-from gui.rest_settings import SecretField, apply_rest_settings, secret_fields
-from tests.rest_fixtures import make_registry, service_config
+from gui.rest_settings import apply_rest_settings
 from utils.env_vars import EnvVar
 from utils.rest.base_url_resolver import BaseUrlResolver
 from utils.rest.registry import reset_rest_registry, rest_registry
@@ -16,23 +15,11 @@ def fresh_registry():
     reset_rest_registry()
 
 
-def test_secret_fields_come_from_the_registry(tmp_path):
-    oauth = {"type": "oauth2_client_credentials", "client_id": "id", "client_secret_env": "REST_DEMO_SECRET",
-             "token_urls": {"new_system": {"default": "https://t"}}}
-    assert secret_fields(make_registry(tmp_path / "a", service_config(auth=oauth))) == \
-        [SecretField("demo", "REST_DEMO_SECRET")]
-    assert secret_fields(make_registry(tmp_path / "b")) == []           # auth "none" needs no field
-
-
-def test_shipped_registry_has_mdm_secret():
-    assert SecretField("mdm", "REST_MDM_CLIENT_SECRET") in secret_fields()
-
-
 def test_apply_rest_settings():
     environ = {"REST_X": "from-outside", EnvVar.REST_CUSTOM_BASE_URL: "old"}
-    apply_rest_settings({"REST_X": "  ", "REST_Y": " s3cret "}, "", environ)
-    assert environ == {"REST_X": "from-outside", "REST_Y": "s3cret"}    # blank keeps, custom URL cleared
-    apply_rest_settings({}, " https://h/api ", environ)
+    apply_rest_settings("", environ)
+    assert environ == {"REST_X": "from-outside"}                         # custom URL cleared, others untouched
+    apply_rest_settings(" https://h/api ", environ)
     assert environ[EnvVar.REST_CUSTOM_BASE_URL] == "https://h/api"
 
 

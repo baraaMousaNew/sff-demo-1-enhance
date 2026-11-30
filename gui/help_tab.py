@@ -937,9 +937,10 @@ BATCH TAB SETTINGS
     (new_system.test, .uat, ...). A missing entry fails the row with a clear
     message. Legacy or "Both systems" need an old_system entry.
   • REST custom URL: used instead of base_urls when 2.0 environment = Custom.
-  • <SERVICE> secret: the OAuth client secret, one masked field per service
-    that needs one. Kept in memory for the run only, never saved. Leave it
-    blank to use the environment variable named in the field's hint.
+  • Secrets (client secrets, API keys) are not entered here: save them once
+    in the Secrets tab. Every tab and command-line run looks them up by name
+    (an environment variable with the same name wins). A run that fails with
+    "Secret 'X' is not set" means: add a secret named X in the Secrets tab.
   • Sequence: Full scenario runs the transaction's chain / flow steps first;
     Single API sends only the request under test.
 
@@ -1040,7 +1041,9 @@ ADDING A TRANSACTION OR SERVICE
 
   A new service is a new resources/rest/<service>.json with base_urls,
   auth (none / static_headers / oauth2_client_credentials) and
-  response_profiles. Its secret field appears on the Batch tab by itself.
+  response_profiles. Secrets it names (client_id_env, client_secret_env,
+  headers_env) are listed in the Secrets tab by themselves; save their
+  values there once.
 
   A REST → SOAP request: add a "flows" entry whose steps end with the SOAP
   step (e.g. ["mdm useradd", "person register"]). SOAP steps usable in

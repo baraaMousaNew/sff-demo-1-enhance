@@ -99,3 +99,24 @@ def test_token_endpoint_error():
 def test_incomplete_settings():
     with pytest.raises(AuthError):
         OAuth2ClientCredentials({"client_id": "x"}, token_url_for=lambda u, s: "")
+
+
+def test_client_id_from_named_secret(monkeypatch):
+    settings = {**SETTINGS, "client_id_env": "TEST_REST_CLIENT_ID"}
+    del settings["client_id"]
+    post = FakePost(FakeTokenResponse(payload={"access_token": "T1"}))
+    auth = OAuth2ClientCredentials(settings, token_url_for=lambda urls, system: urls[system]["default"],
+                                   http_post=post, clock=Clock())        # built before the ID exists: read lazily
+    monkeypatch.delenv("TEST_REST_CLIENT_ID", raising=False)
+    with pytest.raises(AuthError, match="Secret 'TEST_REST_CLIENT_ID' is not set"):
+        auth.apply({}, "new_system")
+    monkeypatch.setenv("TEST_REST_CLIENT_ID", "cid-from-secret")
+    auth.apply({}, "new_system")
+    assert post.calls[0][1]["auth"] == ("cid-from-secret", "s3cret")
+    assert OAuth2ClientCredentials.secret_names(settings) == ["TEST_REST_CLIENT_ID", "TEST_REST_SECRET"]
+
+
+def test_client_id_and_client_id_env_are_exclusive():
+    for settings in ({**SETTINGS, "client_id_env": "X"}, {k: v for k, v in SETTINGS.items() if k != "client_id"}):
+        with pytest.raises(AuthError, match="exactly one of 'client_id' and 'client_id_env'"):
+            OAuth2ClientCredentials(settings, token_url_for=lambda u, s: "")

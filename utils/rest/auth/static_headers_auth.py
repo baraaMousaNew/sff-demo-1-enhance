@@ -1,11 +1,10 @@
-import os
 from typing import Mapping
 
-from utils.rest.auth.auth_provider import AuthError, AuthProvider
+from utils.rest.auth.auth_provider import AuthProvider, read_secret
 
 
 class StaticHeadersAuth(AuthProvider):
-    """Fixed headers from config ("headers") and/or from environment variables ("headers_env": header -> env name).
+    """Fixed headers from config ("headers") and/or from named secrets ("headers_env": header -> secret name).
 
     Example: {"type": "static_headers", "headers": {"X-SFF-Channel": "portal"}, "headers_env": {"X-Api-Key": "MY_KEY"}}
     """
@@ -17,7 +16,8 @@ class StaticHeadersAuth(AuthProvider):
     def apply(self, headers: dict, system_key: str) -> None:
         headers.update(self.headers)
         for header, env_name in self.headers_env.items():
-            value = os.environ.get(env_name)
-            if not value:
-                raise AuthError(f"Environment variable '{env_name}' (for header '{header}') is not set")
-            headers[header] = value
+            headers[header] = read_secret(env_name)
+
+    @staticmethod
+    def secret_names(settings) -> list:
+        return list(dict((settings or {}).get("headers_env") or {}).values())
