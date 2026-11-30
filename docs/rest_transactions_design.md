@@ -285,13 +285,16 @@ per-transaction copy-paste in `send_request.py` from growing. It implements the 
 **Environment selection** (`utils/rest/base_url_resolver.py`):
 
 - **`new_system`:** the environment comes from `NEW_TARGET_ENVIRONMENT` (default/dev/uat/stage/custom). Unset means
-  `default`. A missing entry is an error that names the file and key to add. For `custom`, the base URL comes from
-  `REST_CUSTOM_BASE_URL`.
+  `default`. A missing entry is an error that names the file and key to add. For `custom`, REST shares the SOAP
+  custom URL (`NEW_TARGET_URL`): its scheme and host replace those of `base_urls.new_system.default`, keeping that
+  entry's path (e.g. `https://myhost/v3/webservices.asmx` -> `https://myhost/api/mdm`).
 - **`old_system`:** uses `production` when `TARGET_ENVIRONMENT` is production, otherwise `pte`, which is the SOAP
   senders' rule. A single `default` entry serves both. The legacy env pair (dual old) sends to `production` and then
   `pte`.
 - **OAuth token URL:** resolved the same way. With `custom`, it uses a `custom` entry in `token_urls` if there is one,
-  otherwise `default`.
+  otherwise the `default` token URL moved to the custom URL's scheme and host, keeping its path
+  (`https://myhost/v3/webservices.asmx` -> `https://myhost/oauth2/token`). The token request still uses the
+  service's client ID and secret.
 - **Optional per-service keys:** `verify_tls` (default `false`) and `timeout` in seconds (default `30`).
 
 ### 6.2 `RestClient`
@@ -546,8 +549,8 @@ same way `XMLAsserterContext` dispatches.
 
 1. **Secrets tab** (replaces the first version's per-service secret fields on the Batch tab). Secrets are saved once
    per machine and used by every tab and run mode. See §14.1.
-2. **Batch tab → REST custom base URL**, shown next to the existing custom URL. It's only used when the 2.0
-   environment is `custom`.
+2. **No separate REST custom URL.** With the 2.0 environment `custom`, REST uses the host of the existing custom
+   URL (see §6, environment selection).
 3. **Response/request viewers** (Batch results and any XML pretty-printer on Allure attachments): detect JSON
    (`content-type` or first non-blank char `{`/`[`) and pretty-print it instead of running the XML formatter.
 4. **Help tab:** a "REST transactions" section covering the test-data syntax, custom-assert lines and how to add a
@@ -740,8 +743,7 @@ environment variable with that name.`
 4. **GUI and docs:** credentials and custom-URL fields, JSON pretty-printing, Help tab section, and a pointer from
    `request_mapper_transaction_flows.md`.
    **Status: done.** Notes:
-   - `gui/rest_settings.py` adds the REST custom URL row to the Batch tab's Target card; the Batch tab toggles it
-     with the existing "Custom" logic and applies it at run start.
+   - The REST custom URL field was later removed: REST takes the host of the shared 2.0 custom URL.
    - **Follow-up: Secrets tab (§14.1).** Replaced the Batch tab's per-service secret fields, which only reached
      Batch runs and had to be typed every session.
    - The GUI's 2.0 environments are `test`/`dev`/`uat`/`stage`/`custom`, so `mdm.json` has a `test` entry (the

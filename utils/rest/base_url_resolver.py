@@ -1,6 +1,7 @@
 """Resolve a service's base URL (and auth token URL) for a system + the environment chosen in the GUI."""
 import os
 from typing import Mapping, Optional
+from urllib.parse import urlsplit, urlunsplit
 
 from utils.env_vars import EnvVar
 from utils.rest.registry import RestService
@@ -29,6 +30,17 @@ def current_env(system_key: str) -> str:
     return env or DEFAULT_ENV
 
 
+def _with_custom_host(url: str) -> str:
+    """Swap url's scheme + host[:port] for those of the 2.0 custom URL (shared with SOAP), keeping url's path.
+
+    e.g. custom "https://myhost/v3/webservices.asmx": "https://test/oauth2/token" -> "https://myhost/oauth2/token".
+    """
+    custom = urlsplit((os.environ.get(EnvVar.NEW_TARGET_URL) or "").strip())
+    if not (custom.scheme and custom.netloc):
+        raise BaseUrlError("2.0 environment is set to 'custom' but no valid custom URL was provided")
+    return urlunsplit((custom.scheme, custom.netloc, urlsplit(url).path, "", ""))
+
+
 class BaseUrlResolver:
 
     def __init__(self, service: RestService):
@@ -37,17 +49,23 @@ class BaseUrlResolver:
     def base_url(self, system_key: str, env: Optional[str] = None) -> str:
         env = env or current_env(system_key)
         if system_key == NEW_SYSTEM and env == CUSTOM_ENV:
-            url = (os.environ.get(EnvVar.REST_CUSTOM_BASE_URL) or "").strip()
-            if not url:
-                raise BaseUrlError("2.0 environment is set to 'custom' but no REST custom base URL was provided")
-            return url.rstrip("/")
+            return self._custom_base_url()
         return self._lookup(self.service.base_urls, system_key, env, "base URL").rstrip("/")
 
+    def _custom_base_url(self) -> str:
+        """e.g. custom "https://myhost/v3/webservices.asmx" + default "https://test/api/mdm" -> "https://myhost/api/mdm"."""
+        default = self._lookup(self.service.base_urls, NEW_SYSTEM, DEFAULT_ENV, "base URL")
+        return _with_custom_host(default).rstrip("/")
+
     def token_url(self, token_urls: Mapping, system_key: str, env: Optional[str] = None) -> str:
-        """Token endpoint for OAuth. With the 'custom' env, a "custom" entry is used when present, else "default"."""
+        """Token endpoint for OAuth.
+
+        With the 'custom' env: an explicit "custom" entry is used as-is when present; otherwise the "default" token
+        URL is moved to the custom 2.0 URL's host, keeping its path (the same rule as the API base URL).
+        """
         env = env or current_env(system_key)
         if env == CUSTOM_ENV and CUSTOM_ENV not in (token_urls.get(system_key) or {}):
-            env = DEFAULT_ENV
+            return _with_custom_host(self._lookup(token_urls, system_key, DEFAULT_ENV, "token URL"))
         return self._lookup(token_urls, system_key, env, "token URL")
 
     def has_system(self, system_key: str) -> bool:

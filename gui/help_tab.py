@@ -936,7 +936,10 @@ BATCH TAB SETTINGS
   • System / 2.0 environment pick the URL from the service's base_urls
     (new_system.test, .uat, ...). A missing entry fails the row with a clear
     message. Legacy or "Both systems" need an old_system entry.
-  • REST custom URL: used instead of base_urls when 2.0 environment = Custom.
+  • 2.0 environment = Custom: REST uses the scheme and host of the custom
+    URL with the service's own base path (e.g. https://myhost/v3/webservices.asmx
+    -> https://myhost/api/mdm). The OAuth token URL moves to the same host
+    (-> https://myhost/oauth2/token) unless token_urls has a "custom" entry.
   • Secrets (client secrets, API keys) are not entered here: save them once
     in the Secrets tab. Every tab and command-line run looks them up by name
     (an environment variable with the same name wins). A run that fails with

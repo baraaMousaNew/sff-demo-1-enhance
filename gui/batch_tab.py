@@ -33,7 +33,6 @@ from datetime import datetime
 import shutil
 from .theme import FONTS, COLORS, c, button, btn_style, card, card_title, section_label, muted, page_header, Segmented, tag_rows, style_text_widget
 from .error_dialog import show_error_details
-from .rest_settings import RestSettingsPanel
 
 
 class ToolTip:
@@ -188,10 +187,8 @@ class BatchTab:
         self.new_target_url = tk.StringVar(value="")
         self.new_target_url_entry = ctk.CTkEntry(new_env_row, textvariable=self.new_target_url, width=340,
                                                  font=FONTS["main"],
-                                                 placeholder_text="Full URL, e.g. https://host/v3/webservices.asmx")
+                                                 placeholder_text="Full URL, e.g. https://host/v3/webservices.asmx (REST uses its host)")
         self.new_target_url_entry.pack(side="left", padx=(10, 0))
-        # REST transactions: custom base URL + one masked secret per service (generated from resources/rest/)
-        self.rest_settings = RestSettingsPanel(target_row)
 
         # ── Execution and assertions ─────────────────────────────────────────
         ex = card(self.main_frame)
@@ -3102,7 +3099,6 @@ class BatchTab:
             os.environ[EnvVar.TARGET_ENVIRONMENT] = self.target_env.get()
             os.environ[EnvVar.NEW_TARGET_ENVIRONMENT] = self.new_target_env.get()
             os.environ[EnvVar.NEW_TARGET_URL] = self.new_target_url.get()
-            self.rest_settings.apply_to_environment()
 
             # Set specific cases filter if provided
             if specific_cases:
@@ -3652,8 +3648,6 @@ class BatchTab:
         """Enable the custom URL box only when 2.0 is targeted and "Custom" is selected."""
         enabled = self._uses_new_system() and self.new_target_env.get() == "custom"
         self.new_target_url_entry.configure(state="normal" if enabled else "disabled")
-        if hasattr(self, "rest_settings"):
-            self.rest_settings.set_custom_url_enabled(enabled)
 
     def _new_env_display(self):
         env = self.new_target_env.get()

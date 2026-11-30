@@ -34,7 +34,7 @@ class FakeAuth(AuthProvider):
 
 @pytest.fixture(autouse=True)
 def clean_env(monkeypatch):
-    for name in (EnvVar.NEW_TARGET_ENVIRONMENT, EnvVar.REST_CUSTOM_BASE_URL, EnvVar.TARGET_ENVIRONMENT):
+    for name in (EnvVar.NEW_TARGET_ENVIRONMENT, EnvVar.NEW_TARGET_URL, EnvVar.TARGET_ENVIRONMENT):
         monkeypatch.delenv(name, raising=False)
 
 
@@ -59,9 +59,15 @@ def test_environment_selection(tmp_path, monkeypatch):
     monkeypatch.setenv(EnvVar.NEW_TARGET_ENVIRONMENT, "uat")
     sender(tmp_path, client).send_request_new_system()
     monkeypatch.setenv(EnvVar.NEW_TARGET_ENVIRONMENT, "custom")
-    monkeypatch.setenv(EnvVar.REST_CUSTOM_BASE_URL, "https://mine.example/x/")
+    monkeypatch.setenv(EnvVar.NEW_TARGET_URL, "https://mine.example:8443/v3/webservices.asmx")
     sender(tmp_path / "b", client).send_request_new_system()
-    assert [c["url"] for c in client.calls] == ["https://uat.example/api/users/7", "https://mine.example/x/users/7"]
+    assert [c["url"] for c in client.calls] == ["https://uat.example/api/users/7", "https://mine.example:8443/api/users/7"]
+
+
+def test_custom_environment_without_url_is_clear(tmp_path, monkeypatch):
+    monkeypatch.setenv(EnvVar.NEW_TARGET_ENVIRONMENT, "custom")
+    with pytest.raises(BaseUrlError, match="custom URL"):
+        sender(tmp_path, FakeClient()).send_request_new_system()
 
 
 def test_unknown_environment_is_clear(tmp_path, monkeypatch):
