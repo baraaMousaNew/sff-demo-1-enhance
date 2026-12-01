@@ -1,0 +1,16 @@
+{
+  "$vars": {
+    "password": "{{VAR(password).CUSTOM.generate_random_digit_string(12)}}"
+  },
+  "requestId": "{{CUSTOM.generate_numbers_id(AUTO-USERADD-PROVIDER, 10)}}",
+  "username": "{{CUSTOM.generate_numbers_id(HCP.AUTO, 8)}}",
+  "passwordHash": "{{CUSTOM.md5_base64(VAR.password)}}",
+  "licenses": [
+    {
+      "licenseNumber": "TF001_Malaffi",
+      "facilityNameEn": "Malaffi Test Facility",
+      "activeFlag": "Y",
+      "JurisdictionId": "DOH"
+    }
+  ]
+}

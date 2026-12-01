@@ -1052,6 +1052,27 @@ ADDING A TRANSACTION OR SERVICE
   step (e.g. ["mdm useradd", "person register"]). SOAP steps usable in
   flows are listed in utils/flow/soap_step_catalog.py.
 
+  MDM USERS AS SOAP SENDERS
+  These requests create the users over MDM, then send the usual SOAP chain
+  logged in as them (login = MDM username, pwd = the generated password,
+  SenderID/ReceiverID = the users' licenses):
+    mdm person register       payer user → Person Register
+    mdm prior request         payer + provider users → PR → Prior Request
+    mdm prior authorization   ... → PR → Prior Request → Prior Authorization
+    mdm claim submission      ... → PR → Prior Request → Claim Submission
+    mdm remittance advice     ... → PR → PRQ → Claim → Remittance Advice
+  Payer user (T001_Malaffi) sends PR, PA and RA; provider user
+  (TF001_Malaffi) sends Prior Request and Claim Submission.
+  • Precondition prefixes: MdmUserAddPayer. / MdmUserAddProvider. plus the
+    usual SOAP ones. Your own Precondition / Test Data entries win, e.g.
+    Body.UploadTransaction.login=X or Header.SenderID=Y. An overridden MDM
+    username or license is also used for the SOAP login / SenderID.
+  • USE_SPECIFIC_LOGIN on: the specific login and template password are
+    used; the MDM users are still created.
+  • Single API mode: no users are created; only the SOAP request runs, like
+    the plain SOAP request.
+  Code: utils/request_mapper/mdm_request_mapper.py.
+
 ═══════════════════════════════════════════════════════════════════════════════
 """
         self.create_text_area(parent, content)

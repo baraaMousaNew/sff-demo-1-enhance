@@ -108,6 +108,20 @@
       "prefix": "MdmUserRevoke",
       "response_profile": "mdm_credentials",
       "chain": ["mdm useradd"]
+    },
+    "mdm useradd payer": {
+      "method": "POST",
+      "path": "/users/credentials/useradd",
+      "template": "json_templates/mdm/useradd_payer.json",
+      "prefix": "MdmUserAddPayer",
+      "response_profile": "mdm_credentials"
+    },
+    "mdm useradd provider": {
+      "method": "POST",
+      "path": "/users/credentials/useradd",
+      "template": "json_templates/mdm/useradd_provider.json",
+      "prefix": "MdmUserAddProvider",
+      "response_profile": "mdm_credentials"
     }
   }
 }

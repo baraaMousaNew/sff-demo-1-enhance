@@ -17,6 +17,8 @@ from utils.request_mapper.request_mapper import PriorRequest, PersonRegister, Pr
     ClaimSubmissionMultipleClaims, ClaimSubmissionMultipleClaimsZipped, CostSubmission, CostSubmissionMultipleClaims, CostSubmissionZipped, CostResubmission, \
     ClaimChecker, ClaimCheckerNoPriorAuthorization, ClaimCheckerResubmission, PersonCorrectedClaimChecker, \
     ClaimCheckerNoRemittance, ClaimCheckerConsultationNoRemittance, ClaimCheckerSelfPay, ClaimCheckerMultipleClaimsZipped
+from utils.request_mapper.mdm_request_mapper import MdmPersonRegister, MdmPriorRequest, \
+    MdmPriorAuthorization, MdmClaimSubmission, MdmRemittanceAdvice
 from utils.template_generator.requests_name_enums import RequestsName
 from utils.flow.flow_mapper import FlowMapper
 from utils.rest.registry import rest_registry
@@ -127,6 +129,16 @@ def do_requests(under_test_request, prerequisites):
         return SecondClaimNoRemittance(prerequisites=prerequisites)
     elif under_test_request.lower() == RequestsName.pay_for_quality.value:
         return PayForQuality(prerequisites=prerequisites)
+    elif under_test_request.lower() == RequestsName.mdm_person_register.value:
+        return MdmPersonRegister(prerequisites=prerequisites)
+    elif under_test_request.lower() == RequestsName.mdm_prior_request.value:
+        return MdmPriorRequest(prerequisites=prerequisites)
+    elif under_test_request.lower() == RequestsName.mdm_prior_authorization.value:
+        return MdmPriorAuthorization(prerequisites=prerequisites)
+    elif under_test_request.lower() == RequestsName.mdm_claim_submission.value:
+        return MdmClaimSubmission(prerequisites=prerequisites)
+    elif under_test_request.lower() == RequestsName.mdm_remittance_advice.value:
+        return MdmRemittanceAdvice(prerequisites=prerequisites)
     elif rest_registry().has(under_test_request):
         # REST transactions and mixed REST/SOAP flows from resources/rest/*.json
         return FlowMapper(under_test_request, prerequisites)

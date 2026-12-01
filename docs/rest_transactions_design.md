@@ -647,6 +647,40 @@ rest of the framework.)
 
 ---
 
+### 13.4 MDM users as SOAP senders
+
+Each base SOAP transaction has an `mdm ...` request that creates its senders over MDM first, then runs the
+existing SOAP chain logged in as them. They are ordinary request mappers in
+`utils/request_mapper/mdm_request_mapper.py`, registered in `do_requests` like the other SOAP requests. A user holds
+payer **or** provider licences, so a chain with both roles creates two users:
+
+| Request Name | Mapper | Runs |
+|---|---|---|
+| `mdm person register` | `MdmPersonRegister(MdmUsersMixin, PersonRegister)` | payer user → Person Register |
+| `mdm prior request` | `MdmPriorRequest(..., PriorRequest)` | payer + provider users → PR → Prior Request |
+| `mdm prior authorization` | `MdmPriorAuthorization(..., PriorAuthorization)` | … → PR → Prior Request → Prior Authorization |
+| `mdm claim submission` | `MdmClaimSubmission(..., ClaimSubmission)` | … → PR → Prior Request → Claim Submission |
+| `mdm remittance advice` | `MdmRemittanceAdvice(..., RemittanceAdvice)` | … → PR → Prior Request → Claim Submission → Remittance Advice |
+
+- **How it works.** `MdmUsersMixin.do_request` sends `mdm useradd payer` / `mdm useradd provider` (REST
+  transactions in `resources/rest/mdm.json`, templates `useradd_payer.json` / `useradd_provider.json`), then calls the
+  base mapper unchanged. Each SOAP step gets `Body.UploadTransaction.login/pwd` and `Header.SenderID/ReceiverID` as
+  plain live data: prefixed entries (`PersonRegister.…`) added to the Precondition for the prerequisite steps,
+  unprefixed entries added to Test Data for the request under test. The senders already build the envelope from
+  leftover live data, so no SOAP code changed.
+- **Who sends what.** Each mapper's `steps` tuple lists (step prefix, sender, receiver): Person Register, Prior
+  Authorization and Remittance Advice are sent by the payer (`T001_Malaffi`), Prior Request and Claim Submission by
+  the provider (`TF001_Malaffi`).
+- **Overrides.** The mapper's entries go before the row's, so the row's own `Body.UploadTransaction.login`,
+  `Header.SenderID`, ... win. `MdmUserAddPayer.` / `MdmUserAddProvider.` Precondition entries go to the user
+  creation; the username and licence are read back from the body that was sent, so overriding them carries through
+  to the SOAP login and SenderID.
+- **`USE_SPECIFIC_LOGIN`** on: login/pwd are not added; the sender swaps in the specific login and the template
+  password that goes with it is kept. The MDM users are still created.
+- **Single request mode** creates no users and runs the base mapper's single request (isolated template, template
+  credentials).
+- **Environments:** if users can't be created on an environment, the first `useradd` fails the row.
+
 ## 14. Security
 
 - Secrets come only from an environment variable or the Secrets tab's store (§14.1). They are never committed and

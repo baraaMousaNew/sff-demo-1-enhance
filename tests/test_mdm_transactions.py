@@ -15,7 +15,8 @@ from utils.request_sender.system_enums import Systems
 from utils.rest.registry import reset_rest_registry, rest_registry
 
 ALL = ["mdm bulk users insert", "mdm useradd", "mdm useradd batch", "mdm licenseadd", "mdm licenseremove",
-       "mdm licenserevoke", "mdm reset", "mdm userremove", "mdm userrevoke"]
+       "mdm licenserevoke", "mdm reset", "mdm userremove", "mdm userrevoke", "mdm useradd payer",
+       "mdm useradd provider"]
 SUCCESS = {"received": 1, "succeeded": 1, "failed": 0, "results": [{"status": "SUCCESS"}]}
 
 
