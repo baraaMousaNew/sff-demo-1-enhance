@@ -6,7 +6,7 @@ from tests.rest_fixtures import make_registry, response, service_config
 from utils.env_vars import EnvVar
 from utils.rest.auth.auth_provider import AuthProvider
 from utils.rest.base_url_resolver import BaseUrlError
-from utils.rest.send_rest_request import PreparedRestRequest, SendRestRequest
+from utils.rest.send_rest_request import SendRestRequest
 
 
 class FakeClient:
@@ -38,10 +38,17 @@ def clean_env(monkeypatch):
         monkeypatch.delenv(name, raising=False)
 
 
-def sender(tmp_path, client, auth=None, remaining=None, config=None, name="demo update"):
-    definition = make_registry(tmp_path, config).get_transaction(name)
-    prepared = PreparedRestRequest(body={"a": 1}, path="/users/7", headers={"X-Extra": "1"}, query={"q": "x"})
-    return SendRestRequest(definition, prepared, remaining, client=client, auth_provider=auth or FakeAuth())
+class SendDemoUpdate(SendRestRequest):
+    name = "Demo Update"
+    service = "demo"
+    method = "PUT"
+    path = "/users/7"
+    response_profile = "items"
+
+
+def sender(tmp_path, client, auth=None, remaining=None, config=None):
+    service = make_registry(tmp_path, config).get_service("demo")
+    return SendDemoUpdate({"a": 1}, remaining, client=client, auth_provider=auth or FakeAuth(), service=service)
 
 
 def test_new_system_request(tmp_path):
@@ -49,8 +56,8 @@ def test_new_system_request(tmp_path):
     result = sender(tmp_path, client).send_request_new_system()
     call = client.calls[0]
     assert call["method"] == "PUT" and call["url"] == "https://new.example/api/users/7"
-    assert call["headers"] == {"Content-Type": "application/json", "X-Extra": "1", "Authorization": "Bearer 1"}
-    assert call["body"] == {"a": 1} and call["query"] == {"q": "x"}
+    assert call["headers"] == {"Content-Type": "application/json", "Authorization": "Bearer 1"}
+    assert call["body"] == {"a": 1}
     assert result["status_code"] == 200
 
 

@@ -9,11 +9,14 @@ import pytest
 
 from functions.custom_functions import get_login_from_id, get_password_from_id
 from utils.asserter.asserter import XMLAsserterContext
+from utils.asserter.json_asserter import JsonAsserterContext
 from utils.request_sender.send_request import SendPersonRegister, SendPriorRequest, SendPriorAuthorization, \
     SendClaimSubmission, SendClaimSubmissionZipped, SendRemittanceAdvice, SendSearchTransactions, SendGetNewTransaction, \
     SendDownloadTransaction, SendSetTransactionDownloaded, SendPriorRequestZipped, \
     SendGetNewPriorAuthorizationTransactions, SendCostSubmission, SendCostSubmissionZipped, SendClaimChecker, \
     SendClaimCheckerZipped
+from utils.request_sender.send_mdm_request import SendMdmBulkUsersInsert, SendMdmUserAdd, SendMdmLicenseAdd, \
+    SendMdmLicenseRemove, SendMdmLicenseRevoke, SendMdmReset, SendMdmUserRemove, SendMdmUserRevoke
 from utils.request_sender.send_request_context import SendRequestContext
 from utils.request_sender.system_enums import Systems
 from utils.template_generator.request_transaction_mapper import get_transaction_from_request
@@ -2805,6 +2808,100 @@ class PayForQuality(AbstractRequestMapper):
                     request_name=RequestsName.pay_for_quality.value, live_data=live_data, variables=None)
                 self._record_template(RequestPrefix.pay_for_quality.value, self.pay_for_quality_template)
         return SendRequestContext().send_request(system, SendPayForQuality(self.pay_for_quality_template, live_data)), self.pay_for_quality_template, list(self.template_flow)
+
+
+class MdmRequest(AbstractRequestMapper):
+    """One MDM REST transaction: GetRequestTemplate (json_templates/mdm/) + its Send class, like PersonRegister."""
+    request_name = None
+    prefix = None
+    sender = None
+
+    def __init__(self, prerequisites):
+        super().__init__(prerequisites)
+        self.request_template = None
+
+    def do_request(self, system: Systems, live_data=None):
+        if self.request_template is None:
+            with allure.step(f"Get {self.request_name} request"):
+                self.request_template, variables, live_data = GetRequestTemplate().get_template_request(
+                    request_name=self.request_name, live_data=live_data)
+                self._record_template(self.prefix, self.request_template)
+            self.live_data = live_data
+        return SendRequestContext().send_request(system, self.sender(self.request_template, self.live_data)), \
+            self.request_template, list(self.template_flow)
+
+    def create_asserter(self, response, system_index=1):
+        return JsonAsserterContext(response, self.sender.profile(), system_index=system_index)
+
+
+class MdmBulkUsersInsert(MdmRequest):
+    request_name, prefix, sender = RequestsName.mdm_bulk_users_insert.value, RequestPrefix.mdm_bulk_users_insert.value, SendMdmBulkUsersInsert
+
+
+class MdmUserAdd(MdmRequest):
+    request_name, prefix, sender = RequestsName.mdm_useradd.value, RequestPrefix.mdm_useradd.value, SendMdmUserAdd
+
+
+class MdmUserAddBatch(MdmRequest):
+    request_name, prefix, sender = RequestsName.mdm_useradd_batch.value, RequestPrefix.mdm_useradd_batch.value, SendMdmUserAdd
+
+
+class MdmUserAddPayer(MdmRequest):
+    request_name, prefix, sender = RequestsName.mdm_useradd_payer.value, RequestPrefix.mdm_useradd_payer.value, SendMdmUserAdd
+
+
+class MdmUserAddProvider(MdmRequest):
+    request_name, prefix, sender = RequestsName.mdm_useradd_provider.value, RequestPrefix.mdm_useradd_provider.value, SendMdmUserAdd
+
+
+class MdmUserRequest(MdmRequest):
+    """An MDM transaction on an existing user: 'mdm useradd' runs first (Precondition prefix MdmUserAdd) and its
+    variables (username, license_1, ...) are passed to the request under test, like PriorRequest after PersonRegister."""
+
+    def do_request(self, system: Systems, live_data=None):
+        if self._should_use_single_request():
+            return super().do_request(system=system, live_data=live_data)
+        if self.request_template is None:
+            useradd_live_data, remaining = extract_step_live_data(self.prerequisites, RequestPrefix.mdm_useradd.value)
+            if remaining:
+                raise Exception(f"Unconsumed precondition entries (no matching step in this flow): {remaining}")
+            with allure.step("Get mdm useradd request"):
+                useradd_template, variables, useradd_live_data = GetRequestTemplate().get_template_request(
+                    request_name=RequestsName.mdm_useradd.value, live_data=useradd_live_data)
+                self._record_template(RequestPrefix.mdm_useradd.value, useradd_template)
+            useradd_response = SendRequestContext().send_request(system, SendMdmUserAdd(useradd_template,
+                                                                                         useradd_live_data))
+            JsonAsserterContext(useradd_response, SendMdmUserAdd.profile()).assert_no_errors()
+            with allure.step(f"Get {self.request_name} request"):
+                self.request_template, variables, self.live_data = GetRequestTemplate().get_template_request(
+                    request_name=self.request_name, variables=variables, live_data=live_data)
+                self._record_template(self.prefix, self.request_template)
+        return SendRequestContext().send_request(system, self.sender(self.request_template, self.live_data)), \
+            self.request_template, list(self.template_flow)
+
+
+class MdmLicenseAdd(MdmUserRequest):
+    request_name, prefix, sender = RequestsName.mdm_licenseadd.value, RequestPrefix.mdm_licenseadd.value, SendMdmLicenseAdd
+
+
+class MdmLicenseRemove(MdmUserRequest):
+    request_name, prefix, sender = RequestsName.mdm_licenseremove.value, RequestPrefix.mdm_licenseremove.value, SendMdmLicenseRemove
+
+
+class MdmLicenseRevoke(MdmUserRequest):
+    request_name, prefix, sender = RequestsName.mdm_licenserevoke.value, RequestPrefix.mdm_licenserevoke.value, SendMdmLicenseRevoke
+
+
+class MdmReset(MdmUserRequest):
+    request_name, prefix, sender = RequestsName.mdm_reset.value, RequestPrefix.mdm_reset.value, SendMdmReset
+
+
+class MdmUserRemove(MdmUserRequest):
+    request_name, prefix, sender = RequestsName.mdm_userremove.value, RequestPrefix.mdm_userremove.value, SendMdmUserRemove
+
+
+class MdmUserRevoke(MdmUserRequest):
+    request_name, prefix, sender = RequestsName.mdm_userrevoke.value, RequestPrefix.mdm_userrevoke.value, SendMdmUserRevoke
 
 
 class DefaultAbstractRequest(AbstractRequestMapper):

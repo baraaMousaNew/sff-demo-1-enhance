@@ -920,12 +920,13 @@ CHAIN SUMMARY (prerequisite steps → request under test)
 ═══════════════════════════════════════════════════════════════════════════════
 
   REST (JSON) transactions run from Batch Testing like SOAP ones: same Excel
-  columns, same Objectives, same reports. They are defined in configuration,
-  not code:
+  columns, same Objectives, same reports. They are built the same way too:
 
-    resources/rest/<service>.json    base URLs, auth, response profiles,
-                                     transactions and flows of one service
-    json_templates/<service>/*.json  request body templates
+    request mapper     utils/request_mapper/request_mapper.py (MdmUserAdd, ...)
+    template           GetRequestTemplate → json_templates/<service>/*.json
+    sender             utils/request_sender/send_mdm_request.py (method, path)
+    service settings   resources/rest/<service>.json (base URLs, auth,
+                       response profiles)
 
   Full design: docs/rest_transactions_design.md
 
@@ -944,8 +945,8 @@ BATCH TAB SETTINGS
     in the Secrets tab. Every tab and command-line run looks them up by name
     (an environment variable with the same name wins). A run that fails with
     "Secret 'X' is not set" means: add a secret named X in the Secrets tab.
-  • Sequence: Full scenario runs the transaction's chain / flow steps first;
-    Single API sends only the request under test.
+  • Sequence: Full scenario runs the mapper's prerequisite steps first (e.g.
+    mdm useradd before mdm reset); Single API sends only the request under test.
 
 ───────────────────────────────────────────────────────────────────────────────
 TEMPLATES
@@ -976,14 +977,13 @@ TEST DATA / PRECONDITION SYNTAX (JSON)
     <licenses[2]>=0                remove the 2nd item
     <passwordHash>=0               remove the key (a whole list too)
 
-  Precondition entries target a chain step by its prefix:
+  Precondition entries target a prerequisite step by its prefix:
     MdmUserAdd.username=HCP.X;MdmUserAdd.<licenses[2]>=0
   A repeated step is Prefix[2]. Values for the request under test go in
   Test Data, never in Precondition.
 
-  REST and SOAP steps share one variables list: a value generated or
-  captured by a REST step is {{VAR.name}} in a later SOAP step, and the
-  other way round.
+  A prerequisite step's variables are passed to the next step, as for SOAP:
+  {{VAR(username)...}} in useradd is {{VAR.username}} in reset.
 
 ───────────────────────────────────────────────────────────────────────────────
 OBJECTIVES
@@ -1045,12 +1045,13 @@ OBJECTIVES
   report/row comparison options do not apply to REST.
 
 ───────────────────────────────────────────────────────────────────────────────
-MDM TRANSACTIONS (resources/rest/mdm.json)
+MDM TRANSACTIONS
 ───────────────────────────────────────────────────────────────────────────────
 
   mdm useradd, mdm useradd batch, mdm bulk users insert
   mdm licenseadd, mdm licenseremove, mdm licenserevoke,
-  mdm reset, mdm userremove, mdm userrevoke   (chain: mdm useradd)
+  mdm reset, mdm userremove, mdm userrevoke   (mdm useradd runs first)
+  mdm useradd payer, mdm useradd provider     (one T001 / TF001 license)
 
   useradd creates HCP.AUTO-<digits> with licences T001_Malaffi and
   T002_Malaffi; later steps use {{VAR.username}} / {{VAR.license_1}}.
@@ -1069,21 +1070,21 @@ MDM TRANSACTIONS (resources/rest/mdm.json)
 ADDING A TRANSACTION OR SERVICE
 ───────────────────────────────────────────────────────────────────────────────
 
-  1. Add json_templates/<service>/<name>.json.
-  2. Add an entry under "transactions" in resources/rest/<service>.json:
-     method, path, template, prefix, response_profile, and optionally
-     chain, headers, query, captures ({"var": "results[1].id"}).
-  3. Use the transaction name in the Request Name column.
+  Same steps as a SOAP request:
+  1. Add json_templates/<service>/<name>.json and its line in
+     JSON_TEMPLATES (utils/template_generator/template_generator.py).
+  2. Add the name to RequestsName (and a prefix to RequestPrefix).
+  3. Add a Send class (name, path, method, response_profile), e.g. in
+     utils/request_sender/send_mdm_request.py.
+  4. Add a mapper class in request_mapper.py (MdmRequest for a single
+     request, MdmUserRequest for one that needs mdm useradd first) and its
+     line in request_mapper_context.do_requests.
 
   A new service is a new resources/rest/<service>.json with base_urls,
   auth (none / static_headers / oauth2_client_credentials) and
-  response_profiles. Secrets it names (client_id_env, client_secret_env,
-  headers_env) are listed in the Secrets tab by themselves; save their
-  values there once.
-
-  A REST → SOAP request: add a "flows" entry whose steps end with the SOAP
-  step (e.g. ["mdm useradd", "person register"]). SOAP steps usable in
-  flows are listed in utils/flow/soap_step_catalog.py.
+  response_profiles, and a Send base class with service = "<service>".
+  Secrets it names (client_id_env, client_secret_env, headers_env) are
+  listed in the Secrets tab by themselves; save their values there once.
 
   MDM USERS AS SOAP SENDERS
   These requests create the users over MDM, then send the usual SOAP chain

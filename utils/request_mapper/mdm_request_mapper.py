@@ -7,16 +7,23 @@ SenderID and ReceiverID as ordinary live data. The SOAP chain itself is the unch
 import os
 from dataclasses import dataclass
 
+import allure
+
+from utils.asserter.json_asserter import JsonAsserterContext
 from utils.env_vars import EnvVar
-from utils.flow.rest_step_executor import RestStepExecutor
 from utils.request_mapper.request_mapper import PersonRegister, PriorRequest, PriorAuthorization, ClaimSubmission, \
     RemittanceAdvice, extract_step_live_data
+from utils.request_sender.send_mdm_request import SendMdmUserAdd
 from utils.request_sender.send_request_context import SendRequestContext
-from utils.rest.registry import rest_registry
-from utils.template_generator.requests_name_enums import RequestPrefix
+from utils.template_generator.requests_name_enums import RequestPrefix, RequestsName
+from utils.template_generator.template_generator import GetRequestTemplate
 
 PAYER = "payer"
 PROVIDER = "provider"
+USERADD = {  # role -> (request name, Precondition prefix)
+    PAYER: (RequestsName.mdm_useradd_payer.value, RequestPrefix.mdm_useradd_payer.value),
+    PROVIDER: (RequestsName.mdm_useradd_provider.value, RequestPrefix.mdm_useradd_provider.value),
+}
 
 
 @dataclass(frozen=True)
@@ -28,14 +35,17 @@ class MdmUser:
 
 def create_mdm_user(system, role, live_data=None, record=None) -> MdmUser:
     """Send 'mdm useradd <role>' and return the created user. Fails the row if MDM rejects it."""
-    executor = RestStepExecutor(rest_registry().get_transaction(f"mdm useradd {role}"))
-    body, variables, remaining = executor.build(live_data, None)
+    request_name, prefix = USERADD[role]
+    with allure.step(f"Get {request_name} request"):
+        template, variables, live_data = GetRequestTemplate().get_template_request(request_name=request_name,
+                                                                                  live_data=live_data)
     if record:
-        record(executor.prefix, body)
-    executor.assert_ok(SendRequestContext().send_request(system, executor.send_request_object(body, remaining)))
+        record(prefix, template)
+    response = SendRequestContext().send_request(system, SendMdmUserAdd(template, live_data))
+    JsonAsserterContext(response, SendMdmUserAdd.profile()).assert_no_errors()
     # username/license are read from the body sent, so a Precondition override of them is used for the SOAP login.
     password = next(r["tag_values"][0] for r in variables if r.get("tag_variables") == ["password"])
-    return MdmUser(body["username"], password, body["licenses"][0]["licenseNumber"])
+    return MdmUser(template["username"], password, template["licenses"][0]["licenseNumber"])
 
 
 def soap_login_entries(sender: MdmUser, receiver: MdmUser = None, prefix="") -> str:
@@ -71,7 +81,7 @@ class MdmUsersMixin:
             self.users = {}
             for role in (PAYER, PROVIDER):
                 if any(role in (sender, receiver) for _, sender, receiver in self.steps):
-                    prefix = rest_registry().get_transaction(f"mdm useradd {role}").prefix
+                    _, prefix = USERADD[role]
                     user_live_data, self.prerequisites = extract_step_live_data(self.prerequisites, prefix)
                     self.users[role] = create_mdm_user(system, role, user_live_data, record=self._record_template)
             *chain, (_, sender, receiver) = self.steps

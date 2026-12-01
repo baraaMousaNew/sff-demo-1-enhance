@@ -8,8 +8,7 @@ from utils.asserter.error_text_processor import ErrorTextProcessor
 from utils.asserter.json_asserter import JsonAsserterContext
 from utils.asserter.report_row_type import ReportRowType
 from utils.common_variables import tc_error_text, tc_objective, tc_occurrences, tc_rule_id
-from utils.flow.rest_step_executor import RestStepExecutor
-from utils.request_mapper.request_mapper import PersonRegister
+from utils.request_mapper.request_mapper import MdmUserAdd, PersonRegister
 
 Failed = pytest.fail.Exception
 
@@ -56,10 +55,17 @@ def test_soap_mappers_default_to_xml_asserter():
     assert isinstance(created, XMLAsserterContext) and created.system_index == 2
 
 
-def test_rest_step_creates_json_asserter(tmp_path):
-    executor = RestStepExecutor(make_registry(tmp_path).get_transaction("demo create"))
-    created = executor.create_asserter(OK, 2)
+def test_rest_mappers_create_json_asserter():
+    created = MdmUserAdd(None).create_asserter(OK, 2)
     assert isinstance(created, JsonAsserterContext) and created.system_index == 2
+    assert created.profile.name == "mdm_credentials"
+
+
+def test_assert_no_errors(profiles):
+    asserter(profiles, OK).assert_no_errors()
+    asserter(profiles, [OK, OK]).assert_no_errors()
+    with pytest.raises(AssertionError, match="Cannot remove the last sender"):
+        asserter(profiles, LAST_SENDER).assert_no_errors()
 
 
 # --- Pass ---------------------------------------------------------------------------------------------------------

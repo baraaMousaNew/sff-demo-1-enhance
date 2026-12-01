@@ -25,103 +25,29 @@
     "mdm_credentials": {
       "outcomes": "results",
       "success_field": "status",
-      "success_values": ["SUCCESS"],
+      "success_values": [
+        "SUCCESS"
+      ],
       "code_field": "reasonCode",
       "message_field": "message",
-      "context_fields": ["requestId", "username", "licenseNumber"]
+      "context_fields": [
+        "requestId",
+        "username",
+        "licenseNumber"
+      ]
     },
     "mdm_bulk": {
       "root_success_field": "status",
-      "root_success_values": ["0"],
+      "root_success_values": [
+        "0"
+      ],
       "outcomes": "errors",
       "outcomes_are_failures": true,
       "message_field": "message",
-      "context_fields": ["index", "username"]
-    }
-  },
-  "transactions": {
-    "mdm bulk users insert": {
-      "method": "POST",
-      "path": "/users",
-      "template": "json_templates/mdm/bulk_users_insert.json",
-      "prefix": "MdmBulkInsert",
-      "response_profile": "mdm_bulk"
-    },
-    "mdm useradd": {
-      "method": "POST",
-      "path": "/users/credentials/useradd",
-      "template": "json_templates/mdm/useradd.json",
-      "prefix": "MdmUserAdd",
-      "response_profile": "mdm_credentials"
-    },
-    "mdm useradd batch": {
-      "method": "POST",
-      "path": "/users/credentials/useradd",
-      "template": "json_templates/mdm/useradd_batch.json",
-      "prefix": "MdmUserAddBatch",
-      "response_profile": "mdm_credentials"
-    },
-    "mdm licenseadd": {
-      "method": "POST",
-      "path": "/users/credentials/senders/licenseadd",
-      "template": "json_templates/mdm/licenseadd.json",
-      "prefix": "MdmLicenseAdd",
-      "response_profile": "mdm_credentials",
-      "chain": ["mdm useradd"]
-    },
-    "mdm licenseremove": {
-      "method": "POST",
-      "path": "/users/credentials/senders/licenseremove",
-      "template": "json_templates/mdm/licenseremove.json",
-      "prefix": "MdmLicenseRemove",
-      "response_profile": "mdm_credentials",
-      "chain": ["mdm useradd"]
-    },
-    "mdm licenserevoke": {
-      "method": "POST",
-      "path": "/users/credentials/senders/licenserevoke",
-      "template": "json_templates/mdm/licenserevoke.json",
-      "prefix": "MdmLicenseRevoke",
-      "response_profile": "mdm_credentials",
-      "chain": ["mdm useradd"]
-    },
-    "mdm reset": {
-      "method": "POST",
-      "path": "/users/credentials/reset",
-      "template": "json_templates/mdm/reset.json",
-      "prefix": "MdmReset",
-      "response_profile": "mdm_credentials",
-      "chain": ["mdm useradd"]
-    },
-    "mdm userremove": {
-      "method": "POST",
-      "path": "/users/credentials/revoke/userremove",
-      "template": "json_templates/mdm/userremove.json",
-      "prefix": "MdmUserRemove",
-      "response_profile": "mdm_credentials",
-      "chain": ["mdm useradd"]
-    },
-    "mdm userrevoke": {
-      "method": "POST",
-      "path": "/users/credentials/revoke/userrevoke",
-      "template": "json_templates/mdm/userrevoke.json",
-      "prefix": "MdmUserRevoke",
-      "response_profile": "mdm_credentials",
-      "chain": ["mdm useradd"]
-    },
-    "mdm useradd payer": {
-      "method": "POST",
-      "path": "/users/credentials/useradd",
-      "template": "json_templates/mdm/useradd_payer.json",
-      "prefix": "MdmUserAddPayer",
-      "response_profile": "mdm_credentials"
-    },
-    "mdm useradd provider": {
-      "method": "POST",
-      "path": "/users/credentials/useradd",
-      "template": "json_templates/mdm/useradd_provider.json",
-      "prefix": "MdmUserAddProvider",
-      "response_profile": "mdm_credentials"
+      "context_fields": [
+        "index",
+        "username"
+      ]
     }
   }
 }

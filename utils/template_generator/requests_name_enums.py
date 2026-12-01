@@ -120,6 +120,18 @@ class RequestsName(Enum):
     mdm_prior_authorization = 'mdm prior authorization'
     mdm_claim_submission = 'mdm claim submission'
     mdm_remittance_advice = 'mdm remittance advice'
+    # MDM REST transactions (json_templates/mdm/, senders in utils/request_sender/send_mdm_request.py)
+    mdm_bulk_users_insert = 'mdm bulk users insert'
+    mdm_useradd = 'mdm useradd'
+    mdm_useradd_batch = 'mdm useradd batch'
+    mdm_useradd_payer = 'mdm useradd payer'
+    mdm_useradd_provider = 'mdm useradd provider'
+    mdm_licenseadd = 'mdm licenseadd'
+    mdm_licenseremove = 'mdm licenseremove'
+    mdm_licenserevoke = 'mdm licenserevoke'
+    mdm_reset = 'mdm reset'
+    mdm_userremove = 'mdm userremove'
+    mdm_userrevoke = 'mdm userrevoke'
 
 
 class RequestPrefix(Enum):
@@ -134,3 +146,14 @@ class RequestPrefix(Enum):
     remittance_advice_tkbk = 'RemittanceAdviceTkbk'
     cost_submission = 'CostSubmission'
     pay_for_quality = 'PayForQuality'
+    mdm_bulk_users_insert = 'MdmBulkInsert'
+    mdm_useradd = 'MdmUserAdd'
+    mdm_useradd_batch = 'MdmUserAddBatch'
+    mdm_useradd_payer = 'MdmUserAddPayer'
+    mdm_useradd_provider = 'MdmUserAddProvider'
+    mdm_licenseadd = 'MdmLicenseAdd'
+    mdm_licenseremove = 'MdmLicenseRemove'
+    mdm_licenserevoke = 'MdmLicenseRevoke'
+    mdm_reset = 'MdmReset'
+    mdm_userremove = 'MdmUserRemove'
+    mdm_userrevoke = 'MdmUserRevoke'

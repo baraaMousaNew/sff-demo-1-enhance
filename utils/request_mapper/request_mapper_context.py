@@ -20,8 +20,8 @@ from utils.request_mapper.request_mapper import PriorRequest, PersonRegister, Pr
 from utils.request_mapper.mdm_request_mapper import MdmPersonRegister, MdmPriorRequest, \
     MdmPriorAuthorization, MdmClaimSubmission, MdmRemittanceAdvice
 from utils.template_generator.requests_name_enums import RequestsName
-from utils.flow.flow_mapper import FlowMapper
-from utils.rest.registry import rest_registry
+from utils.request_mapper.request_mapper import MdmBulkUsersInsert, MdmUserAdd, MdmUserAddBatch, MdmUserAddPayer, \
+    MdmUserAddProvider, MdmLicenseAdd, MdmLicenseRemove, MdmLicenseRevoke, MdmReset, MdmUserRemove, MdmUserRevoke
 
 
 def do_requests(under_test_request, prerequisites):
@@ -139,9 +139,28 @@ def do_requests(under_test_request, prerequisites):
         return MdmClaimSubmission(prerequisites=prerequisites)
     elif under_test_request.lower() == RequestsName.mdm_remittance_advice.value:
         return MdmRemittanceAdvice(prerequisites=prerequisites)
-    elif rest_registry().has(under_test_request):
-        # REST transactions and mixed REST/SOAP flows from resources/rest/*.json
-        return FlowMapper(under_test_request, prerequisites)
+    elif under_test_request.lower() == RequestsName.mdm_bulk_users_insert.value:
+        return MdmBulkUsersInsert(prerequisites=prerequisites)
+    elif under_test_request.lower() == RequestsName.mdm_useradd.value:
+        return MdmUserAdd(prerequisites=prerequisites)
+    elif under_test_request.lower() == RequestsName.mdm_useradd_batch.value:
+        return MdmUserAddBatch(prerequisites=prerequisites)
+    elif under_test_request.lower() == RequestsName.mdm_useradd_payer.value:
+        return MdmUserAddPayer(prerequisites=prerequisites)
+    elif under_test_request.lower() == RequestsName.mdm_useradd_provider.value:
+        return MdmUserAddProvider(prerequisites=prerequisites)
+    elif under_test_request.lower() == RequestsName.mdm_licenseadd.value:
+        return MdmLicenseAdd(prerequisites=prerequisites)
+    elif under_test_request.lower() == RequestsName.mdm_licenseremove.value:
+        return MdmLicenseRemove(prerequisites=prerequisites)
+    elif under_test_request.lower() == RequestsName.mdm_licenserevoke.value:
+        return MdmLicenseRevoke(prerequisites=prerequisites)
+    elif under_test_request.lower() == RequestsName.mdm_reset.value:
+        return MdmReset(prerequisites=prerequisites)
+    elif under_test_request.lower() == RequestsName.mdm_userremove.value:
+        return MdmUserRemove(prerequisites=prerequisites)
+    elif under_test_request.lower() == RequestsName.mdm_userrevoke.value:
+        return MdmUserRevoke(prerequisites=prerequisites)
     else:
         return DefaultAbstractRequest(prerequisites=prerequisites, request_name=under_test_request)
 

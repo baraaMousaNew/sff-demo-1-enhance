@@ -85,11 +85,3 @@ def test_shared_variables_list_is_extended(template_file):
 def test_body_less_request():
     body, variables, remaining = build(None, "x=1")
     assert body is None and variables == [] and remaining == "x=1"
-
-
-def test_resolve_placeholders_on_strings_and_maps():
-    variables = [{"tag_location": None, "tag_name": "x", "tag_functions": [], "tag_values": ["42"],
-                  "tag_variables": ["user_id"]}]
-    parts, _ = JsonTemplateBuilder().resolve_placeholders(
-        {"path": "/users/{{VAR.user_id}}", "headers": {"X-Id": "{{VAR.user_id}}"}, "query": {}}, variables)
-    assert parts == {"path": "/users/42", "headers": {"X-Id": "42"}, "query": {}}

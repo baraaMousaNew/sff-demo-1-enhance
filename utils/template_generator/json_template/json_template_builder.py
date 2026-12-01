@@ -54,19 +54,9 @@ class JsonTemplateBuilder:
         return chain.create_template(request_name=request_name, template=template, live_data=live_data,
                                      results=variables, health_checker=health_checker)
 
-    def resolve_placeholders(self, value: Any, variables: Optional[list] = None, request_name: str = "",
-                             health_checker=None) -> Tuple[Any, list]:
-        """Evaluate {{...}} placeholders in any JSON-like value (URL path, headers, query) against the variables."""
-        if variables is None:
-            variables = []
-        wrapper, variables, _ = self._placeholder_chain().create_template(
-            request_name=request_name, template={"value": copy.deepcopy(value)}, results=variables,
-            health_checker=health_checker)
-        return wrapper["value"], variables
-
     @staticmethod
     def _placeholder_chain():
-        # No Load step: callers pass an in-memory object, and no "Get template" attachment is wanted here.
+        # No Load step: fresh_item passes an in-memory object, and no "Get template" attachment is wanted here.
         return CollectJsonVariablesDecorator(GenerateVariablesValuesDecorator(
             ReplaceJsonVariablesDecorator(RequestTemplate())))
 

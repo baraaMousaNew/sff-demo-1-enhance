@@ -1,7 +1,7 @@
-"""One SendDualSystemRequest implementation for every REST transaction, driven by its registry definition."""
+"""Base class of the REST senders. Like the SOAP SendX classes, a REST sender is built as Sender(template, live_data);
+the subclass names its service (resources/rest/<service>.json), HTTP method, path and response profile."""
 import json
-from dataclasses import dataclass, field
-from typing import Any, Mapping, Optional
+from typing import Optional
 
 import allure
 
@@ -9,7 +9,7 @@ from utils.request_sender.send_request import SendDualSystemRequest, _format_unu
 from utils.rest.auth.auth_provider import AuthProvider
 from utils.rest.auth.auth_provider_factory import create_auth_provider
 from utils.rest.base_url_resolver import BaseUrlResolver, NEW_SYSTEM, OLD_SYSTEM, PRODUCTION_ENV, PTE_ENV
-from utils.rest.registry import RestTransactionDefinition
+from utils.rest.registry import ResponseProfile, RestService, rest_registry
 from utils.rest.rest_client import RestClient
 
 # Allure attachment IDs shared with the SOAP senders (CSV / Azure reports look these up).
@@ -17,15 +17,6 @@ _URL_IDS = {"old": "502a68", "new": "1dac54", "dual_new": "084971", "prod": "3c4
 _REQUEST_ID = "98efcb"
 _FIRST_RESPONSE_ID = "33a829"
 _SECOND_RESPONSE_ID = "a4b5d4"
-
-
-@dataclass
-class PreparedRestRequest:
-    """Everything resolved for one send, except the base URL and auth (those depend on the system)."""
-    body: Any = None
-    path: str = ""
-    headers: Mapping = field(default_factory=dict)
-    query: Mapping = field(default_factory=dict)
 
 
 def _pretty(content: Optional[str]):
@@ -36,16 +27,25 @@ def _pretty(content: Optional[str]):
 
 
 class SendRestRequest(SendDualSystemRequest):
+    name = ""                       # shown in the Allure steps
+    service = ""                    # resources/rest/<service>.json
+    method = "POST"
+    path = ""
+    response_profile = ""           # a response_profiles entry of the service
 
-    def __init__(self, definition: RestTransactionDefinition, prepared: PreparedRestRequest,
-                 remaining_live_data: Optional[str] = None, client: Optional[RestClient] = None,
-                 url_resolver: Optional[BaseUrlResolver] = None, auth_provider: Optional[AuthProvider] = None):
-        super().__init__(prepared.body, remaining_live_data)
-        self.definition = definition
-        self.prepared = prepared
+    def __init__(self, template, variables: Optional[str] = None, client: Optional[RestClient] = None,
+                 url_resolver: Optional[BaseUrlResolver] = None, auth_provider: Optional[AuthProvider] = None,
+                 service: Optional[RestService] = None):
+        super().__init__(template, variables)
+        self.rest_service = service or rest_registry().get_service(self.service)
         self.client = client or RestClient()
-        self.resolver = url_resolver or BaseUrlResolver(definition.service)
+        self.resolver = url_resolver or BaseUrlResolver(self.rest_service)
         self._auth = auth_provider
+
+    @classmethod
+    def profile(cls) -> ResponseProfile:
+        """The response profile the asserters read this transaction's responses with."""
+        return rest_registry().get_service(cls.service).response_profiles[cls.response_profile]
 
     # --- SendDualSystemRequest -----------------------------------------------------------------------------------
     def send_request_new_system(self):
@@ -74,7 +74,7 @@ class SendRestRequest(SendDualSystemRequest):
     @property
     def auth(self) -> AuthProvider:
         if self._auth is None:
-            self._auth = create_auth_provider(self.definition.service, self.resolver)
+            self._auth = create_auth_provider(self.rest_service, self.resolver)
         return self._auth
 
     def _check_live_data_consumed(self):
@@ -87,25 +87,23 @@ class SendRestRequest(SendDualSystemRequest):
         self.resolver.base_url(system_key, PTE_ENV if system_key == OLD_SYSTEM else None)
 
     def _url(self, system_key, env):
-        path = self.prepared.path or ""
+        path = self.path or ""
         if path and not path.startswith("/"):
             path = "/" + path
         return self.resolver.base_url(system_key, env) + path
 
     def _headers(self, system_key):
-        headers = dict(self.definition.service.default_headers)
-        headers.update(self.prepared.headers or {})
+        headers = dict(self.rest_service.default_headers)
         self.auth.apply(headers, system_key)
         return headers
 
     def _send(self, system_key, env, label, url_id, response_id):
-        definition = self.definition
-        with allure.step(f"Send {definition.name} Request - {label}"):
+        with allure.step(f"Send {self.name} Request - {label}"):
             url = self._url(system_key, env)
-            allure.attach(f"URL: {url}\nMethod: {definition.method}", name=f"{url_id} - Request URL and action",
+            allure.attach(f"URL: {url}\nMethod: {self.method}", name=f"{url_id} - Request URL and action",
                           attachment_type=allure.attachment_type.TEXT)
-            if self.prepared.body is not None:
-                allure.attach(json.dumps(self.prepared.body, indent=2, ensure_ascii=False),
+            if self.template is not None:
+                allure.attach(json.dumps(self.template, indent=2, ensure_ascii=False),
                               name=f"{_REQUEST_ID} - Request", attachment_type=allure.attachment_type.JSON)
             response = self._call(system_key, url)
             if response['status_code'] == 401 and self.auth.on_unauthorized(system_key):
@@ -115,7 +113,6 @@ class SendRestRequest(SendDualSystemRequest):
             return response
 
     def _call(self, system_key, url):
-        service = self.definition.service
-        return self.client.send(method=self.definition.method, url=url, headers=self._headers(system_key),
-                                body=self.prepared.body, query=self.prepared.query, timeout=service.timeout,
-                                verify=service.verify_tls)
+        service = self.rest_service
+        return self.client.send(method=self.method, url=url, headers=self._headers(system_key),
+                                body=self.template, query=None, timeout=service.timeout, verify=service.verify_tls)

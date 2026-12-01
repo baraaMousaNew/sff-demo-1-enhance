@@ -10,6 +10,7 @@ from utils.request_mapper.request_mapper_context import do_requests
 from utils.request_sender.send_request_context import SendRequestContext
 from utils.request_sender.system_enums import Systems
 from utils.rest.registry import reset_rest_registry
+from utils.rest.send_rest_request import SendRestRequest
 from utils.template_generator.template_generator import GetRequestTemplate
 
 CHAINS = {
@@ -61,7 +62,7 @@ def run(name, live_data=None, preconditions=None):
 
 
 def is_rest(sender):
-    return hasattr(sender, "prepared")
+    return isinstance(sender, SendRestRequest)
 
 
 def envelope(sender):
@@ -82,7 +83,7 @@ def license_of(user_body):
 def test_soap_steps_log_in_as_the_created_users(name, sent):
     _, _, template_flow = run(name)
     assert isinstance(do_requests(name, None), MdmUsersMixin)
-    rest = [s.prepared.body for s in sent if is_rest(s)]
+    rest = [s.template for s in sent if is_rest(s)]
     soap = [s for s in sent if not is_rest(s)]
     assert [type(s).__name__ for s in soap] == CHAINS[name]
 
@@ -127,7 +128,7 @@ def test_row_overrides_the_mdm_values(sent):
 def test_overridden_mdm_username_becomes_the_soap_login(sent):
     run("mdm prior request", live_data="Header.ReceiverID=R1",
         preconditions="MdmUserAddProvider.username=HCP.FIXED;PersonRegister.Header.SenderID=S1")
-    assert sent[1].prepared.body["username"] == "HCP.FIXED"
+    assert sent[1].template["username"] == "HCP.FIXED"
     assert envelope(sent[3])[0] == "HCP.FIXED"
     assert sent[3].template.find("Header/ReceiverID").text == "R1"         # Test Data overrides the under-test step
     assert sent[2].template.find("Header/SenderID").text == "S1"           # Precondition overrides a prerequisite

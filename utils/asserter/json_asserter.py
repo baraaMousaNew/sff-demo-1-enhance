@@ -61,6 +61,14 @@ class JsonAsserterContext(AbstractAsserterContext):
         self.system_index = system_index
         self.interpreter = interpreter or create_interpreter(profile)
 
+    def assert_no_errors(self):
+        """Prerequisite check (like XMLAsserterContext.assert_no_errors): every response must be a success."""
+        with allure.step("Assert no errors found"):
+            for response in self.response if isinstance(self.response, list) else [self.response]:
+                normalized = self.interpreter.interpret(response)
+                if not normalized.is_ok:
+                    raise AssertionError(f"Prerequisite REST request failed: {normalized.describe()}")
+
     def assert_error_exists(self, test_case, assert_text, request_template, assert_object_element: bool = False,
                             assert_field_additional: bool = False, expected_type: ReportRowType = ReportRowType.ERROR,
                             template_flow=None):

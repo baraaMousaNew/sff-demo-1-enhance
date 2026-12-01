@@ -1,7 +1,23 @@
 # REST Transactions: Design
 
-Status: **Draft for review.** No code has been written yet.
-First consumer: MDM Users API (Portal). The design itself is service-agnostic.
+Status: **Implemented, then simplified.** First consumer: MDM Users API (Portal).
+
+> **Current shape (supersedes §3, §4 "transactions"/"flows", §7 and the old §12).** REST transactions are built
+> exactly like the SOAP ones, with no registry of transactions and no generic flow mapper:
+>
+> | Part | SOAP | REST |
+> |---|---|---|
+> | Request name | `RequestsName` / `RequestPrefix` | same enums (`mdm useradd`, `MdmUserAdd`, …) |
+> | Routing | `do_requests()` `elif` | same |
+> | Mapper | `request_mapper.py` (`PersonRegister`, `PriorRequest`, …) | same file: `MdmRequest` subclasses, `MdmUserRequest` for the ones that run `mdm useradd` first |
+> | Template | `GetRequestTemplate` → XML decorator chain | `GetRequestTemplate` → `JSON_TEMPLATES` → JSON decorator chain (`JsonTemplateBuilder`) |
+> | Sender | `SendX(template, live_data)` in `send_request.py` | `SendMdmX(template, live_data)` in `send_mdm_request.py`, base `SendRestRequest` (method, path, response profile) |
+> | Prerequisite check | `XMLAsserterContext(r).assert_no_errors()` | `JsonAsserterContext(r, profile).assert_no_errors()` |
+>
+> `resources/rest/<service>.json` now holds only the service settings: base URLs, auth, default headers and response
+> profiles. Variables pass from a prerequisite to the next step through `variables=`, as between SOAP steps.
+> Captures, `chain`, `flows` and the SOAP step catalog were removed. Sections below that describe them are kept for
+> history only.
 
 ---
 
@@ -711,20 +727,18 @@ REST rows live in the same Excel sheets as SOAP rows. The only new tab is Secret
 
 ## 12. Recipe: adding a new REST transaction
 
-1. Add `json_templates/<service>/<name>.json` with placeholders.
-2. Add an entry under `transactions` in `resources/rest/<service>.json` (`method`, `path`, `template`, `prefix`,
-   `response_profile`, and optionally `chain`/`captures`).
-3. Use the transaction name in the Excel **Request Name** column.
+The same steps as for a SOAP request:
 
-A new service is the same, plus a new `resources/rest/<service>.json` with `base_urls`, `auth` and
-`response_profiles`.
+1. Add `json_templates/<service>/<name>.json` with placeholders, and its line in `JSON_TEMPLATES`
+   (`utils/template_generator/template_generator.py`).
+2. Add the name to `RequestsName` and the Precondition prefix to `RequestPrefix`.
+3. Add a sender: a `SendRestRequest` subclass with `name`, `path`, `method` and `response_profile`
+   (`utils/request_sender/send_mdm_request.py` for MDM).
+4. Add a mapper in `request_mapper.py` (`MdmRequest` for a single request, `MdmUserRequest`-style for one with a
+   prerequisite) and its `elif` in `do_requests()`.
 
-**A mixed REST/SOAP request:**
-
-1. Make sure each SOAP step it uses is in `SOAP_STEPS` (one line each).
-2. Add a `flows` entry with the ordered `steps`, putting the request under test last. Add `captures` to the REST
-   steps if later steps need response values.
-3. Map values into the SOAP step with `{{VAR.x}}` in the test data, or in a dedicated SOAP template.
+A new service also needs `resources/rest/<service>.json` (`base_urls`, `auth`, `response_profiles`) and a sender
+base class with `service = "<service>"`.
 
 ---
 
@@ -732,7 +746,7 @@ A new service is the same, plus a new `resources/rest/<service>.json` with `base
 
 ### 13.1 Transactions
 
-| Request Name | Path | Profile | Full-scenario chain |
+| Request Name | Path | Profile | Full-scenario prerequisite |
 |---|---|---|---|
 | `mdm bulk users insert` | `/users` | `mdm_bulk` | — |
 | `mdm useradd` | `/users/credentials/useradd` | `mdm_credentials` | — |
@@ -743,8 +757,9 @@ A new service is the same, plus a new `resources/rest/<service>.json` with `base
 | `mdm reset` | `/users/credentials/reset` | `mdm_credentials` | useradd |
 | `mdm userremove` | `/users/credentials/revoke/userremove` | `mdm_credentials` | useradd |
 | `mdm userrevoke` | `/users/credentials/revoke/userrevoke` | `mdm_credentials` | useradd |
+| `mdm useradd payer` / `mdm useradd provider` | `/users/credentials/useradd` | `mdm_credentials` | — |
 
-The other operations' batch variants are one registry entry plus one template each, added when needed.
+Mappers: `MdmBulkUsersInsert`, `MdmUserAdd`, … in `request_mapper.py`; senders in `send_mdm_request.py`.
 
 ### 13.2 Templates and variables
 
@@ -799,9 +814,9 @@ payer **or** provider licences, so a chain with both roles creates two users:
 | `mdm claim submission` | `MdmClaimSubmission(..., ClaimSubmission)` | … → PR → Prior Request → Claim Submission |
 | `mdm remittance advice` | `MdmRemittanceAdvice(..., RemittanceAdvice)` | … → PR → Prior Request → Claim Submission → Remittance Advice |
 
-- **How it works.** `MdmUsersMixin.do_request` sends `mdm useradd payer` / `mdm useradd provider` (REST
-  transactions in `resources/rest/mdm.json`, templates `useradd_payer.json` / `useradd_provider.json`), then calls the
-  base mapper unchanged. Each SOAP step gets `Body.UploadTransaction.login/pwd` and `Header.SenderID/ReceiverID` as
+- **How it works.** `MdmUsersMixin.do_request` builds `mdm useradd payer` / `mdm useradd provider` with
+  `GetRequestTemplate` (templates `useradd_payer.json` / `useradd_provider.json`) and sends them with
+  `SendMdmUserAdd`, then calls the base mapper unchanged. Each SOAP step gets `Body.UploadTransaction.login/pwd` and `Header.SenderID/ReceiverID` as
   plain live data: prefixed entries (`PersonRegister.…`) added to the Precondition for the prerequisite steps,
   unprefixed entries added to Test Data for the request under test. The senders already build the envelope from
   leftover live data, so no SOAP code changed.
