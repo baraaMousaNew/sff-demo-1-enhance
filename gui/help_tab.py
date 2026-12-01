@@ -1105,7 +1105,7 @@ ADDING A TRANSACTION OR SERVICE
     used; the MDM users are still created.
   • Single API mode: no users are created; only the SOAP request runs, like
     the plain SOAP request.
-  Code: utils/request_mapper/mdm_request_mapper.py.
+  Code: utils/request_mapper/request_mapper.py.
 
 ═══════════════════════════════════════════════════════════════════════════════
 """

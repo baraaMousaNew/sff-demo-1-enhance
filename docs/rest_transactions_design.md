@@ -803,18 +803,18 @@ rest of the framework.)
 
 Each base SOAP transaction has an `mdm ...` request that creates its senders over MDM first, then runs the
 existing SOAP chain logged in as them. They are ordinary request mappers in
-`utils/request_mapper/mdm_request_mapper.py`, registered in `do_requests` like the other SOAP requests. A user holds
+`utils/request_mapper/request_mapper.py`, registered in `do_requests` like the other SOAP requests. A user holds
 payer **or** provider licences, so a chain with both roles creates two users:
 
 | Request Name | Mapper | Runs |
 |---|---|---|
-| `mdm person register` | `MdmPersonRegister(MdmUsersMixin, PersonRegister)` | payer user → Person Register |
+| `mdm person register` | `MdmPersonRegister(MdmSoapRequest, PersonRegister)` | payer user → Person Register |
 | `mdm prior request` | `MdmPriorRequest(..., PriorRequest)` | payer + provider users → PR → Prior Request |
 | `mdm prior authorization` | `MdmPriorAuthorization(..., PriorAuthorization)` | … → PR → Prior Request → Prior Authorization |
 | `mdm claim submission` | `MdmClaimSubmission(..., ClaimSubmission)` | … → PR → Prior Request → Claim Submission |
 | `mdm remittance advice` | `MdmRemittanceAdvice(..., RemittanceAdvice)` | … → PR → Prior Request → Claim Submission → Remittance Advice |
 
-- **How it works.** `MdmUsersMixin.do_request` builds `mdm useradd payer` / `mdm useradd provider` with
+- **How it works.** `MdmSoapRequest.do_request` builds `mdm useradd payer` / `mdm useradd provider` with
   `GetRequestTemplate` (templates `useradd_payer.json` / `useradd_provider.json`) and sends them with
   `SendMdmUserAdd`, then calls the base mapper unchanged. Each SOAP step gets `Body.UploadTransaction.login/pwd` and `Header.SenderID/ReceiverID` as
   plain live data: prefixed entries (`PersonRegister.…`) added to the Precondition for the prerequisite steps,

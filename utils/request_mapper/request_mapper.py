@@ -2904,6 +2904,101 @@ class MdmUserRevoke(MdmUserRequest):
     request_name, prefix, sender = RequestsName.mdm_userrevoke.value, RequestPrefix.mdm_userrevoke.value, SendMdmUserRevoke
 
 
+MDM_PAYER = "payer"
+MDM_PROVIDER = "provider"
+
+
+def _join_live_data(*parts):
+    return ";".join(p.strip(";") for p in parts if p and p.strip(";")) or None
+
+
+class MdmSoapRequest(AbstractRequestMapper):
+    """A base SOAP transaction sent as MDM users: 'mdm useradd payer' / 'mdm useradd provider' run first (Precondition
+    prefixes MdmUserAddPayer / MdmUserAddProvider), then the base SOAP mapper runs unchanged with each step's login,
+    pwd, SenderID and ReceiverID passed as live data. Put it before the base mapper, e.g.
+    MdmPriorRequest(MdmSoapRequest, PriorRequest). `steps` lists (step prefix, sender, receiver) in chain order; the
+    last one is the request under test. Our entries go before the row's, so the Excel row still overrides them."""
+    steps = ()
+    useradd = {MDM_PAYER: (RequestsName.mdm_useradd_payer.value, RequestPrefix.mdm_useradd_payer.value),
+               MDM_PROVIDER: (RequestsName.mdm_useradd_provider.value, RequestPrefix.mdm_useradd_provider.value)}
+
+    def __init__(self, prerequisites):
+        super().__init__(prerequisites)
+        self.mdm_users = None
+        self.mdm_live_data = None
+
+    def do_request(self, system: Systems, live_data=None):
+        if self._should_use_single_request():
+            # Only the request under test runs, with its isolated template and template credentials.
+            return super().do_request(system=system, live_data=live_data)
+        if self.mdm_users is None:
+            self.mdm_users = {}
+            for role in (MDM_PAYER, MDM_PROVIDER):
+                if any(role in (sender, receiver) for _, sender, receiver in self.steps):
+                    self.mdm_users[role] = self._create_mdm_user(system, role)
+            *chain, (_, sender, receiver) = self.steps
+            self.prerequisites = _join_live_data(
+                *(self._login_live_data(s, r, f"{prefix}.") for prefix, s, r in chain), self.prerequisites)
+            self.mdm_live_data = self._login_live_data(sender, receiver)
+        return super().do_request(system=system, live_data=_join_live_data(self.mdm_live_data, live_data))
+
+    def _create_mdm_user(self, system: Systems, role):
+        request_name, prefix = self.useradd[role]
+        useradd_live_data, self.prerequisites = extract_step_live_data(self.prerequisites, prefix)
+        with allure.step(f"Get {request_name} request"):
+            useradd_template, variables, useradd_live_data = GetRequestTemplate().get_template_request(
+                request_name=request_name, live_data=useradd_live_data)
+            self._record_template(prefix, useradd_template)
+        useradd_response = SendRequestContext().send_request(system, SendMdmUserAdd(useradd_template,
+                                                                                     useradd_live_data))
+        JsonAsserterContext(useradd_response, SendMdmUserAdd.profile()).assert_no_errors()
+        # username/license are read from the body sent, so a Precondition override of them is used for the SOAP login.
+        password = next(v["tag_values"][0] for v in variables if v.get("tag_variables") == ["password"])
+        return {"login": useradd_template["username"], "pwd": password,
+                "license": useradd_template["licenses"][0]["licenseNumber"]}
+
+    def _login_live_data(self, sender, receiver, prefix=""):
+        """Live data that makes a SOAP step log in and send as `sender` (and address `receiver`)."""
+        sender, receiver = self.mdm_users[sender], self.mdm_users.get(receiver)
+        entries = []
+        if os.environ.get(EnvVar.USE_SPECIFIC_LOGIN) != "true":
+            # With a specific login the sender swaps the login, so the template password that goes with it is kept.
+            entries += [f"Body.UploadTransaction.login={sender['login']}",
+                        f"Body.UploadTransaction.pwd={sender['pwd']}"]
+        entries.append(f"Header.SenderID={sender['license']}")
+        if receiver:
+            entries.append(f"Header.ReceiverID={receiver['license']}")
+        return ";".join(prefix + entry for entry in entries)
+
+
+class MdmPersonRegister(MdmSoapRequest, PersonRegister):
+    steps = ((RequestPrefix.person_register.value, MDM_PAYER, None),)
+
+
+class MdmPriorRequest(MdmSoapRequest, PriorRequest):
+    steps = ((RequestPrefix.person_register.value, MDM_PAYER, None),
+             (RequestPrefix.prior_request.value, MDM_PROVIDER, MDM_PAYER))
+
+
+class MdmPriorAuthorization(MdmSoapRequest, PriorAuthorization):
+    steps = ((RequestPrefix.person_register.value, MDM_PAYER, None),
+             (RequestPrefix.prior_request.value, MDM_PROVIDER, MDM_PAYER),
+             (RequestPrefix.prior_authorization.value, MDM_PAYER, MDM_PROVIDER))
+
+
+class MdmClaimSubmission(MdmSoapRequest, ClaimSubmission):
+    steps = ((RequestPrefix.person_register.value, MDM_PAYER, None),
+             (RequestPrefix.prior_request.value, MDM_PROVIDER, MDM_PAYER),
+             (RequestPrefix.claim_submission.value, MDM_PROVIDER, MDM_PAYER))
+
+
+class MdmRemittanceAdvice(MdmSoapRequest, RemittanceAdvice):
+    steps = ((RequestPrefix.person_register.value, MDM_PAYER, None),
+             (RequestPrefix.prior_request.value, MDM_PROVIDER, MDM_PAYER),
+             (RequestPrefix.claim_submission.value, MDM_PROVIDER, MDM_PAYER),
+             (RequestPrefix.remittance_advice.value, MDM_PAYER, MDM_PROVIDER))
+
+
 class DefaultAbstractRequest(AbstractRequestMapper):
 
     def __init__(self, prerequisites, request_name):

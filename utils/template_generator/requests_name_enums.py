@@ -114,7 +114,7 @@ class RequestsName(Enum):
     pay_for_quality = 'pay for quality'
     pay_for_quality_isolated = 'pay for quality isolated'
     pay_for_quality_upload_transaction = 'pay for quality upload transaction'
-    # Base transactions sent as MDM users created over REST (utils/request_mapper/mdm_request_mapper.py)
+    # Base transactions sent as MDM users created over REST (utils/request_mapper/request_mapper.py)
     mdm_person_register = 'mdm person register'
     mdm_prior_request = 'mdm prior request'
     mdm_prior_authorization = 'mdm prior authorization'

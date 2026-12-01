@@ -5,7 +5,7 @@ import utils.request_mapper.request_mapper as request_mapper
 from functions.custom_functions import md5_base64
 from tests.rest_fixtures import response
 from utils.env_vars import EnvVar
-from utils.request_mapper.mdm_request_mapper import MdmUsersMixin
+from utils.request_mapper.request_mapper import MdmSoapRequest
 from utils.request_mapper.request_mapper_context import do_requests
 from utils.request_sender.send_request_context import SendRequestContext
 from utils.request_sender.system_enums import Systems
@@ -82,7 +82,7 @@ def license_of(user_body):
 @pytest.mark.parametrize("name", CHAINS)
 def test_soap_steps_log_in_as_the_created_users(name, sent):
     _, _, template_flow = run(name)
-    assert isinstance(do_requests(name, None), MdmUsersMixin)
+    assert isinstance(do_requests(name, None), MdmSoapRequest)
     rest = [s.template for s in sent if is_rest(s)]
     soap = [s for s in sent if not is_rest(s)]
     assert [type(s).__name__ for s in soap] == CHAINS[name]

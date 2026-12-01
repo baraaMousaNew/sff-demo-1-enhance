@@ -17,11 +17,10 @@ from utils.request_mapper.request_mapper import PriorRequest, PersonRegister, Pr
     ClaimSubmissionMultipleClaims, ClaimSubmissionMultipleClaimsZipped, CostSubmission, CostSubmissionMultipleClaims, CostSubmissionZipped, CostResubmission, \
     ClaimChecker, ClaimCheckerNoPriorAuthorization, ClaimCheckerResubmission, PersonCorrectedClaimChecker, \
     ClaimCheckerNoRemittance, ClaimCheckerConsultationNoRemittance, ClaimCheckerSelfPay, ClaimCheckerMultipleClaimsZipped
-from utils.request_mapper.mdm_request_mapper import MdmPersonRegister, MdmPriorRequest, \
-    MdmPriorAuthorization, MdmClaimSubmission, MdmRemittanceAdvice
 from utils.template_generator.requests_name_enums import RequestsName
 from utils.request_mapper.request_mapper import MdmBulkUsersInsert, MdmUserAdd, MdmUserAddBatch, MdmUserAddPayer, \
-    MdmUserAddProvider, MdmLicenseAdd, MdmLicenseRemove, MdmLicenseRevoke, MdmReset, MdmUserRemove, MdmUserRevoke
+    MdmUserAddProvider, MdmLicenseAdd, MdmLicenseRemove, MdmLicenseRevoke, MdmReset, MdmUserRemove, MdmUserRevoke, \
+    MdmPersonRegister, MdmPriorRequest, MdmPriorAuthorization, MdmClaimSubmission, MdmRemittanceAdvice
 
 
 def do_requests(under_test_request, prerequisites):
