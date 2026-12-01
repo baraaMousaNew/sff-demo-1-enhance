@@ -167,6 +167,54 @@ def test_custom_assert_failures(profiles, lines, match):
         asserter(profiles, BULK_422, "bulk").custom_assert(case(objective=lines), None)
 
 
+def test_custom_assert_profile_free_lines(profiles):
+    lines = "\n".join([
+        "HttpStatus - 2xx",
+        "Json - results[*].status = FAILED",
+        "Json - results[?status=FAILED].reasonCode all = LAST_SENDER",
+        "Json - results[?reasonCode=LAST_SENDER] count = 2",
+        "Json - results[2].message = Cannot remove the last sender",
+        "Body - contains LAST_SENDER",
+        "ReasonCode - LAST_SENDER",
+    ])
+    asserter(profiles, LAST_SENDER).custom_assert(case(objective=lines), None)
+
+
+def test_custom_assert_reports_every_failed_line_and_tags_once(profiles, tags):
+    lines = "HttpStatus - 201\nJson - results[1].status = SUCCESS\nReasonCode - NOPE\nJson - results count = 2"
+    with pytest.raises(Failed) as error:
+        asserter(profiles, LAST_SENDER).custom_assert(case(objective=lines), None)
+    message = error.value.msg
+    assert message.startswith("3 of 4 assertion line(s) failed in system 1")
+    assert "[HttpStatus - 201]" in message and "HTTP status is incorrect" in message
+    assert "[ReasonCode - NOPE]" in message and "[Json - results count = 2]" in message
+    assert "count is 3" in message
+    assert "[Json - results[1].status = SUCCESS]" not in message
+    assert tags == ["System 1 Failure"]
+
+
+def test_custom_assert_format_error_fails_before_running(profiles, monkeypatch):
+    ran = []
+    monkeypatch.setattr(allure, "step", lambda title: ran.append(title) or _NullStep())
+    with pytest.raises(Failed, match="Invalid assertion 'Json - status equals 1'"):
+        asserter(profiles, BULK_422, "bulk").custom_assert(case(objective="HttpStatus - 200\nJson - status equals 1"),
+                                                            None)
+    assert ran == []
+
+
+def test_custom_assert_json_values_resolve_template(profiles):
+    lines = "Json - results[?reasonCode={{TEMPLATE.code}}] count = 2"
+    asserter(profiles, LAST_SENDER).custom_assert(case(objective=lines), {"code": "LAST_SENDER"})
+
+
+class _NullStep:
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+
 # --- dual systems -------------------------------------------------------------------------------------------------
 def test_dual_dispatch_checks_each_system(profiles, tags):
     asserter(profiles, [OK, OK]).assert_error_doesnt_exist(case(), None)

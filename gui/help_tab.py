@@ -1001,12 +1001,45 @@ OBJECTIVES
   Error Text can use {{TEMPLATE.path}} / {{PRE_TEMPLATE.Prefix.path}} with
   the JSON path syntax above.
 
-  Custom assertion lines (one per line in the Objective cell):
-    HttpStatus - 422
+  Custom assertion lines (one per line in the Objective cell). Every line
+  is checked; the row fails once, listing all lines that didn't pass.
+
+  Any REST API (raw response, no response profile needed):
+    HttpStatus - 422            also 2xx, or a list: 400, 422
+    Header - Content-Type contains application/json
+    Json - <path> <operator> [value]
+    Body - contains <text>      raw body text, for non-JSON responses
+    ResponseTime - < 2000       milliseconds
+
+  Json paths use the test-data syntax (1-based) plus:
+    results[*].status                every item
+    results[?username=HCP.X].status  items whose username is HCP.X
+    $                                the whole body
+  Going through a list needs [n], [*] or [?key=value]:
+  "results.status" is an error, write results[1].status.
+
+  Operators: =  !=  contains  !contains  matches (regex)  in a, b, c
+             >  >=  <  <=  exists  !exists  empty  !empty
+             type string|number|integer|boolean|null|array|object
+             count <comparison> <n>   (list length, or number of matches)
+  With [*] / [?..] a line passes if ANY value passes; put "all" before
+  the operator to require every value:  results[*].status all = SUCCESS
+  Values are compared as text (received = 1 matches 1 and "1"); a
+  quoted value must also be a JSON string: id = "5". Everything after the
+  operator is the value, so ; = - and spaces are fine.
+  Values and filters can use {{TEMPLATE.path}} / {{PRE_TEMPLATE.Prefix.path}}.
+
+  Examples:
+    Json - results count = 2
+    Json - results[?username={{TEMPLATE.username}}].reasonCode = LAST_SENDER
+    Json - results[1].password !exists
+
+  Using the service's response profile:
     No errors
     ReasonCode - LAST_SENDER
     Error - passwordHash is required
     Response - status=1;errors[1].message=passwordHash is required
+               (older equality-only form; prefer Json lines)
 
   Both systems: each system's response is asserted on its own; the full
   report/row comparison options do not apply to REST.

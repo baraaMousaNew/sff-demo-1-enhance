@@ -1,7 +1,8 @@
-"""Assertions on REST (JSON) responses, driven by the transaction's response profile.
+"""Assertions on REST (JSON) responses.
 
-The asserter only sees a NormalizedResponse (http status, root status, per-item outcomes), so it works for any
-service whose response shape is described by a profile in resources/rest/<service>.json.
+Pass / Fail objectives and the No errors / ReasonCode / Error lines read a NormalizedResponse built by the
+transaction's response profile (resources/rest/<service>.json). Every other custom line (HttpStatus, Header, Json,
+Body, ResponseTime) is a profile-free check on the raw response, see utils/asserter/rest_checks.
 """
 import json
 import math
@@ -14,6 +15,7 @@ from utils.asserter.abstract_asserter_context import AbstractAsserterContext
 from utils.asserter.asserter import fail_with_tag
 from utils.asserter.error_text_processor import ErrorTextProcessor
 from utils.asserter.report_row_type import ReportRowType
+from utils.asserter.rest_checks import Check, LineFormatError, ResponseView, parse_line
 from utils.asserter.schema_rules_validator import render_grid_csv
 from utils.asserter.text_similarity import get_strings_difference
 from utils.common_variables import tc_error_text, tc_objective, tc_occurrences, tc_rule_id
@@ -40,6 +42,9 @@ def _as_text(value) -> str:
     if value is None:
         return 'null'
     return value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)
+
+
+Failed = pytest.fail.Exception
 
 
 def _system_failure(system_index, message):
@@ -89,6 +94,8 @@ class JsonSingleAsserter:
         self.response = response
         self.profile = profile
         self.normalized: NormalizedResponse = interpreter.interpret(response)
+        self.view = ResponseView.from_response(response)
+        self._collecting = False        # custom_assert: fail lines without tagging, tag once at the end
 
     # --- objectives ---------------------------------------------------------------------------------------------
     def assert_error_doesnt_exist(self, test_case, system_index):
@@ -141,28 +148,63 @@ class JsonSingleAsserter:
         expected = test_case.get(tc_objective)
         if not expected:
             pytest.fail("No expected result found in test case")
-        for line in [part.strip() for part in str(expected).split('\n') if part.strip()]:
-            compact = line.lower().replace(' ', '')
-            value = line.split('-', 1)[1].strip() if '-' in line else None
-            if compact.startswith('httpstatus'):
-                self._require(value, "HttpStatus - <code>")
-                self._assert_http_status(value, system_index)
-            elif compact.startswith('noerrors'):
+        lines = [part.strip() for part in str(expected).split('\n') if part.strip()]
+
+        def resolve(text):
+            return ErrorTextProcessor(text, request_template, template_flow).process_error_text()
+
+        # Parse every line first, so a malformed line fails before anything is reported.
+        planned = [(line, self._plan(line, resolve, request_template is not None)) for line in lines]
+        failures = []
+        self._collecting = True
+        try:
+            for line, run in planned:
+                try:
+                    run(system_index)
+                except Failed as e:
+                    failures.append((line, e.msg))
+        finally:
+            self._collecting = False
+        if failures:
+            details = "\n\n".join(f"[{line}]\n{message}" for line, message in failures)
+            _system_failure(system_index, f"{len(failures)} of {len(lines)} assertion line(s) failed in system "
+                                          f"{system_index}:\n\n{details}")
+
+    def _plan(self, line, resolve, resolve_error_text):
+        """The callable(system_index) that checks one Objective line."""
+        try:
+            check = parse_line(line, resolve)
+        except LineFormatError as e:
+            pytest.fail(f"Invalid assertion '{line}': {e}")
+        if check is not None:
+            return lambda system_index: self._run_check(check, system_index)
+        compact = line.lower().replace(' ', '')
+        value = line.split('-', 1)[1].strip() if '-' in line else None
+        if compact.startswith('noerrors'):
+            def no_errors(system_index):
                 with allure.step(f"Assert no errors found in system {system_index}"):
                     self._assert_succeeded(system_index)
-            elif compact.startswith('reasoncode'):
-                self._require(value, "ReasonCode - <code>")
-                self._assert_reason_code(value, system_index)
-            elif compact.startswith('response'):
-                self._require(value, "Response - path=value;path2=value")
-                self._assert_response_paths(value, system_index)
-            elif compact.startswith('error'):
-                self._require(value, "Error - <message>")
-                if request_template is not None:
-                    value = ErrorTextProcessor(value, request_template, template_flow).process_error_text()
-                self._assert_error_message(value, system_index)
-            else:
-                pytest.fail(f"Unexpected assertion: {line}")
+            return no_errors
+        if compact.startswith('reasoncode'):
+            self._require(value, "ReasonCode - <code>")
+            return lambda system_index: self._assert_reason_code(value, system_index)
+        if compact.startswith('response'):
+            self._require(value, "Response - path=value;path2=value")
+            return lambda system_index: self._assert_response_paths(value, system_index)
+        if compact.startswith('error'):
+            self._require(value, "Error - <message>")
+            message = resolve(value) if resolve_error_text else value
+            return lambda system_index: self._assert_error_message(message, system_index)
+        pytest.fail(f"Unexpected assertion: {line}")
+
+    def _run_check(self, check: Check, system_index):
+        result = check.evaluate(self.view)
+        with allure.step(f"Assert {check.line} in system {system_index}"):
+            allure.attach(f"{result.report()}\n\nHTTP status: {self.view.status}\n\nResponse headers:\n"
+                          f"{self._pretty_headers()}\n\nResponse:\n{self._pretty_body()}",
+                          name=f"{check.attachment_id} - {check.title}", attachment_type=allure.attachment_type.TEXT)
+            if not result.passed:
+                self._fail(system_index, result.failure_message)
 
     # --- checks ---------------------------------------------------------------------------------------------------
     def _assert_succeeded(self, system_index):
@@ -170,15 +212,7 @@ class JsonSingleAsserter:
             self._attach_summary("72bb78 - Request succeeded", "No failed items in the response")
             return
         self._attach_summary("7efb21 - Request did not succeed", self.normalized.describe())
-        _system_failure(system_index, f"Expected success but got: {self.normalized.describe()}")
-
-    def _assert_http_status(self, expected, system_index):
-        actual = self.normalized.http_status
-        with allure.step(f"Assert HTTP status is {expected} in system {system_index}"):
-            allure.attach(f"Expected HTTP status: {expected}\nActual HTTP status: {actual}",
-                          name="f3a1c9 - Check HTTP status", attachment_type=allure.attachment_type.TEXT)
-            if str(actual) != expected:
-                _system_failure(system_index, f"HTTP status is incorrect\nExpected: {expected}\nActual: {actual}")
+        self._fail(system_index, f"Expected success but got: {self.normalized.describe()}")
 
     def _assert_reason_code(self, expected, system_index):
         codes = [o.code for o in self._failures()]
@@ -186,7 +220,7 @@ class JsonSingleAsserter:
             self._attach_summary("418d8f - Check reason code" if expected in codes else "35b0bf - Check reason code",
                                  f"Expected reason code: {expected}\nFailed items' codes: {codes}")
             if expected not in codes:
-                _system_failure(system_index, f"No failed item has reason code '{expected}'. Found: {codes}")
+                self._fail(system_index, f"No failed item has reason code '{expected}'. Found: {codes}")
 
     def _assert_error_message(self, expected, system_index):
         messages = [o.message for o in self._failures()]
@@ -194,14 +228,14 @@ class JsonSingleAsserter:
             allure.attach(f"Expected error message: {expected}\nActual error messages: {messages}",
                           name="d8b2e5 - Check error message", attachment_type=allure.attachment_type.TEXT)
             if not any((m or '').strip() == expected for m in messages):
-                _system_failure(system_index, f"Expected error message doesn't match actual\nExpected: {expected}\n"
+                self._fail(system_index, f"Expected error message doesn't match actual\nExpected: {expected}\n"
                                               f"Actual: {messages}")
 
     def _assert_response_paths(self, pairs, system_index):
         body = self.normalized.body
         with allure.step(f"Assert response values {pairs} in system {system_index}"):
             if not self.normalized.is_json:
-                _system_failure(system_index, "The response is not JSON")
+                self._fail(system_index, "The response is not JSON")
             mismatches, report = [], []
             for pair in [p.strip() for p in pairs.split(';') if p.strip()]:
                 if '=' not in pair:
@@ -217,7 +251,7 @@ class JsonSingleAsserter:
             allure.attach("\n".join(report) + f"\n\nResponse:\n{self._pretty_body()}",
                           name="a3f8b1 - Check response values", attachment_type=allure.attachment_type.TEXT)
             if mismatches:
-                _system_failure(system_index, f"Response values don't match for: {', '.join(mismatches)}")
+                self._fail(system_index, f"Response values don't match for: {', '.join(mismatches)}")
 
     def _assert_occurrences(self, test_case, rule_id, actual, system_index):
         raw = _cell(test_case.get(tc_occurrences))
@@ -252,6 +286,15 @@ class JsonSingleAsserter:
                       f"The response doesn't contain the error text on {len(mismatches)} of {len(rows)} occurrence(s)")
 
     # --- helpers --------------------------------------------------------------------------------------------------
+    def _fail(self, system_index, message):
+        """Fail a check: tagged straight away, or (inside custom_assert) only collected and tagged once at the end."""
+        if self._collecting:
+            pytest.fail(message)
+        _system_failure(system_index, message)
+
+    def _pretty_headers(self) -> str:
+        return "\n".join(f"{name}: {value}" for name, value in self.view.headers.items()) or "(none)"
+
     def _failures(self) -> List[Outcome]:
         """Failed items; a failed response without items (e.g. HTTP 4xx/5xx) counts as one failure."""
         failures = self.normalized.failures

@@ -9,6 +9,7 @@ Syntax (mirrors the XML live-data convention):
 Keys containing '.', '[' or ']' are not addressable.
 """
 import copy
+import json
 import re
 from dataclasses import dataclass
 from typing import Any, Callable, List, Optional
@@ -193,3 +194,139 @@ def _list_container(parent: Any, last: Segment, path: str) -> list:
     if not isinstance(container, list):
         raise JsonPathError(f"'{last}' is not a list while resolving '{path}'")
     return container
+
+
+# --- assertion selectors -------------------------------------------------------------------------------------------
+# select() is the read-only path flavour used by REST assertions. On top of the syntax above it understands
+#     results[*].status            every item of a list
+#     results[?username=X].status  items whose `username` renders as X (the filter key may itself be a path)
+#     $                            the whole document ("$.a" and "a" are the same path)
+# and it is strict: stepping into a key of a list without [n] / [*] / [?..] is an error instead of meaning item 1.
+
+def to_text(value: Any) -> str:
+    """How a JSON value is shown and compared in assertions: strings as-is, everything else as JSON."""
+    if value is None:
+        return 'null'
+    if isinstance(value, str):
+        return value
+    return json.dumps(value, ensure_ascii=False)
+
+
+def has_selector(path: str) -> bool:
+    return '[*]' in (path or '') or '[?' in (path or '')
+
+
+@dataclass(frozen=True)
+class _Selector:
+    kind: str                  # "index" | "all" | "filter"
+    index: int = 0
+    filter_key: str = ""
+    filter_value: str = ""
+
+
+@dataclass(frozen=True)
+class _SelectSegment:
+    key: Optional[str]
+    selectors: tuple
+
+
+_SELECT_SEGMENT = re.compile(r'^([^\[\]]*)((?:\[[^\]]*\])*)$')
+
+
+def _split_top_level(path: str) -> List[str]:
+    """Split on '.' outside brackets, so filter values may contain dots ([?username=HCP.AUTO-1])."""
+    parts, depth, current = [], 0, []
+    for char in path:
+        if char == '[':
+            depth += 1
+        elif char == ']':
+            depth = max(depth - 1, 0)
+        if char == '.' and depth == 0:
+            parts.append(''.join(current))
+            current = []
+        else:
+            current.append(char)
+    parts.append(''.join(current))
+    return parts
+
+
+def _parse_selector(raw: str, path: str) -> _Selector:
+    raw = raw.strip()
+    if raw == '*':
+        return _Selector('all')
+    if raw.isdigit():
+        if int(raw) < 1:
+            raise JsonPathError(f"Indices are 1-based; got [{raw}] in '{path}'")
+        return _Selector('index', index=int(raw))
+    if raw.startswith('?') and '=' in raw:
+        key, value = raw[1:].split('=', 1)
+        if key.strip():
+            return _Selector('filter', filter_key=key.strip(), filter_value=value.strip())
+    raise JsonPathError(f"Invalid selector '[{raw}]' in '{path}'. Use [n], [*] or [?key=value]")
+
+
+def _parse_select_path(path: str) -> List[_SelectSegment]:
+    segments = []
+    for raw in _split_top_level(path):
+        raw = raw.strip()
+        match = _SELECT_SEGMENT.match(raw)
+        if not raw or not match:
+            raise JsonPathError(f"Invalid JSON path segment '{raw}' in '{path}'")
+        key = match.group(1).strip() or None
+        selectors = tuple(_parse_selector(s, path) for s in re.findall(r'\[([^\]]*)\]', match.group(2)))
+        if key is None and not selectors:
+            raise JsonPathError(f"Invalid JSON path segment '{raw}' in '{path}'")
+        segments.append(_SelectSegment(key, selectors))
+    return segments
+
+
+def _filter_matches(item: Any, selector: _Selector) -> bool:
+    try:
+        found = select(item, selector.filter_key)
+    except JsonPathError:
+        return False
+    return any(to_text(value) == selector.filter_value for _, value in found)
+
+
+def _apply_segment(label: str, value: Any, segment: _SelectSegment, path: str) -> List[tuple]:
+    if segment.key is not None:
+        if isinstance(value, list):
+            shown = label or '$'
+            raise JsonPathError(f"'{shown}' is a list; use {shown}[n], {shown}[*] or {shown}[?key=value] "
+                                f"before '.{segment.key}' (in '{path}')")
+        if not isinstance(value, dict) or segment.key not in value:
+            return []
+        label = f"{label}.{segment.key}" if label else segment.key
+        value = value[segment.key]
+    items = [(label, value)]
+    for selector in segment.selectors:
+        selected = []
+        for item_label, item in items:
+            if not isinstance(item, list):
+                continue
+            if selector.kind == 'index':
+                if selector.index <= len(item):
+                    selected.append((f"{item_label}[{selector.index}]", item[selector.index - 1]))
+                continue
+            for position, element in enumerate(item, start=1):
+                if selector.kind == 'all' or _filter_matches(element, selector):
+                    selected.append((f"{item_label}[{position}]", element))
+        items = selected
+    return items
+
+
+def select(doc: Any, path: str) -> List[tuple]:
+    """All (concrete path, value) pairs the path resolves to; [] when nothing matches.
+
+    Concrete paths are 1-based (results[2].status). Raises JsonPathError for a malformed path or for a key step
+    on a list (strict traversal).
+    """
+    path = (path or '').strip()
+    if path.startswith('$'):
+        path = path[1:].lstrip('.')
+    if not path:
+        return [('$', doc)]
+    current = [('', doc)]
+    for segment in _parse_select_path(path):
+        current = [pair for label, value in current for pair in _apply_segment(label, value, segment, path)]
+    return [(label or '$', value) for label, value in current]

@@ -525,10 +525,147 @@ substitutable (LSP) without inventing meanings for them.
 | `No errors` | Same as `Pass` |
 | `ReasonCode - LAST_SENDER` | Some failed outcome has this code |
 | `Error - <text>` | Some failed outcome's message matches the text |
-| `Response - path=value;path2=value` | JSON path assertions on the raw body (`results[1].status=SUCCESS`, `received=1`) |
+| `Response - path=value;path2=value` | JSON path assertions on the raw body (`results[1].status=SUCCESS`, `received=1`). Superseded by `Json` lines (§8.5) |
 
 **Dual-system responses** (`[old, new]`) are checked per system with the existing `system_index` labelling, the
 same way `XMLAsserterContext` dispatches.
+
+### 8.5 Profile-free assertions
+
+**Problem.** The §8.4 lines are tied to MDM's response shape. `ReasonCode` and `Error` only read what a response
+profile extracts, and `Response - path=value` is the only generic check: equality only, compared as text, no
+wildcards, and it breaks when a value contains `;` or `=`. A tester can't say "some item has this username", "this
+key is absent", "the header is JSON" or "the response is under 2 s" for an API with a different shape.
+
+**Goal.** A set of custom-assert lines that work on the **raw response** (status, headers, body, timing) of any REST
+API, with no response profile involved. The profile-based lines (`No errors`, `ReasonCode`, `Error`) and the
+`Pass`/`Fail` objectives are unchanged.
+
+#### 8.5.1 Lines
+
+One check per line in the Objective cell, keeping the existing `Keyword - arguments` convention. Keywords are
+matched case-insensitively, ignoring spaces.
+
+| Line | Checks |
+|---|---|
+| `HttpStatus - 201` | Exact status (unchanged) |
+| `HttpStatus - 2xx` / `HttpStatus - 400, 422` | Status class, or one of a list |
+| `Header - <name> <op> <value>` | A response header (name matched case-insensitively) |
+| `Json - <path> <op> [<value>]` | A value in the JSON body (§8.5.2, §8.5.3) |
+| `Body - <op> <value>` | The raw body text, for non-JSON responses (`contains`, `matches`, `=`) |
+| `ResponseTime - < 2000` | Milliseconds, from `response_time` that `RestClient` already records |
+| `Response - path=value;path2=value` | Kept as is for existing rows; new rows should use `Json` |
+
+Example Objective cell:
+
+```
+HttpStatus - 200
+Header - Content-Type contains application/json
+Json - results count = 2
+Json - results[*].status all = SUCCESS
+Json - results[?username={{TEMPLATE.username}}].reasonCode = LAST_SENDER
+Json - results[1].password !exists
+ResponseTime - < 3000
+```
+
+#### 8.5.2 Paths
+
+The same `json_path` syntax as test data (dot notation, 1-based indices), plus two selectors that are **only valid in
+assertions**:
+
+| Selector | Meaning | Example |
+|---|---|---|
+| `[*]` | Every item of the list | `results[*].status` |
+| `[?key=value]` | Items whose `key` equals `value` (compared as text) | `users[?username=HCP.AUTO-1].licenses` |
+
+- A selector path resolves to **zero or more** values. A path without selectors resolves to exactly one value or is
+  missing.
+- **Strict traversal:** going through a list without an index or selector is an error
+  (`'results' is a list; use results[n], results[*] or results[?key=value]`). This replaces the template engine's
+  "a bare list key means item 1" for `Json` lines, which can make an assertion pass against the wrong item. The
+  legacy `Response` line keeps its old behaviour.
+- The empty path `$` means the whole body (`Json - $ type array`).
+
+#### 8.5.3 Operators
+
+| Operator | Passes when | Value |
+|---|---|---|
+| `=` / `!=` | Equal / not equal | required |
+| `contains` / `!contains` | Text contains the value; for an array, an element equals it | required |
+| `matches` | Full regex match (Python `re.fullmatch`) on the text | required |
+| `in` | Equal to one of a comma-separated list | required |
+| `>` `>=` `<` `<=` | Numeric comparison (fails clearly if either side isn't a number) | required |
+| `exists` / `!exists` | The path resolves / doesn't resolve | none |
+| `empty` / `!empty` | `null`, `""`, `[]` or `{}` / anything else | none |
+| `type` | One of `string`, `number`, `integer`, `boolean`, `null`, `array`, `object` | required |
+| `count <op>` | Applied to the number of values: the list length for a plain path, the number of matches for a selector path | required |
+
+**Value comparison.**
+
+- The actual value is rendered as text the way `Response` does today (`true`, `null`, `5`, strings as-is), and an
+  unquoted expected value is compared with that text. `received = 1` passes for `1` and `"1"`.
+- A value in double quotes must also be a JSON **string**: `id = "5"` fails on the number `5`. Use `= ""` for an
+  empty string.
+- Everything after the operator is the value, untouched: spaces, `;`, `=` and `-` are all allowed.
+- Values go through `ErrorTextProcessor` first, so `{{TEMPLATE.x}}`, `{{PRE_TEMPLATE.<Step>.x}}` and
+  `{{CUSTOM.fn()}}` work as they do in `Error -` lines.
+
+**Quantifiers for selector paths.** By default a selector path passes when **any** value passes (`!exists` passes
+when there are none). Write `all` before the operator to require every value to pass; an empty match then fails
+rather than passing vacuously (`results[*].status all = SUCCESS`).
+
+**Parsing.** `<path>` is the first whitespace-delimited token. Then an optional `all`, then the operator (the
+longest match from the table), then the value (the rest of the line, trimmed). A malformed line fails the test with
+the expected format, as the SOAP lines do.
+
+#### 8.5.4 Reporting
+
+- Each line is its own Allure step, `Assert <line> in system N`. It attaches the expected value, the actual value(s)
+  with their concrete paths (`results[2].status = FAILED`) and the pretty response.
+- **All lines are evaluated before failing**, and the failure lists every line that didn't pass. A REST response is
+  cheap to check again, and seeing every mismatch in one run saves reruns. (SOAP `custom_assert` stops at the first
+  failure; this deliberately differs. See §17.)
+- Failures carry the usual `System N Failure` tag, so CSV/Azure reporting and ADO dedup are unaffected.
+- New attachment IDs: `c41e07` (header), `7a9d52` (JSON path), `e2f610` (body), `5b83cd` (response time). The
+  existing `f3a1c9` (HTTP status) and `a3f8b1` (legacy `Response`) are kept.
+- Every line is parsed before any runs, so a malformed line fails the row straight away
+  (`Invalid assertion '<line>': ...`) with nothing half-reported.
+- The final failure reads `N of M assertion line(s) failed in system S`, then `[line]` + reason / expected / actual
+  for each failed line. Profile-based lines (`No errors`, `ReasonCode`, `Error`, `Response`) take part in the same
+  collection; they're only tagged once, at the end.
+
+#### 8.5.5 Code layout (Open/Closed)
+
+```
+utils/rest/response/json_path.py        # + select(doc, path) -> list[(concrete_path, value)] for [*] / [?k=v];
+                                        #   get/set/remove/repeat unchanged (templates keep their semantics)
+utils/asserter/rest_checks/
+    __init__.py                         # Check, CheckResult, LineFormatError, ResponseView, parse_line
+    response_view.py                    # ResponseView: status, headers (case-insensitive), body, is_json, time_ms;
+                                        #   built from the raw response dict only (no profile)
+    operators.py                        # name -> Operator(compare(actual, expected) -> bool, needs_value)
+    checks.py                           # Check ABC: evaluate(view) -> CheckResult(passed, expected, actuals, detail)
+                                        #   HttpStatusCheck, HeaderCheck, JsonPathCheck, BodyCheck, ResponseTimeCheck
+    line_parser.py                      # keyword registry: "header" -> HeaderCheck.parse, ...
+```
+
+`HttpStatus` moved from `JsonSingleAsserter` into `HttpStatusCheck`; its message (`HTTP status is incorrect`) and
+attachment ID are unchanged.
+
+- `JsonSingleAsserter.custom_assert` keeps `No errors`, `ReasonCode` and `Error` (profile-based) and hands every
+  other line to `line_parser.parse(line)`. It runs the resulting checks and reports them as in §8.5.4.
+- A new keyword is a new `Check` class plus one registry line. A new operator is one entry in `operators.py`. The
+  asserter and the parser don't change.
+- `ResponseView` is built from the response dict `RestClient` already returns (`status_code`, `response_headers`,
+  `content`, `response_time`), so no change to sending.
+
+#### 8.5.6 Out of scope for this step
+
+- JSON Schema validation (`Schema - <file>`): needs the `jsonschema` package, which isn't in `requirements.txt` or
+  the bundled runtime. It fits as one more `Check` later.
+- Full JSONPath/JMESPath syntax: `[*]` and `[?key=value]` cover the common cases without a new dependency or a
+  second path syntax next to the one testers already use in test data.
+- Response profiles (§8.2): unchanged.
 
 ---
 
@@ -785,6 +922,11 @@ environment variable with that name.`
    - JSON pretty-printing: REST Allure attachments were already pretty JSON, so the Batch results views needed no
      change; `utils.xml_utils.format_xml` (Manual/Encoder "Format XML" buttons) now also formats JSON.
    - Help tab: new "REST Transactions" section; the three new functions are listed under Custom Functions.
+5. **Profile-free assertions (§8.5).** `json_path.select`, `rest_checks` package, `custom_assert` hand-off, Help tab
+   update, unit tests (`test_json_path.py` selectors and strict traversal, `test_rest_checks.py` per operator, check
+   and parse error, `test_json_asserter.py` hand-off and collect-all reporting).
+   **Status: done.** 130 new cases in `tests/test_rest_checks.py`, 4 in `tests/test_json_asserter.py`; existing
+   tests unchanged.
 
 ---
 
@@ -801,3 +943,8 @@ environment variable with that name.`
    existing hand-written SOAP mappers are not modified to call REST steps.
 7. **One shared variables list per flow, latest name wins**, which is the same behaviour SOAP full scenarios have
    today.
+8. *(§8.5)* REST custom-assert lines **evaluate every line before failing**; SOAP keeps stopping at the
+   first failure.
+9. *(§8.5)* `Json` lines use **strict list traversal** (no implicit `[1]`); the legacy `Response` line and
+   templates keep the implicit first item.
+10. *(§8.5)* Unquoted values compare as **text**; quoted values also require a JSON string.
