@@ -1056,6 +1056,11 @@ MDM TRANSACTIONS
   mdm useradd, mdm useradd batch, mdm bulk users insert
   mdm licenseadd, mdm licenseremove, mdm licenserevoke,
   mdm reset, mdm userremove, mdm userrevoke   (mdm useradd runs first)
+  mdm licenseadd removed user / revoked user,
+  mdm reset removed user / revoked user        (useradd, then userremove /
+                                                userrevoke, then the request)
+  mdm licenseremove removed license            (useradd, licenseremove of
+                                                license_1, then the same again)
   mdm useradd payer, mdm useradd provider     (one T001 / TF001 license)
 
   useradd creates HCP.AUTO-<digits> with licences T001_Malaffi and
@@ -1067,6 +1072,9 @@ MDM TRANSACTIONS
                   | Fail | MISSING_FIELD
     mdm licenseremove | Precondition MdmUserAdd.<licenses[2]>=0
                   | Fail | LAST_SENDER
+    mdm reset removed user | Fail | USER_NOT_ACTIVE
+                  (Precondition prefix MdmUserRemove / MdmUserRevoke /
+                   MdmLicenseRemove reaches the middle step)
     mdm bulk users insert | Test Data <users[1].passwordHash>=0
                   | HttpStatus - 422
                     Error - passwordHash is required
