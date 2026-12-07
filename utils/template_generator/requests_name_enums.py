@@ -132,6 +132,12 @@ class RequestsName(Enum):
     mdm_reset = 'mdm reset'
     mdm_userremove = 'mdm userremove'
     mdm_userrevoke = 'mdm userrevoke'
+    # The same requests on a user / licence taken away first (useradd -> userremove|userrevoke|licenseremove -> request)
+    mdm_licenseadd_removed_user = 'mdm licenseadd removed user'
+    mdm_licenseadd_revoked_user = 'mdm licenseadd revoked user'
+    mdm_reset_removed_user = 'mdm reset removed user'
+    mdm_reset_revoked_user = 'mdm reset revoked user'
+    mdm_licenseremove_removed_license = 'mdm licenseremove removed license'
 
 
 class RequestPrefix(Enum):

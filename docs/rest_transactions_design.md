@@ -738,8 +738,8 @@ The same steps as for a SOAP request:
 2. Add the name to `RequestsName` and the Precondition prefix to `RequestPrefix`.
 3. Add a sender: a `SendRestRequest` subclass with `name`, `path`, `method` and `response_profile`
    (`utils/request_sender/send_mdm_request.py` for MDM).
-4. Add a mapper in `request_mapper.py` (`MdmRequest` for a single request, `MdmUserRequest`-style for one with a
-   prerequisite) and its `elif` in `do_requests()`.
+4. Add a mapper in `request_mapper.py` (`MdmRequest` for a single request, `MdmUserRequest`-style for one with
+   prerequisites, listed in its `steps`) and its `elif` in `do_requests()`.
 
 A new service also needs `resources/rest/<service>.json` (`base_urls`, `auth`, `response_profiles`) and a sender
 base class with `service = "<service>"`.
@@ -762,6 +762,13 @@ base class with `service = "<service>"`.
 | `mdm userremove` | `/users/credentials/revoke/userremove` | `mdm_credentials` | useradd |
 | `mdm userrevoke` | `/users/credentials/revoke/userrevoke` | `mdm_credentials` | useradd |
 | `mdm useradd payer` / `mdm useradd provider` | `/users/credentials/useradd` | `mdm_credentials` | — |
+| `mdm licenseadd removed user` / `revoked user` | `/users/credentials/senders/licenseadd` | `mdm_credentials` | useradd → userremove / userrevoke |
+| `mdm reset removed user` / `revoked user` | `/users/credentials/reset` | `mdm_credentials` | useradd → userremove / userrevoke |
+| `mdm licenseremove removed license` | `/users/credentials/senders/licenseremove` | `mdm_credentials` | useradd → licenseremove (license_1) |
+
+The chained mappers set `steps` on `MdmUserRequest` (`MDM_USERADD_STEP`, `MDM_USERREMOVE_STEP`, ...). Each step must
+succeed, passes its variables on, and takes Precondition entries with its own prefix (`MdmUserAdd.`,
+`MdmUserRemove.`, `MdmUserRevoke.`, `MdmLicenseRemove.`). They cover `USER_NOT_ACTIVE` and `SENDER_NOT_ACTIVE`.
 
 Mappers: `MdmBulkUsersInsert`, `MdmUserAdd`, … in `request_mapper.py`; senders in `send_mdm_request.py`.
 

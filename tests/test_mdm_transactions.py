@@ -17,7 +17,8 @@ from utils.rest.registry import reset_rest_registry
 
 ALL = ["mdm bulk users insert", "mdm useradd", "mdm useradd batch", "mdm licenseadd", "mdm licenseremove",
        "mdm licenserevoke", "mdm reset", "mdm userremove", "mdm userrevoke", "mdm useradd payer",
-       "mdm useradd provider"]
+       "mdm useradd provider", "mdm licenseadd removed user", "mdm licenseadd revoked user", "mdm reset removed user",
+       "mdm reset revoked user", "mdm licenseremove removed license"]
 SUCCESS = {"received": 1, "succeeded": 1, "failed": 0, "results": [{"status": "SUCCESS"}]}
 
 
@@ -84,6 +85,36 @@ def test_dependent_steps_target_the_created_user(monkeypatch, name, path, licenc
     if name == "mdm reset":
         assert body["passwordHash"] != useradd["passwordHash"]           # new password, no PASSWORD_REUSED
     assert "{{" not in json.dumps(body)
+
+
+@pytest.mark.parametrize("name,middle,path", [
+    ("mdm licenseadd removed user", "/users/credentials/revoke/userremove", "/users/credentials/senders/licenseadd"),
+    ("mdm licenseadd revoked user", "/users/credentials/revoke/userrevoke", "/users/credentials/senders/licenseadd"),
+    ("mdm reset removed user", "/users/credentials/revoke/userremove", "/users/credentials/reset"),
+    ("mdm reset revoked user", "/users/credentials/revoke/userrevoke", "/users/credentials/reset"),
+    ("mdm licenseremove removed license", "/users/credentials/senders/licenseremove",
+     "/users/credentials/senders/licenseremove"),
+])
+def test_steps_before_the_request_under_test(monkeypatch, name, middle, path):
+    sent, body, template_flow = run(name, monkeypatch)
+    assert [s.path for s in sent] == ["/users/credentials/useradd", middle, path]
+    useradd, middle_body = template_flow[0][1], template_flow[1][1]
+    assert middle_body["username"] == body["username"] == useradd["username"]
+    assert len({useradd["requestId"], middle_body["requestId"], body["requestId"]}) == 3
+    if name == "mdm licenseremove removed license":
+        assert body["licenses"][0]["licenseNumber"] == middle_body["licenses"][0]["licenseNumber"] == "T001_Malaffi"
+    assert "{{" not in json.dumps(body)
+
+
+def test_precondition_reaches_the_middle_step(monkeypatch):
+    _, _, template_flow = run("mdm reset removed user", monkeypatch,
+                              preconditions="MdmUserAdd.<licenses[2]>=0;MdmUserRemove.reason=gone")
+    assert len(template_flow[0][1]["licenses"]) == 1 and template_flow[1][1]["reason"] == "gone"
+
+
+def test_unknown_precondition_prefix_is_rejected(monkeypatch):
+    with pytest.raises(Exception, match="Unconsumed precondition"):
+        run("mdm reset removed user", monkeypatch, preconditions="MdmUserRevoke.reason=x")
 
 
 def test_precondition_and_test_data(monkeypatch):

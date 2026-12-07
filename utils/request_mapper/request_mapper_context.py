@@ -20,7 +20,7 @@ from utils.request_mapper.request_mapper import PriorRequest, PersonRegister, Pr
 from utils.template_generator.requests_name_enums import RequestsName
 from utils.request_mapper.request_mapper import MdmBulkUsersInsert, MdmUserAdd, MdmUserAddBatch, MdmUserAddPayer, \
     MdmUserAddProvider, MdmLicenseAdd, MdmLicenseRemove, MdmLicenseRevoke, MdmReset, MdmUserRemove, MdmUserRevoke, \
-    MdmPersonRegister, MdmPriorRequest, MdmPriorAuthorization, MdmClaimSubmission, MdmRemittanceAdvice
+    MdmPersonRegister, MdmPriorRequest, MdmPriorAuthorization, MdmClaimSubmission, MdmRemittanceAdvice,     MdmLicenseAddRemovedUser, MdmLicenseAddRevokedUser, MdmResetRemovedUser, MdmResetRevokedUser,     MdmLicenseRemoveRemovedLicense
 
 
 def do_requests(under_test_request, prerequisites):
@@ -160,6 +160,16 @@ def do_requests(under_test_request, prerequisites):
         return MdmUserRemove(prerequisites=prerequisites)
     elif under_test_request.lower() == RequestsName.mdm_userrevoke.value:
         return MdmUserRevoke(prerequisites=prerequisites)
+    elif under_test_request.lower() == RequestsName.mdm_licenseadd_removed_user.value:
+        return MdmLicenseAddRemovedUser(prerequisites=prerequisites)
+    elif under_test_request.lower() == RequestsName.mdm_licenseadd_revoked_user.value:
+        return MdmLicenseAddRevokedUser(prerequisites=prerequisites)
+    elif under_test_request.lower() == RequestsName.mdm_reset_removed_user.value:
+        return MdmResetRemovedUser(prerequisites=prerequisites)
+    elif under_test_request.lower() == RequestsName.mdm_reset_revoked_user.value:
+        return MdmResetRevokedUser(prerequisites=prerequisites)
+    elif under_test_request.lower() == RequestsName.mdm_licenseremove_removed_license.value:
+        return MdmLicenseRemoveRemovedLicense(prerequisites=prerequisites)
     else:
         return DefaultAbstractRequest(prerequisites=prerequisites, request_name=under_test_request)
 

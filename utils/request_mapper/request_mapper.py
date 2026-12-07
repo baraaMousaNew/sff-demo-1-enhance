@@ -2854,24 +2854,39 @@ class MdmUserAddProvider(MdmRequest):
     request_name, prefix, sender = RequestsName.mdm_useradd_provider.value, RequestPrefix.mdm_useradd_provider.value, SendMdmUserAdd
 
 
+MDM_USERADD_STEP = (RequestsName.mdm_useradd.value, RequestPrefix.mdm_useradd.value, SendMdmUserAdd)
+MDM_USERREMOVE_STEP = (RequestsName.mdm_userremove.value, RequestPrefix.mdm_userremove.value, SendMdmUserRemove)
+MDM_USERREVOKE_STEP = (RequestsName.mdm_userrevoke.value, RequestPrefix.mdm_userrevoke.value, SendMdmUserRevoke)
+MDM_LICENSEREMOVE_STEP = (RequestsName.mdm_licenseremove.value, RequestPrefix.mdm_licenseremove.value,
+                          SendMdmLicenseRemove)
+
+
 class MdmUserRequest(MdmRequest):
-    """An MDM transaction on an existing user: 'mdm useradd' runs first (Precondition prefix MdmUserAdd) and its
-    variables (username, license_1, ...) are passed to the request under test, like PriorRequest after PersonRegister."""
+    """An MDM transaction on an existing user: the `steps` run first, in order, and their variables (username,
+    license_1, ...) are passed on to the next step and to the request under test, like PriorRequest after
+    PersonRegister. Each step is (request name, Precondition prefix, sender) and must succeed. The default is just
+    'mdm useradd' (prefix MdmUserAdd); e.g. useradd + userremove sends the request under test as a removed user."""
+    steps = (MDM_USERADD_STEP,)
 
     def do_request(self, system: Systems, live_data=None):
         if self._should_use_single_request():
             return super().do_request(system=system, live_data=live_data)
         if self.request_template is None:
-            useradd_live_data, remaining = extract_step_live_data(self.prerequisites, RequestPrefix.mdm_useradd.value)
+            remaining = self.prerequisites
+            step_live_data = []
+            for _, prefix, _ in self.steps:
+                step_data, remaining = extract_step_live_data(remaining, prefix)
+                step_live_data.append(step_data)
             if remaining:
                 raise Exception(f"Unconsumed precondition entries (no matching step in this flow): {remaining}")
-            with allure.step("Get mdm useradd request"):
-                useradd_template, variables, useradd_live_data = GetRequestTemplate().get_template_request(
-                    request_name=RequestsName.mdm_useradd.value, live_data=useradd_live_data)
-                self._record_template(RequestPrefix.mdm_useradd.value, useradd_template)
-            useradd_response = SendRequestContext().send_request(system, SendMdmUserAdd(useradd_template,
-                                                                                         useradd_live_data))
-            JsonAsserterContext(useradd_response, SendMdmUserAdd.profile()).assert_no_errors()
+            variables = None
+            for (request_name, prefix, sender), step_data in zip(self.steps, step_live_data):
+                with allure.step(f"Get {request_name} request"):
+                    step_template, variables, step_data = GetRequestTemplate().get_template_request(
+                        request_name=request_name, variables=variables, live_data=step_data)
+                    self._record_template(prefix, step_template)
+                step_response = SendRequestContext().send_request(system, sender(step_template, step_data))
+                JsonAsserterContext(step_response, sender.profile()).assert_no_errors()
             with allure.step(f"Get {self.request_name} request"):
                 self.request_template, variables, self.live_data = GetRequestTemplate().get_template_request(
                     request_name=self.request_name, variables=variables, live_data=live_data)
@@ -2902,6 +2917,27 @@ class MdmUserRemove(MdmUserRequest):
 
 class MdmUserRevoke(MdmUserRequest):
     request_name, prefix, sender = RequestsName.mdm_userrevoke.value, RequestPrefix.mdm_userrevoke.value, SendMdmUserRevoke
+
+
+# The same requests sent after the user or licence was taken away (USER_NOT_ACTIVE / SENDER_NOT_ACTIVE cases).
+class MdmLicenseAddRemovedUser(MdmLicenseAdd):
+    steps = (MDM_USERADD_STEP, MDM_USERREMOVE_STEP)
+
+
+class MdmLicenseAddRevokedUser(MdmLicenseAdd):
+    steps = (MDM_USERADD_STEP, MDM_USERREVOKE_STEP)
+
+
+class MdmResetRemovedUser(MdmReset):
+    steps = (MDM_USERADD_STEP, MDM_USERREMOVE_STEP)
+
+
+class MdmResetRevokedUser(MdmReset):
+    steps = (MDM_USERADD_STEP, MDM_USERREVOKE_STEP)
+
+
+class MdmLicenseRemoveRemovedLicense(MdmLicenseRemove):
+    steps = (MDM_USERADD_STEP, MDM_LICENSEREMOVE_STEP)
 
 
 MDM_PAYER = "payer"
