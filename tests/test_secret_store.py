@@ -4,7 +4,6 @@ import sys
 
 import pytest
 
-from gui.secrets_tab import STATUS_ENV, STATUS_MISSING, STATUS_SAVED, secret_status, validate_rows
 from tests.rest_fixtures import make_registry, service_config
 from utils.rest.auth.auth_provider import AuthError
 from utils.rest.auth.auth_provider_factory import RequiredSecret, required_secrets
@@ -82,11 +81,12 @@ def test_required_secrets_from_registry(tmp_path):
 
 
 def test_status_and_row_validation():
-    assert secret_status("A", {"A"}, environ={}) == STATUS_SAVED
-    assert secret_status("A", {"A"}, environ={"A": "x"}) == STATUS_ENV
-    assert secret_status("B", {"A"}, environ={}) == STATUS_MISSING
-    assert validate_rows([(" A ", " v "), ("", "")]) == {"A": "v"}
+    tab = pytest.importorskip("gui.secrets_tab", reason="GUI packages (customtkinter) not installed, e.g. in CI")
+    assert tab.secret_status("A", {"A"}, environ={}) == tab.STATUS_SAVED
+    assert tab.secret_status("A", {"A"}, environ={"A": "x"}) == tab.STATUS_ENV
+    assert tab.secret_status("B", {"A"}, environ={}) == tab.STATUS_MISSING
+    assert tab.validate_rows([(" A ", " v "), ("", "")]) == {"A": "v"}
     for rows, match in [([("", "v")], "no name"), ([("A B", "v")], "spaces"),
                         ([("A", "1"), ("A", "2")], "twice"), ([("A", " ")], "no value")]:
         with pytest.raises(ValueError, match=match):
-            validate_rows(rows)
+            tab.validate_rows(rows)
