@@ -151,6 +151,7 @@ def test_error_text_resolves_template_values(profiles):
     ("HttpStatus - 422\nError - passwordHash is required", BULK_422),
     ("Response - status=1;errors[1].message=passwordHash is required", BULK_422),
     ("No errors\nResponse - results[1].id=1;results[1].reasonCode=null", OK),
+    ("Response - results[1].reasonCode=<null>", OK),
     ("ReasonCode - LAST_SENDER\nHttp Status - 200", LAST_SENDER),
 ])
 def test_custom_assert_passes(profiles, lines, resp):
@@ -163,6 +164,8 @@ def test_custom_assert_passes(profiles, lines, resp):
     ("Error - other", "doesn't match"),
     ("Response - status=0", "status"),
     ("Response - missing=1", "missing"),
+    ("Response - status=<empty>", "status"),
+    ("Response - status=<null>", "status"),
     ("No errors", "Expected success"),
     ("ReasonCode - X", "reason code 'X'"),
     ("Something", "Unexpected assertion"),

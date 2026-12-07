@@ -47,6 +47,16 @@ def test_live_data_literals(template_file):
     assert remaining is None
 
 
+@pytest.mark.parametrize("token,expected", [
+    ("<empty>", ""), ("{EMPTY}", ""), ("(empty)", ""), ("[Empty]", ""),
+    ("<null>", None), ("{null}", None), ("(NULL)", None), ("[null]", None),
+])
+def test_live_data_empty_and_null_keywords(template_file, token, expected):
+    body, _, remaining = build(template_file, f"username={token}")
+    assert body["username"] == expected if expected is not None else body["username"] is None
+    assert remaining is None
+
+
 def test_live_data_variables_and_custom_with_current_value(template_file):
     body, variables, _ = build(template_file, "licenses[1].facilityNameEn={{VAR.username}}")
     assert body["licenses"][0]["facilityNameEn"] == body["username"]

@@ -16,6 +16,7 @@ from utils.asserter.asserter import fail_with_tag
 from utils.asserter.error_text_processor import ErrorTextProcessor
 from utils.asserter.report_row_type import ReportRowType
 from utils.asserter.rest_checks import Check, LineFormatError, ResponseView, parse_line
+from utils.asserter.rest_checks.operators import value_equals
 from utils.asserter.schema_rules_validator import render_grid_csv
 from utils.asserter.text_similarity import get_strings_difference
 from utils.common_variables import tc_error_text, tc_objective, tc_occurrences, tc_rule_id
@@ -23,6 +24,7 @@ from utils.rest.registry import ResponseProfile
 from utils.rest.response import json_path
 from utils.rest.response.normalized_response import NormalizedResponse, Outcome
 from utils.rest.response.response_interpreter import ResponseInterpreter, create_interpreter
+from utils.template_generator.common_variables import enclosed_keyword
 
 
 def _cell(value) -> str:
@@ -250,11 +252,13 @@ class JsonSingleAsserter:
                     pytest.fail(f"Invalid response pair '{pair}'. Use the format path=value")
                 path, expected = (part.strip() for part in pair.split('=', 1))
                 try:
-                    actual = _as_text(json_path.get(body, path))
+                    raw = json_path.get(body, path)
+                    actual = _as_text(raw)
+                    matched = value_equals(raw, expected) if enclosed_keyword(expected) else actual == expected
                 except json_path.JsonPathError as e:
-                    actual = f"(missing: {e})"
+                    actual, matched = f"(missing: {e})", False
                 report.append(f"{path}: expected '{expected}', actual '{actual}'")
-                if actual != expected:
+                if not matched:
                     mismatches.append(path)
             allure.attach("\n".join(report) + f"\n\nResponse:\n{self._pretty_body()}",
                           name="a3f8b1 - Check response values", attachment_type=allure.attachment_type.TEXT)

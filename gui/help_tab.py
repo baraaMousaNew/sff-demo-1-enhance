@@ -244,8 +244,9 @@ RULE 1 — SIMPLE ELEMENT REPLACEMENT
 
   Example:  Body.Request.PersonInfo.firstName=John
 
-  Special keywords (case-insensitive, with any bracket style):
-    {empty}   or  <empty>   →  Sets element text to an empty string
+  Special keywords (case-insensitive, with any bracket style; <...> is the
+  convention, {...} (...) [...] also work):
+    <empty>   or  {empty}   →  Sets element text to an empty string
     {valid}   or  <valid>   →  Sets element to a predefined valid value
     {invalid} or  <invalid> →  Sets element to a predefined invalid value
 
@@ -331,7 +332,7 @@ FULL EXAMPLE
 
   <claim>=2; claim[1].diagnosisCode=A00.0; claim[2].diagnosisCode=B01;
   serviceDate={{DATE(YYYY-MM-DD)}}; memberId={{EXTRACT.memberId}};
-  requestId={{UUID()}}; notes={empty}
+  requestId={{UUID()}}; notes=<empty>
 
   What happens:
     1. The <claim> element is duplicated twice.
@@ -969,8 +970,9 @@ TEST DATA / PRECONDITION SYNTAX (JSON)
   A bare list key means its first item: licenses.facilityNameEn
 
     username=HCP.X                 set a value (creates the key if needed)
-    username={empty}               ""
-    isLocked={null}                JSON null
+    username=<empty>               ""
+    isLocked=<null>                JSON null
+                                   (any bracket style and case: {EMPTY}, (null), ...)
     count={json:5}                 raw JSON literal (also {json:true}, {json:[]})
     username={{VAR.x}}             placeholders work as for XML
     <licenses[1]>=3                3 licence items, copies regenerated
@@ -1027,6 +1029,9 @@ OBJECTIVES
   Values are compared as text (received = 1 matches 1 and "1"); a
   quoted value must also be a JSON string: id = "5". Everything after the
   operator is the value, so ; = - and spaces are fine.
+  <empty> and <null> mean the same as in Test Data (any bracket style):
+    username = <empty>   exactly ""      (empty also accepts null, [], {})
+    note = <null>        exactly JSON null (not the text "null")
   Values and filters can use {{TEMPLATE.path}} / {{PRE_TEMPLATE.Prefix.path}}.
 
   Examples:
@@ -1058,7 +1063,7 @@ MDM TRANSACTIONS
   In Single API mode give username=<existing user> in Test Data.
 
   Examples:
-    mdm useradd   | Test Data licenses[1].facilityNameEn={empty}
+    mdm useradd   | Test Data licenses[1].facilityNameEn=<empty>
                   | Fail | MISSING_FIELD
     mdm licenseremove | Precondition MdmUserAdd.<licenses[2]>=0
                   | Fail | LAST_SENDER

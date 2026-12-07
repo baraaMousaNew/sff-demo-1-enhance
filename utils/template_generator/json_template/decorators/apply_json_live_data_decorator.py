@@ -1,9 +1,9 @@
 """Apply test data (live data) to a JSON body. Same syntax as the XML pipeline plus JSON-only literals.
 
     path=value              set a value (creates the key when its parent object exists)
-    path={empty}            ""
+    path=<empty>            ""          (also {empty}, (empty), [empty]; any case)
     path={{CUSTOM.fn(value)}} / {{VAR.x}}   evaluated like XML leaves (`value` = current value)
-    path={null}             JSON null
+    path=<null>             JSON null   (also {null}, (null), [null]; any case)
     path={json:<literal>}   raw JSON literal, e.g. {json:true}, {json:5}, {json:[]}
     <path>=N                make the list item appear N times (copies regenerated from the template)
     <path>=0                remove the key or list item
@@ -17,11 +17,11 @@ from typing import Callable, List, Optional
 import allure
 
 from utils.rest.response import json_path
+from utils.template_generator.common_variables import NULL_KEYWORD, enclosed_keyword
 from utils.template_generator.decorators.base_decorator import BaseDecorator
 from utils.template_generator.live_data_strategy.leaf_elements.leaf_elements import LeafValueContext
 
 _STRUCTURAL = re.compile(r'^<(.+)>$')
-_NULL = re.compile(r'^\{null\}$', re.IGNORECASE)
 _JSON_LITERAL = re.compile(r'^\{json:(.*)\}$', re.IGNORECASE | re.DOTALL)
 
 
@@ -46,7 +46,7 @@ def split_live_data(live_data: Optional[str]) -> List[tuple]:
 
 
 def leaf_value(raw_value: str, current, variables):
-    if _NULL.match(raw_value):
+    if enclosed_keyword(raw_value) == NULL_KEYWORD:
         return None
     literal = _JSON_LITERAL.match(raw_value)
     if literal:

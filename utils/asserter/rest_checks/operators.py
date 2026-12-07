@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from utils.rest.response.json_path import to_text
+from utils.template_generator.common_variables import EMPTY_KEYWORD, NULL_KEYWORD, enclosed_keyword
 
 
 class OperatorError(ValueError):
@@ -57,7 +58,13 @@ def _as_number_or_none(value: Any) -> Optional[float]:
 
 
 def value_equals(actual: Any, expected: str) -> bool:
-    """Unquoted: compare as text (1 == "1"), numbers also numerically (1.0 == 1). Quoted: must be that string."""
+    """Unquoted: compare as text (1 == "1"), numbers also numerically (1.0 == 1). Quoted: must be that string.
+    <empty> / <null> (any bracket style, as in Test Data): exactly "" / exactly JSON null."""
+    keyword = enclosed_keyword(expected)
+    if keyword == EMPTY_KEYWORD:
+        return actual == ''
+    if keyword == NULL_KEYWORD:
+        return actual is None
     if _is_quoted(expected):
         return isinstance(actual, str) and actual == _unquote(expected)
     if to_text(actual) == expected:

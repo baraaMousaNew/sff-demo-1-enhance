@@ -62,7 +62,7 @@ Parts that are already format-agnostic and are **reused as-is**:
 - `VariableProcessor.evaluate_variable()`: works on records `{tag_name, tag_functions, tag_values, tag_variables}`;
   only `tag_location` is XML-specific, and only the *replace* step reads it.
 - `GenerateVariablesValuesDecorator` and `BaseDecorator` / `AbstractRequestTemplate`, the decorator chain contract.
-- `LeafValueContext.get_leaf_value()`: the `{empty}`, `{{CUSTOM.fn(value)}}` and literal value semantics.
+- `LeafValueContext.get_leaf_value()`: the `<empty>`, `{{CUSTOM.fn(value)}}` and literal value semantics.
 - `extract_step_live_data()`: per-step `Prefix.path=value` Precondition parsing.
 - `SendRequestContext`: system dispatch plus the step delay.
 - `do_requests()` routing, `template_flow`, `_record_template()`, and the `variables` threading between steps.
@@ -262,9 +262,9 @@ ReplaceJsonVariables → ApplyJsonLiveData → (mapper checks that all live data
 | Test data | Effect |
 |---|---|
 | `username=HCP.X` | Set a string value (creates the key if its parent exists) |
-| `username={empty}` | `""` |
+| `username=<empty>` | `""` (any bracket style and case: `{empty}`, `(EMPTY)`, `[empty]`) |
 | `username={{CUSTOM.fn(value)}}` | Same semantics as XML (`value` = current value) |
-| `isLocked={null}` | JSON `null` |
+| `isLocked=<null>` | JSON `null` (any bracket style and case, like `<empty>`) |
 | `isLocked={json:true}` / `count={json:5}` / `licenses={json:[]}` | Raw JSON literal (type-changing negative tests) |
 | `<licenses[1]>=3` | Repeat the 1st licence object so there are 3. Each copy is regenerated from the template, as XML does. |
 | `<passwordHash>=0` | **Remove** the key. Without an index this removes the whole key, even a list (`<licenses>=0`). With an index (`<licenses[2]>=0`) it removes one item. |
@@ -622,6 +622,10 @@ assertions**:
   unquoted expected value is compared with that text. `received = 1` passes for `1` and `"1"`.
 - A value in double quotes must also be a JSON **string**: `id = "5"` fails on the number `5`. Use `= ""` for an
   empty string.
+- `<empty>` and `<null>` mean the same as in Test Data (any bracket style and case, via
+  `common_variables.enclosed_keyword`): `= <empty>` is exactly `""` and `= <null>` is exactly JSON `null`, never
+  the text `"null"`. They also work with `!=` and `in`, and in the legacy `Response - path=<empty>` line. Other
+  bracketed text (`<other>`) stays a literal.
 - Everything after the operator is the value, untouched: spaces, `;`, `=` and `-` are all allowed.
 - Values go through `ErrorTextProcessor` first, so `{{TEMPLATE.x}}`, `{{PRE_TEMPLATE.<Step>.x}}` and
   `{{CUSTOM.fn()}}` work as they do in `Error -` lines.
@@ -789,7 +793,7 @@ Existing generators (`generate_numbers_id`, `generate_random_digit_string`) cove
 | Request Name | Precondition | Test Data | Objective | Rule ID | Error Text |
 |---|---|---|---|---|---|
 | `mdm useradd` | | | Pass | | |
-| `mdm useradd` | | `licenses[1].facilityNameEn={empty}` | Fail | `MISSING_FIELD` | `licenses[0].facilityNameEn is required for useradd` |
+| `mdm useradd` | | `licenses[1].facilityNameEn=<empty>` | Fail | `MISSING_FIELD` | `licenses[0].facilityNameEn is required for useradd` |
 | `mdm reset` | `MdmUserAdd.passwordHash=UrGdY46OuYcuPBR6+fsOuA==` | `passwordHash=UrGdY46OuYcuPBR6+fsOuA==` | Fail | `PASSWORD_REUSED` | |
 | `mdm licenseremove` | `MdmUserAdd.<licenses[2]>=0` | | Fail | `LAST_SENDER` | |
 | `mdm bulk users insert` | | `<users[1].passwordHash>=0` | Custom: `HttpStatus - 422` / `Error - passwordHash is required` | | |
@@ -885,7 +889,7 @@ environment variable with that name.`
 - `test_rest_registry.py`: loading, merging, every validation error (duplicates, SOAP name collision, cycle, unknown
   profile or auth).
 - `test_json_path.py`: get, set, remove and repeat with 1-based indices; error on missing paths.
-- `test_json_template_builder.py`: placeholder substitution, `{null}`/`{json:…}`/`{empty}`, `<path>=N`, unconsumed
+- `test_json_template_builder.py`: placeholder substitution, `<null>`/`{json:…}`/`<empty>` (all bracket styles), `<path>=N`, unconsumed
   live data.
 - `test_response_interpreter.py`: both MDM profiles against the sample responses in the curl doc.
 - `test_json_asserter.py`: every objective and custom-assert line, plus dual-response dispatch.

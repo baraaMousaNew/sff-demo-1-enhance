@@ -144,6 +144,37 @@ def test_json_passes(line):
     assert result.passed, result.failure_message
 
 
+# --- <empty> / <null> keywords (same tokens as Test Data) -------------------------------------------------------------
+KEYWORD_BODY = {"blank": "", "note": None, "name": "x", "nullText": "null",
+                "results": [{"username": ""}, {"username": "u2"}]}
+
+
+@pytest.mark.parametrize("line,passed", [
+    ("Json - blank = <empty>", True),
+    ("Json - blank = {EMPTY}", True),
+    ("Json - blank = (Empty)", True),
+    ("Json - blank = [empty]", True),
+    ("Json - blank=<empty>", True),
+    ("Json - results[1].username = {EMPTY}", True),
+    ("Json - results[*].username = <empty>", True),
+    ("Json - results[*].username all = <empty>", False),
+    ("Json - name = <empty>", False),
+    ("Json - note = <empty>", False),          # null is not ""
+    ("Json - name != <empty>", True),
+    ("Json - blank != <empty>", False),
+    ("Json - blank in <empty>, x", True),
+    ("Json - note = <null>", True),
+    ("Json - note = {null}", True),
+    ("Json - blank = <null>", False),
+    ("Json - nullText = <null>", False),        # the string "null" is not JSON null
+    ("Json - name != <null>", True),
+    ("Json - name = <other>", False),           # other bracketed text stays a literal
+])
+def test_json_keywords(line, passed):
+    result = check(line, view(body=KEYWORD_BODY))
+    assert result.passed is passed, result.failure_message
+
+
 @pytest.mark.parametrize("line,reason", [
     ('Json - received = "2"', "no value matches"),
     ("Json - status = 1", "no value matches"),
