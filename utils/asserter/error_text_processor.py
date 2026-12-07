@@ -1,6 +1,8 @@
 from utils.template_generator.common_variables import variable_pattern, ordered_variable_pattern
 import xml.etree.ElementTree as ET
+import json
 import re
+from utils.rest.response import json_path
 from utils.variable_processor import VariableProcessor
 
 class ErrorTextProcessor:
@@ -66,6 +68,8 @@ class ErrorTextProcessor:
         return self._search_element(step_template, tags_list, variable)
 
     def _search_element(self, main, tags, variable):
+        if isinstance(main, (dict, list)):      # JSON request body (REST step)
+            return self._search_json(main, tags, variable)
         order = 0
         element = re.match(ordered_variable_pattern, tags[0])
         for child in main:
@@ -89,3 +93,14 @@ class ErrorTextProcessor:
                             child_text = child.text if child.text else ''
                             return child_text
         raise Exception(f"Cannot find the element in the template using variable path: {variable}")
+
+    @staticmethod
+    def _search_json(document, tags, variable):
+        """Same 1-based path syntax as JSON test data (licenses[2].facilityNameEn)."""
+        try:
+            value = json_path.get(document, '.'.join(tags))
+        except json_path.JsonPathError as e:
+            raise Exception(f"Cannot find the element in the template using variable path: {variable} ({e})") from None
+        if value is None:
+            return ''
+        return value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)

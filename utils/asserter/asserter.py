@@ -18,6 +18,7 @@ from abc import ABC
 import allure
 import pytest
 
+from utils.asserter.abstract_asserter_context import AbstractAsserterContext
 from utils.asserter.schema_rules_validator import SchemaRulesValidator, render_grid_csv
 from utils.asserter.report_row_type import ReportRowType
 from utils.env_vars import EnvVar
@@ -85,7 +86,7 @@ def dispatch_to_systems(compare_reports=False, compare_rows=False):
     return decorator
 
 
-class XMLAsserterContext:
+class XMLAsserterContext(AbstractAsserterContext):
 
     def __init__(self, response, system_index=1):
         self.response = response

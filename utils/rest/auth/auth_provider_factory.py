@@ -1,0 +1,56 @@
+"""auth.type -> AuthProvider. A new scheme is a new class plus one entry in _BUILDERS."""
+from dataclasses import dataclass
+from typing import Callable, Dict, List, Type
+
+from utils.rest.auth.auth_provider import AuthError, AuthProvider
+from utils.rest.auth.no_auth import NoAuth
+from utils.rest.auth.oauth2_client_credentials import OAuth2ClientCredentials
+from utils.rest.auth.static_headers_auth import StaticHeadersAuth
+from utils.rest.base_url_resolver import BaseUrlResolver
+from utils.rest.registry import RestService
+
+_BUILDERS: Dict[str, Callable[[RestService, BaseUrlResolver], AuthProvider]] = {
+    "none": lambda service, resolver: NoAuth(),
+    "static_headers": lambda service, resolver: StaticHeadersAuth(service.auth.settings),
+    "oauth2_client_credentials": lambda service, resolver: OAuth2ClientCredentials(
+        service.auth.settings, token_url_for=resolver.token_url, verify=service.verify_tls, timeout=service.timeout),
+}
+
+
+# auth.type -> class, for questions that don't need a live provider (which secrets does it read?)
+_CLASSES: Dict[str, Type[AuthProvider]] = {
+    "none": NoAuth,
+    "static_headers": StaticHeadersAuth,
+    "oauth2_client_credentials": OAuth2ClientCredentials,
+}
+
+
+@dataclass(frozen=True)
+class RequiredSecret:
+    service: str
+    name: str
+
+
+def required_secrets(registry=None) -> List[RequiredSecret]:
+    """Every secret the loaded REST services read, in registry order (no duplicates per service)."""
+    if registry is None:
+        from utils.rest.registry import rest_registry
+        registry = rest_registry()
+    result = []
+    for service in registry.services():
+        cls = _CLASSES.get(service.auth.type)
+        for name in dict.fromkeys(cls.secret_names(service.auth.settings) if cls else []):
+            result.append(RequiredSecret(service.name, name))
+    return result
+
+
+def supported_auth_types():
+    return tuple(_BUILDERS)
+
+
+def create_auth_provider(service: RestService, resolver: BaseUrlResolver) -> AuthProvider:
+    builder = _BUILDERS.get(service.auth.type)
+    if builder is None:
+        raise AuthError(f"REST service '{service.name}': unsupported auth type '{service.auth.type}' "
+                        f"(supported: {', '.join(_BUILDERS)})")
+    return builder(service, resolver)

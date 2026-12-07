@@ -1,0 +1,247 @@
+import allure
+import pytest
+
+from tests.rest_fixtures import make_registry, response
+from utils.asserter.abstract_asserter_context import AbstractAsserterContext
+from utils.asserter.asserter import XMLAsserterContext
+from utils.asserter.error_text_processor import ErrorTextProcessor
+from utils.asserter.json_asserter import JsonAsserterContext
+from utils.asserter.report_row_type import ReportRowType
+from utils.common_variables import tc_error_text, tc_objective, tc_occurrences, tc_rule_id
+from utils.request_mapper.request_mapper import MdmUserAdd, PersonRegister
+
+Failed = pytest.fail.Exception
+
+OK = response(200, {"results": [{"id": 1, "status": "SUCCESS", "reasonCode": None, "message": None}]})
+LAST_SENDER = response(200, {"results": [
+    {"status": "SUCCESS", "reasonCode": None, "message": None},
+    {"status": "FAILED", "reasonCode": "LAST_SENDER", "message": "Cannot remove the last sender"},
+    {"status": "FAILED", "reasonCode": "LAST_SENDER", "message": "Cannot remove the last sender"},
+]})
+BULK_422 = response(422, {"status": "1", "errors": [{"message": "passwordHash is required"}]})
+SERVER_500 = response(500, text="Internal Server Error")
+
+
+@pytest.fixture
+def profiles(tmp_path):
+    service, = make_registry(tmp_path).services()
+    return dict(service.response_profiles)
+
+
+@pytest.fixture
+def tags(monkeypatch):
+    tagged = []
+    monkeypatch.setattr(allure.dynamic, "tag", lambda t: tagged.append(t))
+    monkeypatch.setattr(allure.dynamic, "label", lambda *a, **k: None)
+    return tagged
+
+
+def case(rule_id='', error_text='', objective='Fail', occurrences=''):
+    return {tc_rule_id: rule_id, tc_error_text: error_text, tc_objective: objective, tc_occurrences: occurrences}
+
+
+def asserter(profiles, resp, profile="items", system_index=1):
+    return JsonAsserterContext(resp, profiles[profile], system_index=system_index)
+
+
+# --- interface / wiring -------------------------------------------------------------------------------------------
+def test_both_asserters_implement_the_interface(profiles):
+    assert isinstance(XMLAsserterContext({}), AbstractAsserterContext)
+    assert isinstance(asserter(profiles, OK), AbstractAsserterContext)
+
+
+def test_soap_mappers_default_to_xml_asserter():
+    created = PersonRegister(None).create_asserter({"content": ""}, 2)
+    assert isinstance(created, XMLAsserterContext) and created.system_index == 2
+
+
+def test_rest_mappers_create_json_asserter():
+    created = MdmUserAdd(None).create_asserter(OK, 2)
+    assert isinstance(created, JsonAsserterContext) and created.system_index == 2
+    assert created.profile.name == "mdm_credentials"
+
+
+def test_assert_no_errors(profiles):
+    asserter(profiles, OK).assert_no_errors()
+    asserter(profiles, [OK, OK]).assert_no_errors()
+    with pytest.raises(AssertionError, match="Cannot remove the last sender"):
+        asserter(profiles, LAST_SENDER).assert_no_errors()
+
+
+# --- Pass ---------------------------------------------------------------------------------------------------------
+def test_pass(profiles):
+    asserter(profiles, OK).assert_error_doesnt_exist(case(objective='Pass'), None)
+
+
+@pytest.mark.parametrize("resp", [LAST_SENDER, SERVER_500, response(201, {"results": []}, text=None)])
+def test_pass_fails_on_failure(profiles, tags, resp):
+    if resp["status_code"] == 201:
+        asserter(profiles, resp).assert_error_doesnt_exist(case(), None)     # no items, 2xx -> ok
+        return
+    with pytest.raises(Failed, match="Expected success"):
+        asserter(profiles, resp).assert_error_doesnt_exist(case(), None)
+    assert tags == ["System 1 Failure"]
+
+
+# --- Fail ---------------------------------------------------------------------------------------------------------
+def test_fail_matches_reason_code_and_text(profiles):
+    found = asserter(profiles, LAST_SENDER).assert_error_exists(
+        case("LAST_SENDER", "Cannot remove the last sender"), True, None)
+    assert found == (True, 0)        # row_num = position among the failed items
+
+
+def test_fail_wrong_reason_code(profiles, tags):
+    with pytest.raises(Failed, match="reason code PASSWORD_REUSED"):
+        asserter(profiles, LAST_SENDER).assert_error_exists(case("PASSWORD_REUSED"), True, None)
+    assert tags == ["System 1 Failure"]
+
+
+def test_fail_text_mismatch_is_tagged_as_error_text_failure(profiles, tags):
+    with pytest.raises(Failed, match="error text"):
+        asserter(profiles, LAST_SENDER).assert_error_exists(case("LAST_SENDER", "Something else"), True, None)
+    assert tags == ["System 1 Error Text Failure"]
+
+
+def test_fail_text_not_checked_when_assert_text_off(profiles):
+    asserter(profiles, LAST_SENDER).assert_error_exists(case("LAST_SENDER", "Something else"), False, None)
+
+
+def test_fail_but_request_succeeded(profiles):
+    with pytest.raises(Failed, match="request succeeded"):
+        asserter(profiles, OK).assert_error_exists(case("LAST_SENDER"), False, None)
+
+
+@pytest.mark.parametrize("occurrences,ok", [("2", True), (2.0, True), ("1", False)])
+def test_fail_occurrences(profiles, occurrences, ok):
+    check = lambda: asserter(profiles, LAST_SENDER).assert_error_exists(  # noqa: E731
+        case("LAST_SENDER", occurrences=occurrences), False, None)
+    if ok:
+        check()
+    else:
+        with pytest.raises(Failed, match="occur 1 time"):
+            check()
+
+
+@pytest.mark.parametrize("expected_type", [ReportRowType.WARNING, ReportRowType.NOTIFICATION])
+def test_warning_and_notification_unsupported(profiles, expected_type):
+    with pytest.raises(Failed, match="not supported by response profile 'items'"):
+        asserter(profiles, LAST_SENDER).assert_error_exists(case("LAST_SENDER"), False, None,
+                                                            expected_type=expected_type)
+
+
+def test_fail_on_http_error_without_items_uses_root_message(profiles):
+    asserter(profiles, SERVER_500).assert_error_exists(case(error_text="Internal Server Error"), True, None)
+    with pytest.raises(Failed, match="reason code X"):
+        asserter(profiles, SERVER_500).assert_error_exists(case("X"), False, None)
+
+
+def test_profile_without_code_field_ignores_rule_id(profiles):
+    asserter(profiles, BULK_422, "bulk").assert_error_exists(
+        case("ANY_RULE", "passwordHash is required"), True, None)
+
+
+def test_error_text_resolves_template_values(profiles):
+    body = {"licenses": [{"n": "A"}, {"n": "the last sender"}]}
+    asserter(profiles, LAST_SENDER).assert_error_exists(
+        case("LAST_SENDER", "Cannot remove {{TEMPLATE.licenses[2].n}}"), True, body)
+
+
+# --- custom_assert ------------------------------------------------------------------------------------------------
+@pytest.mark.parametrize("lines,resp", [
+    ("HttpStatus - 422\nError - passwordHash is required", BULK_422),
+    ("Response - status=1;errors[1].message=passwordHash is required", BULK_422),
+    ("No errors\nResponse - results[1].id=1;results[1].reasonCode=null", OK),
+    ("Response - results[1].reasonCode=<null>", OK),
+    ("ReasonCode - LAST_SENDER\nHttp Status - 200", LAST_SENDER),
+])
+def test_custom_assert_passes(profiles, lines, resp):
+    profile = "bulk" if resp is BULK_422 else "items"
+    asserter(profiles, resp, profile).custom_assert(case(objective=lines), None)
+
+
+@pytest.mark.parametrize("lines,match", [
+    ("HttpStatus - 200", "HTTP status is incorrect"),
+    ("Error - other", "doesn't match"),
+    ("Response - status=0", "status"),
+    ("Response - missing=1", "missing"),
+    ("Response - status=<empty>", "status"),
+    ("Response - status=<null>", "status"),
+    ("No errors", "Expected success"),
+    ("ReasonCode - X", "reason code 'X'"),
+    ("Something", "Unexpected assertion"),
+    ("HttpStatus", "format"),
+])
+def test_custom_assert_failures(profiles, lines, match):
+    with pytest.raises(Failed, match=match):
+        asserter(profiles, BULK_422, "bulk").custom_assert(case(objective=lines), None)
+
+
+def test_custom_assert_profile_free_lines(profiles):
+    lines = "\n".join([
+        "HttpStatus - 2xx",
+        "Json - results[*].status = FAILED",
+        "Json - results[?status=FAILED].reasonCode all = LAST_SENDER",
+        "Json - results[?reasonCode=LAST_SENDER] count = 2",
+        "Json - results[2].message = Cannot remove the last sender",
+        "Body - contains LAST_SENDER",
+        "ReasonCode - LAST_SENDER",
+    ])
+    asserter(profiles, LAST_SENDER).custom_assert(case(objective=lines), None)
+
+
+def test_custom_assert_reports_every_failed_line_and_tags_once(profiles, tags):
+    lines = "HttpStatus - 201\nJson - results[1].status = SUCCESS\nReasonCode - NOPE\nJson - results count = 2"
+    with pytest.raises(Failed) as error:
+        asserter(profiles, LAST_SENDER).custom_assert(case(objective=lines), None)
+    message = error.value.msg
+    assert message.startswith("3 of 4 assertion line(s) failed in system 1")
+    assert "[HttpStatus - 201]" in message and "HTTP status is incorrect" in message
+    assert "[ReasonCode - NOPE]" in message and "[Json - results count = 2]" in message
+    assert "count is 3" in message
+    assert "[Json - results[1].status = SUCCESS]" not in message
+    assert tags == ["System 1 Failure"]
+
+
+def test_custom_assert_format_error_fails_before_running(profiles, monkeypatch):
+    ran = []
+    monkeypatch.setattr(allure, "step", lambda title: ran.append(title) or _NullStep())
+    with pytest.raises(Failed, match="Invalid assertion 'Json - status equals 1'"):
+        asserter(profiles, BULK_422, "bulk").custom_assert(case(objective="HttpStatus - 200\nJson - status equals 1"),
+                                                            None)
+    assert ran == []
+
+
+def test_custom_assert_json_values_resolve_template(profiles):
+    lines = "Json - results[?reasonCode={{TEMPLATE.code}}] count = 2"
+    asserter(profiles, LAST_SENDER).custom_assert(case(objective=lines), {"code": "LAST_SENDER"})
+
+
+class _NullStep:
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+
+# --- dual systems -------------------------------------------------------------------------------------------------
+def test_dual_dispatch_checks_each_system(profiles, tags):
+    asserter(profiles, [OK, OK]).assert_error_doesnt_exist(case(), None)
+    with pytest.raises(Failed):
+        asserter(profiles, [OK, LAST_SENDER]).assert_error_doesnt_exist(case(), None)
+    assert tags == ["System 2 Failure"]
+
+
+def test_skip_env1_uses_given_system_index(profiles, tags):
+    with pytest.raises(Failed):
+        asserter(profiles, LAST_SENDER, system_index=2).assert_error_doesnt_exist(case(), None)
+    assert tags == ["System 2 Failure"]
+
+
+# --- ErrorTextProcessor on JSON templates -------------------------------------------------------------------------
+def test_error_text_processor_reads_json_templates():
+    flow = [("DemoCreate", {"username": "HCP.T.1", "licenses": [{"n": "A"}, {"n": 5}]}), ("PersonRegister", None)]
+    text = "{{PRE_TEMPLATE.DemoCreate.username}} / {{PRE_TEMPLATE.DemoCreate.licenses[2].n}} / {{TEMPLATE.x}}"
+    assert ErrorTextProcessor(text, {"x": None}, flow).process_error_text() == "HCP.T.1 / 5 / "
+    with pytest.raises(Exception, match="Cannot find the element"):
+        ErrorTextProcessor("{{TEMPLATE.nope}}", {"x": 1}).process_error_text()

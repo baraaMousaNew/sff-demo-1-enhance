@@ -145,7 +145,10 @@ Claim.Activity.Type=9;Claim.Activity.Code=C1786;Claim.Activity.Net=0
 **Leaf value syntax** (right-hand side of a plain `path=value` pair):
 - A literal string/number — used verbatim as the element's text.
 - `<empty>` (or `{empty}`/`(empty)`/`[empty]`) — sets the element's text to an explicit empty
-  string. Distinct from deleting the element entirely.
+  string. Distinct from deleting the element entirely. `<empty>` is the convention; use it in new rows.
+- REST (JSON) only: `<null>` (any bracket style) sets JSON `null`.
+- REST assertions read the same tokens: `Json - username = <empty>` is exactly `""` and `Json - note = <null>` is
+  exactly JSON `null`.
 - `{{FUNCTION(args)}}` or `{{VAR.name}}` etc. — evaluated through the variable processor, see §5.3.
   Can be embedded inside a larger literal, e.g. `MF3505-{{CUSTOM.generate_numbers_id()}}`.
 - Inside a `{{...}}` function call whose args reference the field's own *current* value, the bare

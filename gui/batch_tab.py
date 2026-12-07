@@ -21,7 +21,8 @@ import sys
 import tempfile
 import tkinter as tk
 from tkinter import ttk
-from tkinter import filedialog, messagebox, simpledialog
+from tkinter import filedialog
+from . import dialogs as messagebox, dialogs as simpledialog
 import customtkinter as ctk
 from pathlib import Path
 from utils.excel_handler import ExcelHandler, validate_excel, create_excel_template
@@ -176,9 +177,18 @@ class BatchTab:
         self.legacy_env_seg.pack(side="left")
 
         self.new_target_env = tk.StringVar(value="test")
-        self.new_env_seg = Segmented(target_row("2.0 environment"), self.new_target_env,
-                                     [("test", "Test"), ("dev", "Dev"), ("uat", "UAT"), ("stage", "Stage")])
+        new_env_row = target_row("2.0 environment")
+        self.new_env_seg = Segmented(new_env_row, self.new_target_env,
+                                     [("test", "Test"), ("dev", "Dev"), ("uat", "UAT"), ("stage", "Stage"),
+                                      ("custom", "Custom")],
+                                     command=self._update_custom_url_state)
         self.new_env_seg.pack(side="left")
+        # Full URL requests are sent to, used as-is when "Custom" is selected
+        self.new_target_url = tk.StringVar(value="")
+        self.new_target_url_entry = ctk.CTkEntry(new_env_row, textvariable=self.new_target_url, width=340,
+                                                 font=FONTS["main"],
+                                                 placeholder_text="Full URL, e.g. https://host/v3/webservices.asmx (REST uses its host)")
+        self.new_target_url_entry.pack(side="left", padx=(10, 0))
 
         # ── Execution and assertions ─────────────────────────────────────────
         ex = card(self.main_frame)
@@ -399,7 +409,7 @@ class BatchTab:
         ToolTip(self.ado_was_ever_reported_btn, "Find test cases that have a Closed bug in ADO\nbut no 'Ready for QA' bug — i.e. were ever reported but not currently in QA")
 
         # Keep the run summary in step with the settings
-        for var in (self.file_path_var, self.execution_mode, self.target_env, self.new_target_env,
+        for var in (self.file_path_var, self.execution_mode, self.target_env, self.new_target_env, self.new_target_url,
                     self.execution_sequence, self.enable_parallel, self.worker_count, self.status_var):
             var.trace_add("write", lambda *_: self._update_run_summary())
 
@@ -416,7 +426,7 @@ class BatchTab:
 
         mode = self.execution_mode.get()
         legacy_env = "Production" if self.target_env.get() == "production" else "PTE"
-        new_env = self.new_target_env.get().upper() if self.new_target_env.get() == "uat" else self.new_target_env.get().title()
+        new_env = self._new_env_display()
         if mode == ExecutionMode.SYSTEM1_ONLY:
             target, prod = f"Legacy · {legacy_env}", legacy_env == "Production"
         elif mode == ExecutionMode.SYSTEM2_ONLY:
@@ -2688,6 +2698,9 @@ class BatchTab:
             messagebox.showwarning("Warning", "Please load a file first")
             return
 
+        if self._custom_url_missing():
+            return
+
         mode = self.execution_mode.get()
         sends_to_production = mode == ExecutionMode.SYSTEM1_BOTH_ENVS or (
             mode in (ExecutionMode.SYSTEM1_ONLY, ExecutionMode.BOTH_SYSTEMS) and self.target_env.get() == "production")
@@ -3085,6 +3098,7 @@ class BatchTab:
             os.environ[EnvVar.FULL_ROW_COMPARISON] = "true" if self.full_row_comparison.get() else "false"
             os.environ[EnvVar.TARGET_ENVIRONMENT] = self.target_env.get()
             os.environ[EnvVar.NEW_TARGET_ENVIRONMENT] = self.new_target_env.get()
+            os.environ[EnvVar.NEW_TARGET_URL] = self.new_target_url.get()
 
             # Set specific cases filter if provided
             if specific_cases:
@@ -3146,30 +3160,18 @@ class BatchTab:
                 else:
                     cmd.extend(["-n", worker_count])
 
-            def run_pytest():
+            def on_finished(stdout, stderr, result_code):
+                # Runs on the Tk main thread — dialogs must never be opened from the worker thread.
                 try:
-                    self.current_process = subprocess.Popen(
-                        cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, stdin=subprocess.DEVNULL,
-                        text=True, cwd=str(project_root), creationflags=subprocess.CREATE_NO_WINDOW
-                    )
-                    stdout, stderr = self.current_process.communicate()
-                    result_code = self.current_process.returncode
-
                     if result_code == 0 or result_code == 1:
                         self.status_var.set("Allure tests completed successfully")
                         if self.generate_custom_report and self.custom_report_sheets:
-
-                            # We need a path to save the report. Using self.file_path_var's directory or asking?
-                            # Using the same directory as source excel or specific "reports" dir?
-                            # The old code relied on self.rules_summary_path which was likely set by user or default.
-                            # I will ask the user for save location or use a default.
-                            # Just using default logic: report in 'reports' folder or alongside
-
                             try:
                                 timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
                                 default_name = f"custom_report_{timestamp}.xlsx"
 
                                 report_path = filedialog.asksaveasfilename(
+                                    parent=self._main_window(),
                                     title="Save Custom Report",
                                     defaultextension=".xlsx",
                                     initialfile=default_name,
@@ -3187,7 +3189,8 @@ class BatchTab:
                                     # Remember for quick regeneration
                                     self.last_custom_report_path = report_path
                                     self.last_allure_dir = allure_dir
-                                    messagebox.showinfo("Excel Generated", f"Custom report generated at:\n{report_path}")
+                                    messagebox.showinfo("Excel Generated", f"Custom report generated at:\n{report_path}",
+                                                        parent=self._main_window())
                                 else:
                                     self.status_var.set("Custom report generation cancelled")
                             except Exception as e:
@@ -3197,10 +3200,24 @@ class BatchTab:
 
                     self._show_run_summary_dialog(allure_dir)
                     self.show_pytest_output(stdout, stderr)
-
                 except Exception as e:
-                    self.status_var.set(f"Failed to run Allure tests: {str(e)}")
-                    messagebox.showerror("Execution Error", str(e))
+                    on_error(e)
+
+            def on_error(e):
+                self.status_var.set(f"Failed to run Allure tests: {str(e)}")
+                messagebox.showerror("Execution Error", str(e), parent=self._main_window())
+
+            def run_pytest():
+                try:
+                    self.current_process = subprocess.Popen(
+                        cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, stdin=subprocess.DEVNULL,
+                        text=True, cwd=str(project_root), creationflags=subprocess.CREATE_NO_WINDOW
+                    )
+                    stdout, stderr = self.current_process.communicate()
+                    result_code = self.current_process.returncode
+                    self.frame.after(0, lambda: on_finished(stdout, stderr, result_code))
+                except Exception as e:
+                    self.frame.after(0, lambda e=e: on_error(e))
                 finally:
                     self.current_process = None
                     self.testing_active = False
@@ -3212,8 +3229,20 @@ class BatchTab:
         except Exception as e:
             messagebox.showerror("Error", f"Failed to start Allure tests: {str(e)}")
 
+    def _main_window(self):
+        """The app's main window, used as parent for end-of-run dialogs so they never attach to a stale popup."""
+        return self.frame.winfo_toplevel()
+
     def show_pytest_output(self, stdout, stderr):
+        # Replace the previous run's output window instead of stacking a new one behind it
+        old = getattr(self, "_pytest_output_window", None)
+        if old is not None:
+            try:
+                old.destroy()
+            except tk.TclError:
+                pass
         output_window = ctk.CTkToplevel(self.frame)
+        self._pytest_output_window = output_window
         output_window.title("Pytest Execution Output")
         output_window.geometry("800x600")
 
@@ -3264,7 +3293,7 @@ class BatchTab:
         if counts["skipped"]:
             lines.append(f"  Skipped:  {counts['skipped']}")
 
-        messagebox.showinfo("Run Complete", "\n".join(lines))
+        messagebox.showinfo("Run Complete", "\n".join(lines), parent=self._main_window())
 
     def _clear_allure_results(self, allure_dir):
         self.allure_report_generated = False
@@ -3612,6 +3641,31 @@ class BatchTab:
         self.step_delay_label.configure(text_color=text_color)
         self.step_delay_unit_label.configure(text_color=text_color)
 
+    def _uses_new_system(self):
+        return self.execution_mode.get() in (ExecutionMode.SYSTEM2_ONLY, ExecutionMode.BOTH_SYSTEMS)
+
+    def _update_custom_url_state(self, *_):
+        """Enable the custom URL box only when 2.0 is targeted and "Custom" is selected."""
+        enabled = self._uses_new_system() and self.new_target_env.get() == "custom"
+        self.new_target_url_entry.configure(state="normal" if enabled else "disabled")
+
+    def _new_env_display(self):
+        env = self.new_target_env.get()
+        if env == "custom":
+            return f"Custom ({self.new_target_url.get().strip() or 'no URL'})"
+        return env.upper() if env == "uat" else env.title()
+
+    def _custom_url_missing(self):
+        """Warn and return True if a run would target a custom 2.0 URL that is blank or malformed."""
+        if not (self._uses_new_system() and self.new_target_env.get() == "custom"):
+            return False
+        url = self.new_target_url.get().strip()
+        if not url.lower().startswith(("http://", "https://")):
+            messagebox.showwarning("Custom 2.0 URL",
+                                   "Enter a custom 2.0 URL starting with http:// or https://")
+            return True
+        return False
+
     def on_mode_change(self, *args):
         mode = self.execution_mode.get()
         # assert_text = self.assert_error_text.get()
@@ -3632,6 +3686,7 @@ class BatchTab:
             self.new_env_seg.configure(state='normal')
         else:
             self.new_env_seg.configure(state='disabled')
+        self._update_custom_url_state()
 
         if self.full_report_comparison is not None:
             if mode in [ExecutionMode.BOTH_SYSTEMS, ExecutionMode.SYSTEM1_BOTH_ENVS]:

@@ -9,7 +9,8 @@ import sys
 import tempfile
 import tkinter as tk
 from tkinter import ttk
-from tkinter import filedialog, messagebox, simpledialog
+from tkinter import filedialog
+from . import dialogs as messagebox, dialogs as simpledialog
 import customtkinter as ctk
 from pathlib import Path
 from utils.excel_handler import ExcelHandler, validate_assertion_excel, create_excel_template
@@ -158,9 +159,18 @@ class AssertionTab:
         self.mode_seg.pack(side="left")
 
         self.new_target_env = tk.StringVar(value="test")
-        self.new_env_seg = Segmented(target_row("2.0 environment"), self.new_target_env,
-                                     [("test", "Test"), ("dev", "Dev"), ("uat", "UAT"), ("stage", "Stage")])
+        new_env_row = target_row("2.0 environment")
+        self.new_env_seg = Segmented(new_env_row, self.new_target_env,
+                                     [("test", "Test"), ("dev", "Dev"), ("uat", "UAT"), ("stage", "Stage"),
+                                      ("custom", "Custom")],
+                                     command=self._update_custom_url_state)
         self.new_env_seg.pack(side="left")
+        # Full URL requests are sent to, used as-is when "Custom" is selected
+        self.new_target_url = tk.StringVar(value="")
+        self.new_target_url_entry = ctk.CTkEntry(new_env_row, textvariable=self.new_target_url, width=340,
+                                                 font=FONTS["main"],
+                                                 placeholder_text="Full URL, e.g. https://host/v3/webservices.asmx")
+        self.new_target_url_entry.pack(side="left", padx=(10, 0))
         # Old radio-button names kept; they all point at the segmented control
         self.new_target_test_radio = self.new_env_seg
         self.new_target_dev_radio = self.new_env_seg
@@ -168,6 +178,7 @@ class AssertionTab:
         self.new_target_stage_radio = self.new_env_seg
         # Disabled until 2.0 is selected
         self.new_env_seg.configure(state="disabled")
+        self.new_target_url_entry.configure(state="disabled")
 
         # ── Execution ─────────────────────────────────────────────────────────
         ex = card(self.main_frame)
@@ -353,7 +364,7 @@ class AssertionTab:
         ToolTip(self.ado_was_ever_reported_btn, "Find test cases that have a Closed bug in ADO\nbut no 'Ready for QA' bug — i.e. were ever reported but not currently in QA")
 
         # Keep the run summary in step with the settings
-        for var in (self.file_path_var, self.execution_mode, self.new_target_env,
+        for var in (self.file_path_var, self.execution_mode, self.new_target_env, self.new_target_url,
                     self.execution_sequence, self.enable_parallel, self.worker_count, self.status_var):
             var.trace_add("write", lambda *_: self._update_run_summary())
         self._update_run_summary()
@@ -365,8 +376,7 @@ class AssertionTab:
         sheet = self.sheet_combo.get() if self.sheet_frame.winfo_manager() else self.current_sheet
         self._summary["Sheet"].configure(text=sheet or "—")
 
-        env = self.new_target_env.get()
-        new_env = env.upper() if env == "uat" else env.title()
+        new_env = self._new_env_display()
         if self.execution_mode.get() == ExecutionMode.BOTH_SYSTEMS:
             target = f"2.0 · {new_env}"
         else:
@@ -1671,6 +1681,32 @@ class AssertionTab:
             self.new_env_seg.configure(state="normal")
         else:  # System legacy selected
             self.new_env_seg.configure(state="disabled")
+        self._update_custom_url_state()
+
+    def _uses_new_system(self):
+        return self.execution_mode.get() == ExecutionMode.BOTH_SYSTEMS
+
+    def _update_custom_url_state(self, *_):
+        """Enable the custom URL box only when 2.0 is targeted and "Custom" is selected."""
+        enabled = self._uses_new_system() and self.new_target_env.get() == "custom"
+        self.new_target_url_entry.configure(state="normal" if enabled else "disabled")
+
+    def _new_env_display(self):
+        env = self.new_target_env.get()
+        if env == "custom":
+            return f"Custom ({self.new_target_url.get().strip() or 'no URL'})"
+        return env.upper() if env == "uat" else env.title()
+
+    def _custom_url_missing(self):
+        """Warn and return True if a run would target a custom 2.0 URL that is blank or malformed."""
+        if not (self._uses_new_system() and self.new_target_env.get() == "custom"):
+            return False
+        url = self.new_target_url.get().strip()
+        if not url.lower().startswith(("http://", "https://")):
+            messagebox.showwarning("Custom 2.0 URL",
+                                   "Enter a custom 2.0 URL starting with http:// or https://")
+            return True
+        return False
 
     def on_rows_per_page_changed_optionmenu(self, choice):
         self.rows_per_page_var.set(choice)
@@ -1722,6 +1758,8 @@ class AssertionTab:
         file_path = self.file_path_var.get()
         if not file_path or not self.sheet_names:
             messagebox.showwarning("Warning", "Please load a file first")
+            return
+        if self._custom_url_missing():
             return
         dialog = ctk.CTkToplevel(self.frame)
         dialog.title("Test Execution Options")
@@ -1935,6 +1973,7 @@ class AssertionTab:
             os.environ[EnvVar.SOAP_STEP_DELAY] = str(step_delay)
             os.environ[EnvVar.TARGET_ENVIRONMENT] = "pte"
             os.environ[EnvVar.NEW_TARGET_ENVIRONMENT] = self.new_target_env.get()
+            os.environ[EnvVar.NEW_TARGET_URL] = self.new_target_url.get()
 
             # Set specific cases filter if provided
             if specific_cases:
@@ -1987,15 +2026,9 @@ class AssertionTab:
                 else:
                     cmd.extend(["-n", worker_count])
 
-            def run_pytest():
+            def on_finished(stdout, stderr, result_code):
+                # Runs on the Tk main thread — dialogs must never be opened from the worker thread.
                 try:
-                    self.current_process = subprocess.Popen(
-                        cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, stdin=subprocess.DEVNULL,
-                        text=True, cwd=str(project_root), creationflags=subprocess.CREATE_NO_WINDOW
-                    )
-                    stdout, stderr = self.current_process.communicate()
-                    result_code = self.current_process.returncode
-
                     if result_code == 0 or result_code == 1:
                         self.status_var.set("Allure tests completed successfully")
                         if self.generate_custom_report and self.custom_report_sheets:
@@ -2027,10 +2060,24 @@ class AssertionTab:
                         self.status_var.set(f"Tests completed with issues (exit code: {result_code})")
 
                     self.show_pytest_output(stdout, stderr)
-
                 except Exception as e:
-                    self.status_var.set(f"Failed to run Allure tests: {str(e)}")
-                    messagebox.showerror("Execution Error", str(e))
+                    on_error(e)
+
+            def on_error(e):
+                self.status_var.set(f"Failed to run Allure tests: {str(e)}")
+                messagebox.showerror("Execution Error", str(e))
+
+            def run_pytest():
+                try:
+                    self.current_process = subprocess.Popen(
+                        cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, stdin=subprocess.DEVNULL,
+                        text=True, cwd=str(project_root), creationflags=subprocess.CREATE_NO_WINDOW
+                    )
+                    stdout, stderr = self.current_process.communicate()
+                    result_code = self.current_process.returncode
+                    self.frame.after(0, lambda: on_finished(stdout, stderr, result_code))
+                except Exception as e:
+                    self.frame.after(0, lambda e=e: on_error(e))
                 finally:
                     self.current_process = None
                     self.testing_active = False

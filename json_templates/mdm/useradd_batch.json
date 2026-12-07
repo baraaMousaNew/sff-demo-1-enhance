@@ -1,0 +1,28 @@
+{
+  "$vars": {
+    "password": "{{VAR(password).CUSTOM.generate_random_digit_string(12)}}"
+  },
+  "batchId": "{{CUSTOM.generate_numbers_id(AUTO-BATCH, 10)}}",
+  "sentAt": "{{CUSTOM.utc_now_iso(0)}}",
+  "users": [
+    {
+      "requestId": "{{CUSTOM.generate_numbers_id(AUTO-USERADD, 10)}}",
+      "username": "{{VAR(username).CUSTOM.generate_numbers_id(HCP.AUTO, 8)}}",
+      "passwordHash": "{{CUSTOM.md5_base64(VAR.password)}}",
+      "licenses": [
+        {
+          "licenseNumber": "{{VAR(license_1).CUSTOM.literal(T001_Malaffi)}}",
+          "facilityNameEn": "Malaffi Test Facility 1",
+          "activeFlag": "Y",
+          "JurisdictionId": "DOH"
+        },
+        {
+          "licenseNumber": "{{VAR(license_2).CUSTOM.literal(T002_Malaffi)}}",
+          "facilityNameEn": "Malaffi Test Facility 2",
+          "activeFlag": "Y",
+          "JurisdictionId": "DOH"
+        }
+      ]
+    }
+  ]
+}

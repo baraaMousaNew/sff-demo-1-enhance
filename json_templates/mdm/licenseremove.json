@@ -1,0 +1,10 @@
+{
+  "requestId": "{{CUSTOM.generate_numbers_id(AUTO-LICREM, 10)}}",
+  "username": "{{VAR.username}}",
+  "licenses": [
+    {
+      "licenseNumber": "{{VAR.license_1}}",
+      "activeFlag": "N"
+    }
+  ]
+}

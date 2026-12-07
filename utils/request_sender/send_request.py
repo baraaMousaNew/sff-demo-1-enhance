@@ -79,8 +79,18 @@ class SendRequest(ABC):
     with open("resources/system_defaults.json", "r") as defaults_file:
         defaults = json.load(defaults_file)
 
+    @staticmethod
+    def _custom_new_system_url():
+        """Return the user-supplied NEW_TARGET_URL exactly as entered."""
+        url = os.environ.get(EnvVar.NEW_TARGET_URL)
+        if not url:
+            raise ValueError("2.0 environment is set to 'custom' but no custom URL was provided")
+        return url
+
     def get_new_system_url(self):
         env = os.environ.get(EnvVar.NEW_TARGET_ENVIRONMENT)
+        if env and env.lower() == "custom":
+            return self._custom_new_system_url()
         if env and env.lower() == "dev":
             return self.defaults.get('new_system').get('dev_url')
         if env and env.lower() == "uat":
@@ -91,6 +101,8 @@ class SendRequest(ABC):
 
     def get_new_system_claim_checker_url(self):
         env = os.environ.get(EnvVar.NEW_TARGET_ENVIRONMENT)
+        if env and env.lower() == "custom":
+            return self._custom_new_system_url()
         if env and env.lower() == "dev":
             return self.defaults.get('claim_checker').get('new_system').get('dev_url')
         if env and env.lower() == "uat":

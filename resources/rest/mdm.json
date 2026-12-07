@@ -1,0 +1,53 @@
+{
+  "service": "mdm",
+  "base_urls": {
+    "new_system": {
+      "test": "https://afthibisvr001.internal.npsff.ae/api/mdm",
+      "default": "https://afthibisvr001.internal.npsff.ae/api/mdm"
+    }
+  },
+  "auth": {
+    "type": "oauth2_client_credentials",
+    "token_urls": {
+      "new_system": {
+        "test": "https://afthibisvr001.internal.npsff.ae/oauth2/token",
+        "default": "https://afthibisvr001.internal.npsff.ae/oauth2/token"
+      }
+    },
+    "client_id_env": "REST_MDM_CLIENT_ID",
+    "client_secret_env": "REST_MDM_CLIENT_SECRET",
+    "scope": "users.write"
+  },
+  "default_headers": {
+    "Content-Type": "application/json"
+  },
+  "response_profiles": {
+    "mdm_credentials": {
+      "outcomes": "results",
+      "success_field": "status",
+      "success_values": [
+        "SUCCESS"
+      ],
+      "code_field": "reasonCode",
+      "message_field": "message",
+      "context_fields": [
+        "requestId",
+        "username",
+        "licenseNumber"
+      ]
+    },
+    "mdm_bulk": {
+      "root_success_field": "status",
+      "root_success_values": [
+        "0"
+      ],
+      "outcomes": "errors",
+      "outcomes_are_failures": true,
+      "message_field": "message",
+      "context_fields": [
+        "index",
+        "username"
+      ]
+    }
+  }
+}

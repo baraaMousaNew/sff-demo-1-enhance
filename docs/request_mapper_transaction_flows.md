@@ -4,6 +4,10 @@ This document describes the request/response flow implemented by each `AbstractR
 `utils/request_mapper/request_mapper.py`. It is meant as a reference for understanding what prerequisite
 (pre-condition) requests are sent before the "request under test," and how live data flows through the chain.
 
+> **REST transactions and mixed REST/SOAP flows** are not hand-written mappers. They are declared in
+> `resources/rest/*.json` and run by the generic `FlowMapper` (`utils/flow/flow_mapper.py`), which `do_requests`
+> picks for any name in the REST registry. See [rest_transactions_design.md](rest_transactions_design.md).
+
 ## How to read this document
 
 Each transaction class implements `do_request(system, live_data=None)`. Two execution modes exist, controlled by the
@@ -19,18 +23,22 @@ Each transaction class implements `do_request(system, live_data=None)`. Two exec
   already embeds the data it needs without requiring the live upstream chain.
 
 **Live data wiring**: `live_data` is the dynamic substitution data supplied by the caller for the request under test.
-Some classes (the `ClaimChecker` family) additionally support per-step live data via
+Every chained class (all full-scenario flows with at least one prerequisite step, except
+`PreconditionClaimSubmission`) additionally supports per-step live data via
 `extract_step_live_data(prerequisites, prefix)`, which parses `'{StepPrefix}.path=value'` entries out of the
 semicolon-delimited `Precondition` string using `RequestPrefix` enum values (`PersonRegister`, `PriorRequest`,
-`PriorAuthorization`, `ClaimSubmission`, `RemittanceAdvice`). This lets a single Precondition column drive dynamic
-values into a specific step of a multi-step chain, not just the final request under test. Classes outside the
-`ClaimChecker` family do not use this mechanism — their prerequisite steps are always sent with `live_data=None`.
-For a bare (1st-occurrence) prefix, `StepPrefix[1].path=value` is also accepted as an alias for
-`StepPrefix.path=value`.
+`PriorAuthorization`, `ClaimSubmission`, `RemittanceAdvice`, `RemittanceAdviceTkbk`, `CostSubmission`). The prefix
+for a step is the same label `_record_template` gives it in the template flow, with `[n]` for its n-th occurrence
+(e.g. `ClaimSubmission[2].` for a claim resubmission prerequisite). The summary table at the end lists the exact
+prefixes each class accepts. This lets a single Precondition column drive dynamic values into a specific step of a
+multi-step chain, not just the final request under test, which still takes the caller's own `live_data`.
+`PreconditionClaimSubmission` is the exception: it passes the whole `Precondition` string as the request under
+test's `live_data` and does not parse step prefixes. For a bare (1st-occurrence) prefix, `StepPrefix[1].path=value`
+is also accepted as an alias for `StepPrefix.path=value`.
 
 `extract_step_live_data` returns a `(step_live_data, remaining_prerequisites)` tuple: `remaining_prerequisites` is
 the input string with this step's entries stripped out, and is threaded as the `prerequisites` argument into the
-*next* `extract_step_live_data` call in the chain. Each `ClaimChecker`-family class chains all of its steps this
+*next* `extract_step_live_data` call in the chain. Each chained class chains all of its steps this
 way and, after the last extraction, checks whatever is still left in `remaining`: if non-empty, it means the
 `Precondition` string had an entry whose prefix matched none of this flow's known steps (e.g. a `ClaimSubmission.`
 entry inside a `ClaimChecker` flow, which has no claim submission step), and the class raises
@@ -233,9 +241,9 @@ Each flow below lists prerequisite steps in order, then the final request under 
 
 ### ClaimResubmission
 - **Chain**: Person Register → Prior Request → Claim Submission → Remittance Advice → Claim Resubmission (request under test).
-- Does **not** use per-step live data extraction (all prerequisite steps always send `live_data=None`); only the
-  final resubmission step receives the caller's `live_data`. This is the "plain" resubmission flow that
-  `ClaimCheckerResubmission` mirrors structurally but with live-data wiring added.
+- This is the "plain" resubmission flow that `ClaimCheckerResubmission` mirrors structurally. Like every chained
+  flow, its prerequisite steps accept per-step live data via Precondition prefixes; the final resubmission step
+  receives the caller's `live_data`.
 
 ### ClaimResubmissionConsultation
 - **Chain**: Person Register → Prior Request (consultation) → Claim Submission → Remittance Advice → Claim
@@ -300,6 +308,12 @@ Each flow below lists prerequisite steps in order, then the final request under 
 - `_do_single_request` explicitly raises `Exception("Please use full scenario for this transaction type")` — this
   transaction cannot run in isolated/single-request mode at all.
 
+### SecondRemittanceNoClaimResubmission
+- **Chain**: Person Register → Prior Request → Claim Submission → Second Remittance Advice → Second Remittance
+  Advice (request under test). Both remittance calls use the `second remittance advice` template; there is no
+  takeback and no claim resubmission.
+- Like `SecondRemittanceAdviceAfterTKBK`, `_do_single_request` raises — full scenario only.
+
 ### RemittanceAdviceHAADClaim
 - **Chain**: Person Register → Prior Request → Claim Submission (HAAD) → Remittance Advice (request under test).
 
@@ -354,57 +368,58 @@ family of API calls, where the object of interest is "whatever transaction was p
 
 ## Summary table
 
-| Class | Prerequisite chain (in order) | Request under test | Per-step live data? |
+| Class | Prerequisite chain (in order) | Request under test | Precondition step prefixes (full scenario) |
 |---|---|---|---|
-| PersonRegister | — | Person Register | No |
-| PersonRegisterResubmission | Person Register | Person Register Resubmission | No |
-| PersonRegisterTPA | — | Person Register TPA | No |
-| PriorRequest | Person Register | Prior Request | No |
-| PriorRequestToTPA | Person Register (TPA) | Prior Request to TPA | No |
-| PriorRequestMultipleXmls | Person Register, Prior Request | Prior Request (multi XML send) | No |
-| PriorRequestGreaterThan6MB | Person Register, Prior Request, Prior Authorization | Prior Request Resubmission (>6MB) | No |
-| PriorRequestResubmission | Person Register, Prior Request, Prior Authorization | Prior Request Resubmission | No |
-| PriorRequestZipped | Person Register, Prior Request | Prior Request (zipped send) | No |
-| PriorAuthorizationPrescription | Person Register, Prior Request (prescription) | Prior Authorization (prescription) | No |
-| PriorAuthorizationCancellation | Person Register, Prior Request (cancellation) | Prior Authorization (cancellation) | No |
-| PriorAuthorizationExtension | Person Register, Prior Request (extension) | Prior Authorization (extension) | No |
-| PriorAuthorizationEligibility | Person Register, Prior Request (eligibility) | Prior Authorization (eligibility) | No |
-| PriorAuthorizationLarge | Person Register, Prior Request | Prior Authorization (large) | No |
-| PriorAuthorization | Person Register, Prior Request | Prior Authorization | No |
-| PriorAuthorizationTPA | Person Register TPA, Prior Request to TPA | Prior Authorization TPA | No |
-| ClaimSubmission | Person Register, Prior Request | Claim Submission | No |
-| **ClaimChecker** | Person Register, Prior Request, Prior Authorization | Claim Checker | **Yes** |
-| **PersonCorrectedClaimChecker** | Person Register, Person Register Resubmission (2nd/correction), Prior Request, Prior Authorization | Claim Checker | **Yes** (full-scenario only; single-request raises) |
-| **ClaimCheckerNoPriorAuthorization** | Person Register, Prior Request | Claim Checker (no prior auth) | **Yes** |
-| **ClaimCheckerResubmission** | Person Register, Prior Request, Claim Submission, Remittance Advice | Claim Checker Resubmission | **Yes** |
-| **ClaimCheckerNoRemittance** | Person Register, Prior Request, Claim Submission | Claim Checker (no remittance) | **Yes** |
-| **ClaimCheckerConsultationNoRemittance** | Person Register, Prior Request Consultation, Claim Submission | Claim Checker (no remittance) | **Yes** |
-| **ClaimCheckerSelfPay** | Person Register (self pay) | Claim Checker (self pay) | **Yes** |
-| **ClaimCheckerMultipleClaimsZipped** | Person Register, Prior Request, Prior Authorization | Claim Checker (multi claims, zipped send) | **Yes** |
-| ClaimSubmissionMultipleActivities | Person Register, Prior Request (multi activity) | Claim Submission (multi activity) | No |
-| ClaimSubmissionSelfPay | Person Register (self pay) | Claim Submission (self pay) | No |
-| PreconditionClaimSubmission | Person Register, Prior Request | Claim Submission (live_data = precondition text) | No |
-| SecondClaimNoRemittance | Person Register, Prior Request, Claim Submission | Claim Resubmission (no remittance) | No |
-| ClaimSubmissionToTPA | Person Register (TPA), Prior Request to TPA | Claim Submission to TPA | No |
-| ClaimSubmissionMultipleClaims | Person Register, Prior Request, Prior Authorization | Claim Submission (multi claims) | No |
-| ClaimSubmissionMultipleClaimsZipped | Person Register, Prior Request, Prior Authorization | Claim Submission (multi claims, zipped send) | No |
-| ClaimResubmissionToTakeBack | Person Register, Prior Request, Claim Submission, Remittance Advice (takeback) | Claim Resubmission (correction) | No |
-| ClaimResubmission | Person Register, Prior Request, Claim Submission, Remittance Advice | Claim Resubmission | No |
-| ClaimResubmissionConsultation | Person Register, Prior Request (consultation), Claim Submission, Remittance Advice | Claim Resubmission | No |
-| ClaimResubmissionConsultationNoRemittance | Person Register, Prior Request (consultation), Claim Submission | Claim Resubmission (no remittance) | No |
-| ClaimSecondResubmission | Person Register, Prior Request, Claim Submission, Claim Resubmission (1st) | Claim Submission (2nd resubmission) | No |
-| RemittanceAdvice | Person Register, Prior Request, Claim Submission | Remittance Advice | No |
-| RemittanceAdviceMultipleActivities | Person Register, Prior Request (multi activity), Claim Submission (multi activity) | Remittance Advice (multi activity) | No |
-| RemittanceAdviceTPA | Person Register (TPA), Prior Request to TPA, Claim Submission to TPA | Remittance Advice TPA | No |
-| CostSubmission | Person Register, Prior Request, Claim Submission | Cost Submission | No |
-| CostSubmissionMultipleClaims | Person Register, Prior Request, Claim Submission (multi claims) | Cost Submission (multi claims) | No |
-| CostSubmissionZipped | Person Register, Prior Request, Claim Submission | Cost Submission (zipped send) | No |
-| CostResubmission | Person Register, Prior Request, Claim Submission, Cost Submission | Cost Resubmission | No |
-| RemittanceAdviceMultipleClaims | Person Register, Prior Request, Claim Submission (multi claims) | Remittance Advice (multi claims) | No |
-| SecondRemittanceAdvice | Person Register, Prior Request, Claim Submission, Remittance Advice (tkbk), Claim Resubmission (correction) | Second Remittance Advice | No (full-scenario only) |
-| ThirdRemittanceAdvice | ...as above, plus 2nd tkbk + 2nd correction | Third/Second Remittance Advice | No (full-scenario only) |
-| SecondRemittanceAdviceAfterTKBK | Person Register, Prior Request, Claim Submission, Remittance Advice (tkbk) | Second Remittance Advice | No (full-scenario only; single-request raises) |
-| RemittanceAdviceHAADClaim | Person Register, Prior Request, Claim Submission (HAAD) | Remittance Advice | No |
+| PersonRegister | — | Person Register | — (no prerequisite steps) |
+| PersonRegisterResubmission | Person Register | Person Register Resubmission | `PersonRegister.` |
+| PersonRegisterTPA | — | Person Register TPA | — (no prerequisite steps) |
+| PriorRequest | Person Register | Prior Request | `PersonRegister.` |
+| PriorRequestToTPA | Person Register (TPA) | Prior Request to TPA | `PersonRegister.` |
+| PriorRequestMultipleXmls | Person Register, Prior Request | Prior Request (multi XML send) | `PersonRegister.` |
+| PriorRequestGreaterThan6MB | Person Register, Prior Request, Prior Authorization | Prior Request Resubmission (>6MB) | `PersonRegister.`, `PriorRequest.`, `PriorAuthorization.` |
+| PriorRequestResubmission | Person Register, Prior Request, Prior Authorization | Prior Request Resubmission | `PersonRegister.`, `PriorRequest.`, `PriorAuthorization.` |
+| PriorRequestZipped | Person Register, Prior Request | Prior Request (zipped send) | `PersonRegister.` |
+| PriorAuthorizationPrescription | Person Register, Prior Request (prescription) | Prior Authorization (prescription) | `PersonRegister.`, `PriorRequest.` |
+| PriorAuthorizationCancellation | Person Register, Prior Request (cancellation) | Prior Authorization (cancellation) | `PersonRegister.`, `PriorRequest.` |
+| PriorAuthorizationExtension | Person Register, Prior Request (extension) | Prior Authorization (extension) | `PersonRegister.`, `PriorRequest.` |
+| PriorAuthorizationEligibility | Person Register, Prior Request (eligibility) | Prior Authorization (eligibility) | `PersonRegister.`, `PriorRequest.` |
+| PriorAuthorizationLarge | Person Register, Prior Request | Prior Authorization (large) | `PersonRegister.`, `PriorRequest.` |
+| PriorAuthorization | Person Register, Prior Request | Prior Authorization | `PersonRegister.`, `PriorRequest.` |
+| PriorAuthorizationTPA | Person Register TPA, Prior Request to TPA | Prior Authorization TPA | `PersonRegister.`, `PriorRequest.` |
+| ClaimSubmission | Person Register, Prior Request | Claim Submission | `PersonRegister.`, `PriorRequest.` |
+| ClaimChecker | Person Register, Prior Request, Prior Authorization | Claim Checker | `PersonRegister.`, `PriorRequest.`, `PriorAuthorization.` |
+| PersonCorrectedClaimChecker | Person Register, Person Register Resubmission (2nd/correction), Prior Request, Prior Authorization | Claim Checker | `PersonRegister.`, `PersonRegister[2].`, `PriorRequest.`, `PriorAuthorization.` (full-scenario only; single-request raises) |
+| ClaimCheckerNoPriorAuthorization | Person Register, Prior Request | Claim Checker (no prior auth) | `PersonRegister.`, `PriorRequest.` |
+| ClaimCheckerResubmission | Person Register, Prior Request, Claim Submission, Remittance Advice | Claim Checker Resubmission | `PersonRegister.`, `PriorRequest.`, `ClaimSubmission.`, `RemittanceAdvice.` |
+| ClaimCheckerNoRemittance | Person Register, Prior Request, Claim Submission | Claim Checker (no remittance) | `PersonRegister.`, `PriorRequest.`, `ClaimSubmission.` |
+| ClaimCheckerConsultationNoRemittance | Person Register, Prior Request Consultation, Claim Submission | Claim Checker (no remittance) | `PersonRegister.`, `PriorRequest.`, `ClaimSubmission.` |
+| ClaimCheckerSelfPay | Person Register (self pay) | Claim Checker (self pay) | `PersonRegister.` |
+| ClaimCheckerMultipleClaimsZipped | Person Register, Prior Request, Prior Authorization | Claim Checker (multi claims, zipped send) | `PersonRegister.`, `PriorRequest.`, `PriorAuthorization.` |
+| ClaimSubmissionMultipleActivities | Person Register, Prior Request (multi activity) | Claim Submission (multi activity) | `PersonRegister.`, `PriorRequest.` |
+| ClaimSubmissionSelfPay | Person Register (self pay) | Claim Submission (self pay) | `PersonRegister.` |
+| PreconditionClaimSubmission | Person Register, Prior Request | Claim Submission (live_data = precondition text) | No — whole Precondition is the request-under-test live data |
+| SecondClaimNoRemittance | Person Register, Prior Request, Claim Submission | Claim Resubmission (no remittance) | `PersonRegister.`, `PriorRequest.`, `ClaimSubmission.` |
+| ClaimSubmissionToTPA | Person Register (TPA), Prior Request to TPA | Claim Submission to TPA | `PersonRegister.`, `PriorRequest.` |
+| ClaimSubmissionMultipleClaims | Person Register, Prior Request, Prior Authorization | Claim Submission (multi claims) | `PersonRegister.`, `PriorRequest.`, `PriorAuthorization.` |
+| ClaimSubmissionMultipleClaimsZipped | Person Register, Prior Request, Prior Authorization | Claim Submission (multi claims, zipped send) | `PersonRegister.`, `PriorRequest.`, `PriorAuthorization.` |
+| ClaimResubmissionToTakeBack | Person Register, Prior Request, Claim Submission, Remittance Advice (takeback) | Claim Resubmission (correction) | `PersonRegister.`, `PriorRequest.`, `ClaimSubmission.`, `RemittanceAdvice.` |
+| ClaimResubmission | Person Register, Prior Request, Claim Submission, Remittance Advice | Claim Resubmission | `PersonRegister.`, `PriorRequest.`, `ClaimSubmission.`, `RemittanceAdvice.` |
+| ClaimResubmissionConsultation | Person Register, Prior Request (consultation), Claim Submission, Remittance Advice | Claim Resubmission | `PersonRegister.`, `PriorRequest.`, `ClaimSubmission.`, `RemittanceAdvice.` |
+| ClaimResubmissionConsultationNoRemittance | Person Register, Prior Request (consultation), Claim Submission | Claim Resubmission (no remittance) | `PersonRegister.`, `PriorRequest.`, `ClaimSubmission.` |
+| ClaimSecondResubmission | Person Register, Prior Request, Claim Submission, Claim Resubmission (1st) | Claim Submission (2nd resubmission) | `PersonRegister.`, `PriorRequest.`, `ClaimSubmission.`, `ClaimSubmission[2].` |
+| RemittanceAdvice | Person Register, Prior Request, Claim Submission | Remittance Advice | `PersonRegister.`, `PriorRequest.`, `ClaimSubmission.` |
+| RemittanceAdviceMultipleActivities | Person Register, Prior Request (multi activity), Claim Submission (multi activity) | Remittance Advice (multi activity) | `PersonRegister.`, `PriorRequest.`, `ClaimSubmission.` |
+| RemittanceAdviceTPA | Person Register (TPA), Prior Request to TPA, Claim Submission to TPA | Remittance Advice TPA | `PersonRegister.`, `PriorRequest.`, `ClaimSubmission.` |
+| CostSubmission | Person Register, Prior Request, Claim Submission | Cost Submission | `PersonRegister.`, `PriorRequest.`, `ClaimSubmission.` |
+| CostSubmissionMultipleClaims | Person Register, Prior Request, Claim Submission (multi claims) | Cost Submission (multi claims) | `PersonRegister.`, `PriorRequest.`, `ClaimSubmission.` |
+| CostSubmissionZipped | Person Register, Prior Request, Claim Submission | Cost Submission (zipped send) | `PersonRegister.`, `PriorRequest.`, `ClaimSubmission.` |
+| CostResubmission | Person Register, Prior Request, Claim Submission, Cost Submission | Cost Resubmission | `PersonRegister.`, `PriorRequest.`, `ClaimSubmission.`, `CostSubmission.` |
+| RemittanceAdviceMultipleClaims | Person Register, Prior Request, Claim Submission (multi claims) | Remittance Advice (multi claims) | `PersonRegister.`, `PriorRequest.`, `ClaimSubmission.` |
+| SecondRemittanceAdvice | Person Register, Prior Request, Claim Submission, Remittance Advice (tkbk), Claim Resubmission (correction) | Second Remittance Advice | `PersonRegister.`, `PriorRequest.`, `ClaimSubmission.`, `RemittanceAdvice.`, `ClaimSubmission[2].` (full-scenario only) |
+| ThirdRemittanceAdvice | ...as above, plus 2nd tkbk + 2nd correction | Third/Second Remittance Advice | `PersonRegister.`, `PriorRequest.`, `ClaimSubmission.`, `RemittanceAdviceTkbk.`, `ClaimSubmission[2].`, `RemittanceAdviceTkbk[2].`, `ClaimSubmission[3].` (full-scenario only) |
+| SecondRemittanceAdviceAfterTKBK | Person Register, Prior Request, Claim Submission, Remittance Advice (tkbk) | Second Remittance Advice | `PersonRegister.`, `PriorRequest.`, `ClaimSubmission.`, `RemittanceAdvice.` (full-scenario only; single-request raises) |
+| SecondRemittanceNoClaimResubmission | Person Register, Prior Request, Claim Submission, Second Remittance Advice | Second Remittance Advice | `PersonRegister.`, `PriorRequest.`, `ClaimSubmission.`, `RemittanceAdvice.` (full-scenario only; single-request raises) |
+| RemittanceAdviceHAADClaim | Person Register, Prior Request, Claim Submission (HAAD) | Remittance Advice | `PersonRegister.`, `PriorRequest.`, `ClaimSubmission.` |
 | SearchTransactions | (dynamic: recursively resolved prerequisite transaction) | Search Transactions | N/A (field-mapping, not live_data prefix) |
 | GetNewPriorAuthorizationTransactions | (dynamic) | Get New Prior Authorization Transactions | N/A |
 | GetNewTransactions | (dynamic) | Get New Transactions | N/A |
@@ -412,5 +427,5 @@ family of API calls, where the object of interest is "whatever transaction was p
 | SetTransactionDownloaded | (dynamic) | Set Transaction Downloaded | N/A |
 | Reconciliation | (dynamic) | Claim Count Reconciliation | N/A |
 | GetPersonInsuranceHistory | (dynamic) | Get Person Insurance History | N/A |
-| PayForQuality | — | Pay For Quality | No |
+| PayForQuality | — | Pay For Quality | — (no prerequisite steps) |
 | DefaultAbstractRequest | — | raises exception (unknown request name) | N/A |

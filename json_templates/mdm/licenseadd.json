@@ -1,0 +1,12 @@
+{
+  "requestId": "{{CUSTOM.generate_numbers_id(AUTO-LICADD, 10)}}",
+  "username": "{{VAR.username}}",
+  "licenses": [
+    {
+      "licenseNumber": "{{VAR(license_3).CUSTOM.literal(TF001_Malaffi)}}",
+      "facilityNameEn": "Malaffi Test Facility 3",
+      "activeFlag": "Y",
+      "JurisdictionId": "DOH"
+    }
+  ]
+}

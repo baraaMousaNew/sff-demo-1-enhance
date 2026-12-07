@@ -1,0 +1,116 @@
+<Claim.Submission xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.haad.ae/DataDictionary/CommonTypes/ClaimSubmission.xsd">
+
+	
+	<Header>
+		<SenderID>TF001_Malaffi</SenderID>
+		<ReceiverID>D005</ReceiverID>
+		<TransactionDate>17/11/2026 00:00</TransactionDate>
+		<RecordCount>1</RecordCount>
+		<DispositionFlag>PRODUCTION</DispositionFlag>
+	</Header>
+
+	
+	<Claim>
+		
+		<ID>0254545117</ID>
+        <IDPayer />
+		<MemberID>2453117824</MemberID>
+		<PayerID>E005</PayerID>
+		<ProviderID>TF001_Malaffi</ProviderID>
+		<EmiratesIDNumber>111-1111-1111111-1</EmiratesIDNumber>
+		<Gross>0</Gross>
+		<PatientShare>0</PatientShare>
+		<Net>0</Net>
+        <VAT>1</VAT>
+		
+		<Encounter>
+			<FacilityID>MF3505</FacilityID>
+			<Type>1</Type>
+			<PatientID>1245</PatientID>
+            <EligibilityIDPayer />
+			<Start>24/09/2026 00:00</Start>
+			<End>24/09/2026 00:00</End>
+			<StartType>1</StartType>
+			<EndType>1</EndType>
+            <TransferSource />
+            <TransferDestination />
+		</Encounter>
+
+		
+		<Diagnosis>
+			<Type>Principal</Type>
+			<Code>K02.61</Code>
+			<DxInfo>
+				<Type>ICD10-CM</Type>
+				<Code>Y</Code>
+			</DxInfo>
+		</Diagnosis>
+
+		
+		<Diagnosis>
+			<Type>Secondary</Type>
+			<Code>K05.10</Code>
+			<DxInfo>
+				<Type>ICD10-CM</Type>
+				<Code>Y</Code>
+			</DxInfo>
+		</Diagnosis>
+
+		
+		<Diagnosis>
+			<Type>Secondary</Type>
+			<Code>K03.81</Code>
+			<DxInfo>
+				<Type>ICD10-CM</Type>
+				<Code>Y</Code>
+			</DxInfo>
+		</Diagnosis>
+
+		
+		<Activity>
+			<ID>3137555838</ID>
+			<Start>24/09/2026 00:00</Start>
+			<Type>6</Type>
+			<Code>D2740</Code>
+			<Quantity>1</Quantity>
+			<Net>0</Net>
+			<OrderingClinician>GD6476</OrderingClinician>
+			<Clinician>GD6476</Clinician>
+            <PriorAuthorizationID />
+            <VAT>10</VAT>
+            <VATPercent>1</VATPercent>
+            <DateOrdered>17/11/2026 12:00</DateOrdered>
+			
+			<Observation>
+				<Type>LOINC</Type>
+				<Code>10579-1</Code>
+				<Value>8</Value>
+				<ValueType>Qn</ValueType>
+			</Observation>
+		</Activity>
+        <Activity>
+			<ID>3858416790</ID>
+			<Start>24/09/2026 00:00</Start>
+			<Type>6</Type>
+			<Code>D0272</Code>
+			<Quantity>1</Quantity>
+			<Net>0</Net>
+			<OrderingClinician>GD6476</OrderingClinician>
+			<Clinician>GD6476</Clinician>
+            <PriorAuthorizationID />
+            <VAT>10</VAT>
+            <VATPercent>1</VATPercent>
+            <DateOrdered>17/11/2026 12:00</DateOrdered>
+			
+			<Observation>
+				<Type>Universal Dental</Type>
+				<Code>18</Code>
+				<Value>8</Value>
+				<ValueType>Qn</ValueType>
+			</Observation>
+		</Activity>
+        <Contract>
+            <PackageName>Malaffi-1234</PackageName>
+        </Contract>
+	</Claim>
+</Claim.Submission>

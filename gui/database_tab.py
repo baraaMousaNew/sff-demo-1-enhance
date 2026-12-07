@@ -7,7 +7,8 @@ import threading
 import csv
 import os
 import tkinter as tk
-from tkinter import ttk, messagebox, filedialog
+from tkinter import ttk, filedialog
+from . import dialogs as messagebox
 import customtkinter as ctk
 
 from utils.iris_db import IrisDBClient, IRIS_JDBC_JAR_PATH

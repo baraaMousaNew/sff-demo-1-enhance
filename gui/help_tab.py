@@ -34,7 +34,7 @@ class HelpTab:
 
         self.tab_names = [
             "Test Data Rules", "Custom Functions", "Dependency", "Dependency Variables",
-            "Request Flows", "Batch vs Assertion", "Assertion Engine", "Failure Reasons",
+            "Request Flows", "REST Transactions", "Batch vs Assertion", "Assertion Engine", "Failure Reasons",
             "Custom Report", "Update QA Bugs", "CI/CD Integration",
         ]
         for name in self.tab_names:
@@ -45,6 +45,7 @@ class HelpTab:
         self.create_dependency_tab(self.tabview.tab("Dependency"))
         self.create_dependency_variables_tab(self.tabview.tab("Dependency Variables"))
         self.create_request_flows_tab(self.tabview.tab("Request Flows"))
+        self.create_rest_transactions_tab(self.tabview.tab("REST Transactions"))
         self.create_batch_vs_assertion_tab(self.tabview.tab("Batch vs Assertion"))
         self.create_assertion_engine_tab(self.tabview.tab("Assertion Engine"))
         self.create_failure_reasons_tab(self.tabview.tab("Failure Reasons"))
@@ -243,8 +244,9 @@ RULE 1 — SIMPLE ELEMENT REPLACEMENT
 
   Example:  Body.Request.PersonInfo.firstName=John
 
-  Special keywords (case-insensitive, with any bracket style):
-    {empty}   or  <empty>   →  Sets element text to an empty string
+  Special keywords (case-insensitive, with any bracket style; <...> is the
+  convention, {...} (...) [...] also work):
+    <empty>   or  {empty}   →  Sets element text to an empty string
     {valid}   or  <valid>   →  Sets element to a predefined valid value
     {invalid} or  <invalid> →  Sets element to a predefined invalid value
 
@@ -330,7 +332,7 @@ FULL EXAMPLE
 
   <claim>=2; claim[1].diagnosisCode=A00.0; claim[2].diagnosisCode=B01;
   serviceDate={{DATE(YYYY-MM-DD)}}; memberId={{EXTRACT.memberId}};
-  requestId={{UUID()}}; notes={empty}
+  requestId={{UUID()}}; notes=<empty>
 
   What happens:
     1. The <claim> element is duplicated twice.
@@ -551,6 +553,9 @@ DATE / TIME
   get_current_year
       Now, formatted DD/MM/YYYY HH:MM, DD/MM/YYYY, YYYY-MM-DD, and year
       respectively.
+  get_ifhas_expiry_date(days='0')
+      Fixed IFHAS expiry date '31/08/2026 00:00', shifted by `days`
+      (positive = forward, negative = backward).
   add_minutes_to_current_date_time / sub_minutes_to_current_date_time
   (minutes='5')
       +/- minutes from now, DD/MM/YYYY HH:MM.
@@ -601,7 +606,12 @@ REFERENCE-DATA LOOKUPS
     get_clinician_license_starting_with(major, profession, category)
       Each param is a case-insensitive "starts with" filter. "! pharma"
       excludes that prefix. Only ACTIVE licenses count (per
-      Clinician Licensing History.xlsx).
+      Clinician Licensing History.xlsx). If category is a CPT code (e.g.
+      VAR.activity_code), only clinicians whose Category is one of the
+      code's specialities count (per CPT-Codes-Speciality-Type.xlsx).
+
+    get_random_cpt_code(facility_type, facility_sub_type)
+      "*" skips a facility filter, "-" matches an empty column.
 
     get_clinician_license_containing(major, profession, category)
       Same idea, but "contains (not at position 0)" instead of "starts with".
@@ -618,6 +628,14 @@ BINARY / ENCODING / MISC
       Random test filename.
   clear_excel_cache / get_cache_info
       Cache maintenance/debug helpers.
+  md5_base64(text)
+      Base64 of the MD5 digest (24 chars ending in ==), e.g. a REST
+      passwordHash: {{CUSTOM.md5_base64(VAR.password)}}
+  utc_now_iso(offset_days='0')
+      Current UTC time + offset, ISO-8601 with Z: 2027-02-18T19:59:59Z
+  literal(text)
+      Returns text unchanged, to store a fixed value as a variable:
+      {{VAR(license_1).CUSTOM.literal(T001_Malaffi)}}
 
   zip_file / zip_files are internal helpers (take xml.etree.Element objects,
   not strings) — not meant to be called directly from an excel cell.
@@ -721,33 +739,44 @@ SINGLE API vs FULL SCENARIO
 
   A few transactions do NOT support Single API at all and raise "Please use
   full scenario for this transaction type" if you try: PersonCorrected
-  ClaimChecker, SecondRemittanceAdviceAfterTKBK. Two more (SecondRemittance
+  ClaimChecker, SecondRemittanceAdviceAfterTKBK, SecondRemittanceNoClaimResubmission. Two more (SecondRemittance
   Advice, ThirdRemittanceAdvice) always rebuild the full chain unconditionally
   regardless of the setting.
 
 ───────────────────────────────────────────────────────────────────────────────
-PRECONDITION → PER-STEP LIVE DATA (ClaimChecker family only)
+PRECONDITION → PER-STEP LIVE DATA (all chained full-scenario flows)
 ───────────────────────────────────────────────────────────────────────────────
 
-  The Precondition column normally targets the request under test. For the
-  ClaimChecker family of transactions, it can ALSO target an individual
-  prerequisite step using a prefix:
+  In full_scenario mode, the Precondition column can target an individual
+  prerequisite step of the chain using a prefix:
 
     PersonRegister.firstName=John; PriorRequest.serviceDate={{DATE(...)}}
 
   Recognised prefixes: PersonRegister, PriorRequest, PriorAuthorization,
-  ClaimSubmission, RemittanceAdvice. For a repeated step (e.g. the 2nd Person
-  Register in PersonCorrectedClaimChecker), suffix the index:
-  PersonRegister[2].path=value. A bare PersonRegister[1].path=value is
-  accepted as an alias for PersonRegister.path=value.
+  ClaimSubmission, RemittanceAdvice, RemittanceAdviceTkbk (ThirdRemittance
+  Advice only), CostSubmission. The prefix is the step label shown in the
+  report's template flow. For a repeated step (e.g. the 2nd Person Register in
+  PersonCorrectedClaimChecker, or the claim resubmission in ClaimSecond
+  Resubmission), suffix the index: ClaimSubmission[2].path=value. A bare
+  PersonRegister[1].path=value is accepted as an alias for
+  PersonRegister.path=value.
 
-  If a Precondition entry's prefix doesn't match ANY step in that specific
-  flow (e.g. a RemittanceAdvice. entry inside ClaimCheckerNoRemittance, which
-  has no remittance step), the flow raises "Unconsumed precondition entries
-  (no matching step in this flow)" rather than silently ignoring it.
+  The request under test is NOT addressed by prefix — it still takes its
+  dynamic data from the test's own live data.
 
-  Flows outside the ClaimChecker family don't use this mechanism — their
-  prerequisite steps always send with no live data of their own.
+  If a Precondition entry's prefix doesn't match ANY prerequisite step in that
+  specific flow (e.g. a RemittanceAdvice. entry inside ClaimCheckerNoRemittance,
+  which has no remittance step), the flow raises "Unconsumed precondition
+  entries (no matching step in this flow)" rather than silently ignoring it.
+
+  Exceptions:
+    * PreconditionClaimSubmission sends the whole Precondition text as the
+      request-under-test's live data (unchanged behaviour, no prefixes).
+    * PersonRegister / PersonRegisterTPA / PayForQuality have no prerequisite
+      steps, so Precondition is not used.
+    * On a cached re-run (same mapper object reused), prerequisite steps resend
+      their already-built templates with no new live data.
+    * Single API mode sends only the isolated template; prefixes are ignored.
 
 ───────────────────────────────────────────────────────────────────────────────
 SYSTEMS
@@ -795,21 +824,21 @@ CHAIN SUMMARY (prerequisite steps → request under test)
   PriorAuthorizationTPA             Person Register TPA, Prior Request to TPA
                                        → Prior Authorization TPA
   ClaimSubmission                   Person Register, Prior Request → Claim Submission
-  ClaimChecker *                    Person Register, Prior Request, Prior Authorization
+  ClaimChecker                      Person Register, Prior Request, Prior Authorization
                                        → Claim Checker
-  PersonCorrectedClaimChecker *     Person Register, Person Register Resubmission
+  PersonCorrectedClaimChecker       Person Register, Person Register Resubmission
                                        (2nd/correction), Prior Request, Prior Authorization
                                        → Claim Checker  (full-scenario only)
-  ClaimCheckerNoPriorAuthorization* Person Register, Prior Request
+  ClaimCheckerNoPriorAuthorization  Person Register, Prior Request
                                        → Claim Checker (no prior auth)
-  ClaimCheckerResubmission *        Person Register, Prior Request, Claim Submission,
+  ClaimCheckerResubmission          Person Register, Prior Request, Claim Submission,
                                        Remittance Advice → Claim Checker Resubmission
-  ClaimCheckerNoRemittance *        Person Register, Prior Request, Claim Submission
+  ClaimCheckerNoRemittance          Person Register, Prior Request, Claim Submission
                                        → Claim Checker (no remittance)
   ClaimCheckerConsultationNo        Person Register, Prior Request Consultation,
-    Remittance *                      Claim Submission → Claim Checker (no remittance)
-  ClaimCheckerSelfPay *             Person Register (self pay) → Claim Checker (self pay)
-  ClaimCheckerMultipleClaimsZipped* Person Register, Prior Request, Prior Authorization
+    Remittance                        Claim Submission → Claim Checker (no remittance)
+  ClaimCheckerSelfPay               Person Register (self pay) → Claim Checker (self pay)
+  ClaimCheckerMultipleClaimsZipped  Person Register, Prior Request, Prior Authorization
                                        → Claim Checker (multi claims, zipped)
   ClaimSubmissionMultipleActivities Person Register, Prior Request (multi activity)
                                        → Claim Submission (multi activity)
@@ -866,15 +895,222 @@ CHAIN SUMMARY (prerequisite steps → request under test)
   SecondRemittanceAdviceAfterTKBK   Person Register, Prior Request, Claim Submission,
                                        Remittance Advice (tkbk) → Second Remittance Advice
                                        (full-scenario only; no single-request mode)
-  RemittanceAdviceHAADClaim         Person Register, Prior Request,
+  SecondRemittanceNoClaimResubmission
+                                    Person Register, Prior Request, Claim Submission,
+                                       Second Remittance Advice → Second Remittance Advice
+                                       (full-scenario only; no single-request mode)
+  RemittanceAdviceHAADClaim        Person Register, Prior Request,
                                        Claim Submission (HAAD) → Remittance Advice
   PayForQuality                     — (none) → Pay For Quality (always sent directly)
 
-  * = uses per-step live data extraction via Precondition prefixes (see above)
+  All chained flows above (except PreconditionClaimSubmission) accept per-step
+  live data via Precondition prefixes (see above).
 
   Non-chained / Assertion-only (see box above): SearchTransactions,
   GetNewPriorAuthorizationTransactions, GetNewTransactions, DownloadTransaction,
   SetTransactionDownloaded, Reconciliation, GetPersonInsuranceHistory.
+
+═══════════════════════════════════════════════════════════════════════════════
+"""
+        self.create_text_area(parent, content)
+
+    def create_rest_transactions_tab(self, parent):
+        content = """
+═══════════════════════════════════════════════════════════════════════════════
+                              REST TRANSACTIONS
+═══════════════════════════════════════════════════════════════════════════════
+
+  REST (JSON) transactions run from Batch Testing like SOAP ones: same Excel
+  columns, same Objectives, same reports. They are built the same way too:
+
+    request mapper     utils/request_mapper/request_mapper.py (MdmUserAdd, ...)
+    template           GetRequestTemplate → json_templates/<service>/*.json
+    sender             utils/request_sender/send_mdm_request.py (method, path)
+    service settings   resources/rest/<service>.json (base URLs, auth,
+                       response profiles)
+
+  Full design: docs/rest_transactions_design.md
+
+───────────────────────────────────────────────────────────────────────────────
+BATCH TAB SETTINGS
+───────────────────────────────────────────────────────────────────────────────
+
+  • System / 2.0 environment pick the URL from the service's base_urls
+    (new_system.test, .uat, ...). A missing entry fails the row with a clear
+    message. Legacy or "Both systems" need an old_system entry.
+  • 2.0 environment = Custom: REST uses the scheme and host of the custom
+    URL with the service's own base path (e.g. https://myhost/v3/webservices.asmx
+    -> https://myhost/api/mdm). The OAuth token URL moves to the same host
+    (-> https://myhost/oauth2/token) unless token_urls has a "custom" entry.
+  • Secrets (client secrets, API keys) are not entered here: save them once
+    in the Secrets tab. Every tab and command-line run looks them up by name
+    (an environment variable with the same name wins). A run that fails with
+    "Secret 'X' is not set" means: add a secret named X in the Secrets tab.
+  • Sequence: Full scenario runs the mapper's prerequisite steps first (e.g.
+    mdm useradd before mdm reset); Single API sends only the request under test.
+
+───────────────────────────────────────────────────────────────────────────────
+TEMPLATES
+───────────────────────────────────────────────────────────────────────────────
+
+  Any string value can hold the usual placeholders:
+    {{CUSTOM.fn()}}  {{VAR.x}}  {{VAR(x).CUSTOM.fn()}}  {{DATE(...)}}
+
+  Top-level "$vars" holds helper variables that are generated but NOT sent:
+    "$vars": {"password": "{{VAR(password).CUSTOM.generate_random_digit_string(12)}}"},
+    "passwordHash": "{{CUSTOM.md5_base64(VAR.password)}}"
+
+  Template literals keep their JSON type; placeholder results are strings.
+
+───────────────────────────────────────────────────────────────────────────────
+TEST DATA / PRECONDITION SYNTAX (JSON)
+───────────────────────────────────────────────────────────────────────────────
+
+  Paths use dots and 1-based indices: licenses[2].facilityNameEn
+  A bare list key means its first item: licenses.facilityNameEn
+
+    username=HCP.X                 set a value (creates the key if needed)
+    username=<empty>               ""
+    isLocked=<null>                JSON null
+                                   (any bracket style and case: {EMPTY}, (null), ...)
+    count={json:5}                 raw JSON literal (also {json:true}, {json:[]})
+    username={{VAR.x}}             placeholders work as for XML
+    <licenses[1]>=3                3 licence items, copies regenerated
+    <licenses[2]>=0                remove the 2nd item
+    <passwordHash>=0               remove the key (a whole list too)
+
+  Precondition entries target a prerequisite step by its prefix:
+    MdmUserAdd.username=HCP.X;MdmUserAdd.<licenses[2]>=0
+  A repeated step is Prefix[2]. Values for the request under test go in
+  Test Data, never in Precondition.
+
+  A prerequisite step's variables are passed to the next step, as for SOAP:
+  {{VAR(username)...}} in useradd is {{VAR.username}} in reset.
+
+───────────────────────────────────────────────────────────────────────────────
+OBJECTIVES
+───────────────────────────────────────────────────────────────────────────────
+
+  Pass          HTTP 2xx and no failed item in the response
+  Fail          a failed item whose code = Rule ID (when the service's
+                response profile has a code field) and, with "Error text"
+                on, whose message = Error Text. Occurrences works as usual.
+                An HTTP error with no items counts as one failure whose
+                message is the response body.
+  Warning /     not supported for REST: the row fails with
+  Notification  "not supported by response profile ..."
+
+  Error Text can use {{TEMPLATE.path}} / {{PRE_TEMPLATE.Prefix.path}} with
+  the JSON path syntax above.
+
+  Custom assertion lines (one per line in the Objective cell). Every line
+  is checked; the row fails once, listing all lines that didn't pass.
+
+  Any REST API (raw response, no response profile needed):
+    HttpStatus - 422            also 2xx, or a list: 400, 422
+    Header - Content-Type contains application/json
+    Json - <path> <operator> [value]
+    Body - contains <text>      raw body text, for non-JSON responses
+    ResponseTime - < 2000       milliseconds
+
+  Json paths use the test-data syntax (1-based) plus:
+    results[*].status                every item
+    results[?username=HCP.X].status  items whose username is HCP.X
+    $                                the whole body
+  Going through a list needs [n], [*] or [?key=value]:
+  "results.status" is an error, write results[1].status.
+
+  Operators: =  !=  contains  !contains  matches (regex)  in a, b, c
+             >  >=  <  <=  exists  !exists  empty  !empty
+             type string|number|integer|boolean|null|array|object
+             count <comparison> <n>   (list length, or number of matches)
+  With [*] / [?..] a line passes if ANY value passes; put "all" before
+  the operator to require every value:  results[*].status all = SUCCESS
+  Values are compared as text (received = 1 matches 1 and "1"); a
+  quoted value must also be a JSON string: id = "5". Everything after the
+  operator is the value, so ; = - and spaces are fine.
+  <empty> and <null> mean the same as in Test Data (any bracket style):
+    username = <empty>   exactly ""      (empty also accepts null, [], {})
+    note = <null>        exactly JSON null (not the text "null")
+  Values and filters can use {{TEMPLATE.path}} / {{PRE_TEMPLATE.Prefix.path}}.
+
+  Examples:
+    Json - results count = 2
+    Json - results[?username={{TEMPLATE.username}}].reasonCode = LAST_SENDER
+    Json - results[1].password !exists
+
+  Using the service's response profile:
+    No errors
+    ReasonCode - LAST_SENDER
+    Error - passwordHash is required
+    Response - status=1;errors[1].message=passwordHash is required
+               (older equality-only form; prefer Json lines)
+
+  Both systems: each system's response is asserted on its own; the full
+  report/row comparison options do not apply to REST.
+
+───────────────────────────────────────────────────────────────────────────────
+MDM TRANSACTIONS
+───────────────────────────────────────────────────────────────────────────────
+
+  mdm useradd, mdm useradd batch, mdm bulk users insert
+  mdm licenseadd, mdm licenseremove, mdm licenserevoke,
+  mdm reset, mdm userremove, mdm userrevoke   (mdm useradd runs first)
+  mdm useradd payer, mdm useradd provider     (one T001 / TF001 license)
+
+  useradd creates HCP.AUTO-<digits> with licences T001_Malaffi and
+  T002_Malaffi; later steps use {{VAR.username}} / {{VAR.license_1}}.
+  In Single API mode give username=<existing user> in Test Data.
+
+  Examples:
+    mdm useradd   | Test Data licenses[1].facilityNameEn=<empty>
+                  | Fail | MISSING_FIELD
+    mdm licenseremove | Precondition MdmUserAdd.<licenses[2]>=0
+                  | Fail | LAST_SENDER
+    mdm bulk users insert | Test Data <users[1].passwordHash>=0
+                  | HttpStatus - 422
+                    Error - passwordHash is required
+
+───────────────────────────────────────────────────────────────────────────────
+ADDING A TRANSACTION OR SERVICE
+───────────────────────────────────────────────────────────────────────────────
+
+  Same steps as a SOAP request:
+  1. Add json_templates/<service>/<name>.json and its line in
+     JSON_TEMPLATES (utils/template_generator/template_generator.py).
+  2. Add the name to RequestsName (and a prefix to RequestPrefix).
+  3. Add a Send class (name, path, method, response_profile), e.g. in
+     utils/request_sender/send_mdm_request.py.
+  4. Add a mapper class in request_mapper.py (MdmRequest for a single
+     request, MdmUserRequest for one that needs mdm useradd first) and its
+     line in request_mapper_context.do_requests.
+
+  A new service is a new resources/rest/<service>.json with base_urls,
+  auth (none / static_headers / oauth2_client_credentials) and
+  response_profiles, and a Send base class with service = "<service>".
+  Secrets it names (client_id_env, client_secret_env, headers_env) are
+  listed in the Secrets tab by themselves; save their values there once.
+
+  MDM USERS AS SOAP SENDERS
+  These requests create the users over MDM, then send the usual SOAP chain
+  logged in as them (login = MDM username, pwd = the generated password,
+  SenderID/ReceiverID = the users' licenses):
+    mdm person register       payer user → Person Register
+    mdm prior request         payer + provider users → PR → Prior Request
+    mdm prior authorization   ... → PR → Prior Request → Prior Authorization
+    mdm claim submission      ... → PR → Prior Request → Claim Submission
+    mdm remittance advice     ... → PR → PRQ → Claim → Remittance Advice
+  Payer user (T001_Malaffi) sends PR, PA and RA; provider user
+  (TF001_Malaffi) sends Prior Request and Claim Submission.
+  • Precondition prefixes: MdmUserAddPayer. / MdmUserAddProvider. plus the
+    usual SOAP ones. Your own Precondition / Test Data entries win, e.g.
+    Body.UploadTransaction.login=X or Header.SenderID=Y. An overridden MDM
+    username or license is also used for the SOAP login / SenderID.
+  • USE_SPECIFIC_LOGIN on: the specific login and template password are
+    used; the MDM users are still created.
+  • Single API mode: no users are created; only the SOAP request runs, like
+    the plain SOAP request.
+  Code: utils/request_mapper/request_mapper.py.
 
 ═══════════════════════════════════════════════════════════════════════════════
 """

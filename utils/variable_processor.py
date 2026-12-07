@@ -570,12 +570,12 @@ class VariableProcessor:
                         variable_expression['tag_values'].append(variable_value)
                         variable_expression['tag_variables'].append("")
                     elif variable.startswith('CUSTOM.'):
-                        value = self.evaluate_custom_function(variable[7:], variable_expression['tag_name'],health_checker)  # Remove 'CUSTOM.'
+                        value = self.evaluate_custom_function(variable[7:], variable_expression['tag_name'],health_checker, variable_expressions)  # Remove 'CUSTOM.'
                         variable_expression['tag_values'].append(value)
                         variable_expression['tag_variables'].append("")
                     elif bool(re.match(r'^VAR\([^)]+\)\.CUSTOM\.', variable)):
                         variable_name = re.match(r'^VAR\(([^)]+)\)\.CUSTOM\.', variable).group(1)
-                        value = self.evaluate_custom_function(re.match(r'^VAR\([^)]+\)\.CUSTOM\.(.*)$', variable).group(1), variable_expression['tag_name'], health_checker)
+                        value = self.evaluate_custom_function(re.match(r'^VAR\([^)]+\)\.CUSTOM\.(.*)$', variable).group(1), variable_expression['tag_name'], health_checker, variable_expressions)
                         variable_expression['tag_values'].append(value)
                         variable_expression['tag_variables'].append(variable_name)
 
@@ -607,7 +607,7 @@ class VariableProcessor:
         if var_custom_match:
             var_name  = var_custom_match.group(1).strip()
             func_expr = var_custom_match.group(2).strip()
-            value = self.evaluate_custom_function(func_expr, None, None)
+            value = self.evaluate_custom_function(func_expr, None, None, variable_expressions)
             self.declared_variables[var_name] = str(value)
             print(f"Stored VAR({var_name}) = {value}")
             return value
@@ -640,7 +640,7 @@ class VariableProcessor:
 
         # Handle custom functions
         if variable_expr.startswith('CUSTOM.'):
-            return self.evaluate_custom_function(variable_expr[7:], None, None)  # Remove 'CUSTOM.'
+            return self.evaluate_custom_function(variable_expr[7:], None, None, variable_expressions)  # Remove 'CUSTOM.'
 
         # Handle built-in functions
         return self.evaluate_builtin_function(variable_expr)
@@ -656,7 +656,15 @@ class VariableProcessor:
 
 
 
-    def evaluate_custom_function(self, func_expr, tag, health_checker: HealthChecker):
+    def _lookup_variable(self, variable_expressions, variable_name):
+        """Find a VAR(name) value: first among the current request's tags, then the manually declared ones."""
+        for variable_expression in reversed(variable_expressions or []):
+            for index, variable in enumerate(variable_expression['tag_variables']):
+                if variable.lower() == variable_name.lower():
+                    return variable_expression['tag_values'][index]
+        return self.declared_variables.get(variable_name)
+
+    def evaluate_custom_function(self, func_expr, tag, health_checker: HealthChecker, variable_expressions=None):
         """Evaluate custom function"""
         if not self.custom_functions:
             return f"{{ERROR: No custom functions loaded}}"
@@ -669,6 +677,24 @@ class VariableProcessor:
         else:
             func_name = func_expr
             params = []
+
+        # Resolve VAR.<name> / EXTRACT.<name> parameters to their stored values
+        resolved_params = []
+        for p in params:
+            if p.startswith('VAR.'):
+                ref_name = p[4:]
+                ref_value = self._lookup_variable(variable_expressions, ref_name)
+                if ref_value is None:
+                    return f"{{ERROR: Undefined variable '{ref_name}' passed to {func_name}}}"
+                resolved_params.append(ref_value)
+            elif p.startswith('EXTRACT.'):
+                ref_name = p[8:]
+                if ref_name not in self.extracted_variables:
+                    return f"{{ERROR: Undefined extracted variable '{ref_name}' passed to {func_name}}}"
+                resolved_params.append(self.extracted_variables[ref_name])
+            else:
+                resolved_params.append(p)
+        params = resolved_params
 
         # Execute custom function
         if hasattr(self.custom_functions, func_name):

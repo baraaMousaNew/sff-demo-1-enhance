@@ -3,6 +3,8 @@ Clinical Light theme.
 
 All colours used by the GUI live here. CTk widgets accept the (light, dark)
 tuples directly; plain tk/ttk widgets need a single colour, so use c("key").
+
+Usage rules and layouts: docs/ui-theme-guide.md
 """
 import tkinter as tk
 from tkinter import ttk
@@ -322,6 +324,10 @@ def setup_app_config():
         theme.setdefault(widget, {}).update({k: list(v) if isinstance(v, tuple) else v
                                              for k, v in values.items()})
     theme["CTkFont"].update({"family": _UI, "size": 13, "weight": "normal"})
+
+    # Themed dropdown lists instead of the native Windows menu
+    from .dropdown import install as install_dropdown
+    install_dropdown()
 
 
 def style_text_widget(widget, mono=True, size=10):

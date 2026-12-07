@@ -4,7 +4,6 @@ COMPLETE VERSION - With full response extraction support
 """
 
 from utils.common_variables import tc_scenario_type
-from utils.asserter.asserter import XMLAsserterContext
 from utils.asserter.report_row_type import ReportRowType
 from utils.env_vars import EnvVar
 from utils.execution_mode import ExecutionMode
@@ -165,15 +164,15 @@ def _execute_system1_baseline(test_case):
         check_object_element = os.environ.get(EnvVar.ASSERT_OBJECT_ELEMENT) == 'true'
         check_field_additional = os.environ.get(EnvVar.ASSERT_FIELD_ADDITIONAL) == 'true'
         if test_case.get(tc_objective).lower().startswith('pass'):
-            XMLAsserterContext(response).assert_error_doesnt_exist(test_case, template, assert_text=check_error_text, assert_object_element=check_object_element, assert_field_additional=check_field_additional, template_flow=template_flow)
+            request.create_asserter(response).assert_error_doesnt_exist(test_case, template, assert_text=check_error_text, assert_object_element=check_object_element, assert_field_additional=check_field_additional, template_flow=template_flow)
         elif test_case.get(tc_objective).lower().startswith('fail'):
-            XMLAsserterContext(response).assert_error_exists(test_case, check_error_text, template, assert_object_element=check_object_element, assert_field_additional=check_field_additional, expected_type=ReportRowType.ERROR, template_flow=template_flow)
+            request.create_asserter(response).assert_error_exists(test_case, check_error_text, template, assert_object_element=check_object_element, assert_field_additional=check_field_additional, expected_type=ReportRowType.ERROR, template_flow=template_flow)
         elif test_case.get(tc_objective).lower().startswith('warning'):
-            XMLAsserterContext(response).assert_error_exists(test_case, check_error_text, template, assert_object_element=check_object_element, assert_field_additional=check_field_additional, expected_type=ReportRowType.WARNING, template_flow=template_flow)
+            request.create_asserter(response).assert_error_exists(test_case, check_error_text, template, assert_object_element=check_object_element, assert_field_additional=check_field_additional, expected_type=ReportRowType.WARNING, template_flow=template_flow)
         elif test_case.get(tc_objective).lower().startswith('notification'):
-            XMLAsserterContext(response).assert_error_exists(test_case, check_error_text, template, assert_object_element=check_object_element, assert_field_additional=check_field_additional, expected_type=ReportRowType.NOTIFICATION, template_flow=template_flow)
+            request.create_asserter(response).assert_error_exists(test_case, check_error_text, template, assert_object_element=check_object_element, assert_field_additional=check_field_additional, expected_type=ReportRowType.NOTIFICATION, template_flow=template_flow)
         else:
-            XMLAsserterContext(response).custom_assert(test_case, template)
+            request.create_asserter(response).custom_assert(test_case, template)
     except Exception as e:
         worker_id = get_worker_id()
         print(f"Worker {worker_id}: Error in system1 baseline for {test_case[tc_id]}: {str(e)}")
@@ -193,15 +192,15 @@ def _execute_system2_only(test_case):
         check_object_element = os.environ.get(EnvVar.ASSERT_OBJECT_ELEMENT) == 'true'
         check_field_additional = os.environ.get(EnvVar.ASSERT_FIELD_ADDITIONAL) == 'true'
         if test_case.get(tc_objective).lower().startswith('pass'):
-            XMLAsserterContext(response).assert_error_doesnt_exist(test_case, template, assert_text=check_error_text, assert_object_element=check_object_element, assert_field_additional=check_field_additional, template_flow=template_flow)
+            request.create_asserter(response).assert_error_doesnt_exist(test_case, template, assert_text=check_error_text, assert_object_element=check_object_element, assert_field_additional=check_field_additional, template_flow=template_flow)
         elif test_case.get(tc_objective).lower().startswith('fail'):
-            XMLAsserterContext(response).assert_error_exists(test_case, check_error_text, template, assert_object_element=check_object_element, assert_field_additional=check_field_additional, expected_type=ReportRowType.ERROR, template_flow=template_flow)
+            request.create_asserter(response).assert_error_exists(test_case, check_error_text, template, assert_object_element=check_object_element, assert_field_additional=check_field_additional, expected_type=ReportRowType.ERROR, template_flow=template_flow)
         elif test_case.get(tc_objective).lower().startswith('warning'):
-            XMLAsserterContext(response).assert_error_exists(test_case, check_error_text, template, assert_object_element=check_object_element, assert_field_additional=check_field_additional, expected_type=ReportRowType.WARNING, template_flow=template_flow)
+            request.create_asserter(response).assert_error_exists(test_case, check_error_text, template, assert_object_element=check_object_element, assert_field_additional=check_field_additional, expected_type=ReportRowType.WARNING, template_flow=template_flow)
         elif test_case.get(tc_objective).lower().startswith('notification'):
-            XMLAsserterContext(response).assert_error_exists(test_case, check_error_text, template, assert_object_element=check_object_element, assert_field_additional=check_field_additional, expected_type=ReportRowType.NOTIFICATION, template_flow=template_flow)
+            request.create_asserter(response).assert_error_exists(test_case, check_error_text, template, assert_object_element=check_object_element, assert_field_additional=check_field_additional, expected_type=ReportRowType.NOTIFICATION, template_flow=template_flow)
         else:
-            XMLAsserterContext(response).custom_assert(test_case, template)
+            request.create_asserter(response).custom_assert(test_case, template)
     except Exception as e:
         worker_id = get_worker_id()
         print(f"Worker {worker_id}: Error in system2 only for {test_case[tc_id]}: {str(e)}")
@@ -223,7 +222,7 @@ def _execute_dual_system_regression(test_case):
         else:
             system = Systems.DUAL_SYSTEMS
         system_response, template, template_flow = request.do_request(system=system, live_data=test_case[tc_test_data])
-        asserter = XMLAsserterContext(system_response, system_index=2 if skip_env1 else 1)
+        asserter = request.create_asserter(system_response, system_index=2 if skip_env1 else 1)
         check_error_text = os.environ.get(EnvVar.ASSERT_ERROR_TEXT) == 'true'
         check_object_element = os.environ.get(EnvVar.ASSERT_OBJECT_ELEMENT) == 'true'
         check_field_additional = os.environ.get(EnvVar.ASSERT_FIELD_ADDITIONAL) == 'true'
@@ -259,7 +258,7 @@ def _execute_system1_both_envs(test_case):
         else:
             system = Systems.DUAL_OLD_SYSTEM
         system_response, template, template_flow = request.do_request(system=system, live_data=test_case[tc_test_data])
-        asserter = XMLAsserterContext(system_response, system_index=2 if skip_env1 else 1)
+        asserter = request.create_asserter(system_response, system_index=2 if skip_env1 else 1)
         check_error_text = os.environ.get(EnvVar.ASSERT_ERROR_TEXT) == 'true'
         check_object_element = os.environ.get(EnvVar.ASSERT_OBJECT_ELEMENT) == 'true'
         check_field_additional = os.environ.get(EnvVar.ASSERT_FIELD_ADDITIONAL) == 'true'

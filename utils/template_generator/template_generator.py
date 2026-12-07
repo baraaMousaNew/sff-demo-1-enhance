@@ -9,8 +9,24 @@ from utils.template_generator.decorators.get_template_variables_decorator import
 from utils.template_generator.decorators.replace_live_values_decorator import ReplaceLiveValueDecorator
 from utils.template_generator.decorators.replace_template_variables_values_decorator import \
     ReplaceTemplateVariablesValuesDecorator
+from utils.template_generator.json_template.json_template_builder import JsonTemplateBuilder
 from utils.template_generator.request_template import AbstractRequestTemplate, RequestTemplate
 from utils.template_generator.requests_name_enums import RequestsName
+
+# REST (JSON) request templates. Built by the JSON decorator chain, which shares the variables list with the XML one.
+JSON_TEMPLATES = {
+    RequestsName.mdm_bulk_users_insert.value: "json_templates/mdm/bulk_users_insert.json",
+    RequestsName.mdm_useradd.value: "json_templates/mdm/useradd.json",
+    RequestsName.mdm_useradd_batch.value: "json_templates/mdm/useradd_batch.json",
+    RequestsName.mdm_useradd_payer.value: "json_templates/mdm/useradd_payer.json",
+    RequestsName.mdm_useradd_provider.value: "json_templates/mdm/useradd_provider.json",
+    RequestsName.mdm_licenseadd.value: "json_templates/mdm/licenseadd.json",
+    RequestsName.mdm_licenseremove.value: "json_templates/mdm/licenseremove.json",
+    RequestsName.mdm_licenserevoke.value: "json_templates/mdm/licenserevoke.json",
+    RequestsName.mdm_reset.value: "json_templates/mdm/reset.json",
+    RequestsName.mdm_userremove.value: "json_templates/mdm/userremove.json",
+    RequestsName.mdm_userrevoke.value: "json_templates/mdm/userrevoke.json",
+}
 
 
 class GetRequestTemplate:
@@ -1029,5 +1045,14 @@ class GetRequestTemplate:
                 self.template = GetTemplateDecorator(GetVariablesDecorator(GenerateVariablesValuesDecorator(
                     ReplaceTemplateVariablesValuesDecorator(ReplaceLiveValueDecorator(ProductionTemplateDecorator(RequestTemplate()))))))
                 return self.template.create_template(request_name=request_name, template="xml_templates/pay_for_quality_template.xml", live_data=live_data, results=variables, health_checker=health_checker)
+        elif request_name.lower() in JSON_TEMPLATES:
+                allure.attach(
+                    f"Starting the process of getting {request_name} request",
+                    name=f'c9a155 - -- {request_name} --',
+                    attachment_type=allure.attachment_type.TEXT
+                )
+                return JsonTemplateBuilder().build(JSON_TEMPLATES[request_name.lower()], live_data=live_data,
+                                                   variables=variables, request_name=request_name,
+                                                   health_checker=health_checker)
         else:
             raise Exception(f"Template of request name {request_name} is not found")

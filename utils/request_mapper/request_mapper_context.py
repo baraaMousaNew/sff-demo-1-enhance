@@ -5,7 +5,7 @@ from utils.request_mapper.request_mapper import SecondRemittanceAdviceAfterTKBK,
     GetPersonInsuranceHistory, PreconditionClaimSubmission, ClaimResubmissionToTakeBack, \
     ClaimResubmissionConsultation, ClaimSubmissionSelfPay, PersonRegisterResubmission, \
     ClaimSubmissionMultipleActivities, RemittanceAdviceMultipleActivities, ThirdRemittanceAdvice, \
-    ClaimResubmissionConsultationNoRemittance, PayForQuality
+    ClaimResubmissionConsultationNoRemittance, PayForQuality, SecondRemittanceNoClaimResubmission
 from utils.request_mapper.request_mapper import PriorRequestMultipleXmls
 from utils.request_mapper.request_mapper import PriorRequest, PersonRegister, PriorAuthorization, \
     ClaimSubmission, RemittanceAdvice, DefaultAbstractRequest, SearchTransactions, GetNewTransactions, \
@@ -18,6 +18,9 @@ from utils.request_mapper.request_mapper import PriorRequest, PersonRegister, Pr
     ClaimChecker, ClaimCheckerNoPriorAuthorization, ClaimCheckerResubmission, PersonCorrectedClaimChecker, \
     ClaimCheckerNoRemittance, ClaimCheckerConsultationNoRemittance, ClaimCheckerSelfPay, ClaimCheckerMultipleClaimsZipped
 from utils.template_generator.requests_name_enums import RequestsName
+from utils.request_mapper.request_mapper import MdmBulkUsersInsert, MdmUserAdd, MdmUserAddBatch, MdmUserAddPayer, \
+    MdmUserAddProvider, MdmLicenseAdd, MdmLicenseRemove, MdmLicenseRevoke, MdmReset, MdmUserRemove, MdmUserRevoke, \
+    MdmPersonRegister, MdmPriorRequest, MdmPriorAuthorization, MdmClaimSubmission, MdmRemittanceAdvice
 
 
 def do_requests(under_test_request, prerequisites):
@@ -105,6 +108,8 @@ def do_requests(under_test_request, prerequisites):
         return ThirdRemittanceAdvice(prerequisites=prerequisites)
     elif under_test_request.lower() == RequestsName.second_remittance_after_tkbk.value:
         return SecondRemittanceAdviceAfterTKBK(prerequisites=prerequisites)
+    elif under_test_request.lower() == RequestsName.second_remittance_no_claim_resubmission.value:
+        return SecondRemittanceNoClaimResubmission(prerequisites=prerequisites)
     elif under_test_request.lower() == RequestsName.remittance_advice_multiple_claims.value:
         return RemittanceAdviceMultipleClaims(prerequisites=prerequisites)
     elif under_test_request.lower() == RequestsName.prior_request_greater_than_6MB.value:
@@ -123,6 +128,38 @@ def do_requests(under_test_request, prerequisites):
         return SecondClaimNoRemittance(prerequisites=prerequisites)
     elif under_test_request.lower() == RequestsName.pay_for_quality.value:
         return PayForQuality(prerequisites=prerequisites)
+    elif under_test_request.lower() == RequestsName.mdm_person_register.value:
+        return MdmPersonRegister(prerequisites=prerequisites)
+    elif under_test_request.lower() == RequestsName.mdm_prior_request.value:
+        return MdmPriorRequest(prerequisites=prerequisites)
+    elif under_test_request.lower() == RequestsName.mdm_prior_authorization.value:
+        return MdmPriorAuthorization(prerequisites=prerequisites)
+    elif under_test_request.lower() == RequestsName.mdm_claim_submission.value:
+        return MdmClaimSubmission(prerequisites=prerequisites)
+    elif under_test_request.lower() == RequestsName.mdm_remittance_advice.value:
+        return MdmRemittanceAdvice(prerequisites=prerequisites)
+    elif under_test_request.lower() == RequestsName.mdm_bulk_users_insert.value:
+        return MdmBulkUsersInsert(prerequisites=prerequisites)
+    elif under_test_request.lower() == RequestsName.mdm_useradd.value:
+        return MdmUserAdd(prerequisites=prerequisites)
+    elif under_test_request.lower() == RequestsName.mdm_useradd_batch.value:
+        return MdmUserAddBatch(prerequisites=prerequisites)
+    elif under_test_request.lower() == RequestsName.mdm_useradd_payer.value:
+        return MdmUserAddPayer(prerequisites=prerequisites)
+    elif under_test_request.lower() == RequestsName.mdm_useradd_provider.value:
+        return MdmUserAddProvider(prerequisites=prerequisites)
+    elif under_test_request.lower() == RequestsName.mdm_licenseadd.value:
+        return MdmLicenseAdd(prerequisites=prerequisites)
+    elif under_test_request.lower() == RequestsName.mdm_licenseremove.value:
+        return MdmLicenseRemove(prerequisites=prerequisites)
+    elif under_test_request.lower() == RequestsName.mdm_licenserevoke.value:
+        return MdmLicenseRevoke(prerequisites=prerequisites)
+    elif under_test_request.lower() == RequestsName.mdm_reset.value:
+        return MdmReset(prerequisites=prerequisites)
+    elif under_test_request.lower() == RequestsName.mdm_userremove.value:
+        return MdmUserRemove(prerequisites=prerequisites)
+    elif under_test_request.lower() == RequestsName.mdm_userrevoke.value:
+        return MdmUserRevoke(prerequisites=prerequisites)
     else:
         return DefaultAbstractRequest(prerequisites=prerequisites, request_name=under_test_request)
 

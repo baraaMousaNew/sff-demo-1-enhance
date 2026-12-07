@@ -9,7 +9,7 @@
   </Header>
   <Claim>
     <ID>{{VAR.claim_id}}</ID>
-    <IDPayer>{{VAR.remittance_id_payer}}</IDPayer>
+    <IDPayer>{{VAR(remittance_id_payer).CUSTOM.generate_numbers_id(T001_Malaffi)}}</IDPayer>
 	<ProviderID>TF001_Malaffi</ProviderID>
     <DenialCode></DenialCode>
     <PaymentReference>1111155555</PaymentReference>
