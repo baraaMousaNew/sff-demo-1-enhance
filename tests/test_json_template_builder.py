@@ -62,6 +62,17 @@ def test_live_data_variables_and_custom_with_current_value(template_file):
     assert body["licenses"][0]["facilityNameEn"] == body["username"]
 
 
+def test_json_literal_evaluates_placeholders_first():
+    existing = [{"tag_location": None, "tag_name": "x", "tag_functions": [], "tag_values": ["1800.5"],
+                 "tag_variables": ["amount"]}]
+    body, _, remaining = build({"amount": 0.0, "list": []},
+                               "amount={json:{{VAR.amount}}};list={json:[\"{{VAR.amount}}\", 1]}",
+                               variables=existing)
+    assert body["amount"] == 1800.5
+    assert body["list"] == ["1800.5", 1]
+    assert remaining is None
+
+
 def test_repeat_and_remove(template_file):
     body, _, remaining = build(template_file, "<licenses[1]>=3;<isLocked>=0")
     assert len(body["licenses"]) == 3

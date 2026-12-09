@@ -3156,8 +3156,8 @@ def _last_response(response):
 class CocRequest(AbstractRequestMapper):
     """COC Reconciliation (Accela via Kong). Full scenario: Person Register (lapsed policy) -> Request COC -> the
     bracketed steps -> the request under test. Every step must succeed and takes Precondition entries with its own
-    prefix (PersonRegister., RequestCoc., CocSubmitted., CocResubmitted[2]., ...). 'coc paid' gets a details enquiry
-    right before it (prefix CocDetailsEnquiry), and its PaidAmount is that enquiry's PayablePenalty.
+    prefix (PersonRegister., RequestCoc., CocSubmitted., CocResubmitted[2]., ...). Every paid step gets a details
+    enquiry right before it (prefix CocDetailsEnquiry), and its PaidAmount is that enquiry's PayablePenalty.
 
     Variables for the templates: emirates_id (Person Register), coc_ref (Request COC response), app_ref (one Accela
     application for the whole chain), case_ref (manual actions) and payable_penalty (details enquiry). Single API
@@ -3171,10 +3171,23 @@ class CocRequest(AbstractRequestMapper):
         self.live_data = None
 
     def _chain(self):
+        """The steps sent before the request under test. Every paid step, in brackets or under test, follows a
+        details enquiry, so it pays the current PayablePenalty."""
         if self.request is REQUEST_COC:
             return (COC_PERSON_REGISTER,)
-        enquiry = (COC_DETAILS_ENQUIRY,) if self.request is COC_PAID else ()
-        return (COC_PERSON_REGISTER, REQUEST_COC) + tuple(self.steps) + enquiry
+        chain = [COC_PERSON_REGISTER, REQUEST_COC]
+        for step in self.steps + (self.request,):
+            if step is COC_PAID and chain[-1] is not COC_DETAILS_ENQUIRY:
+                chain.append(COC_DETAILS_ENQUIRY)
+            chain.append(step)
+        return tuple(chain[:-1])
+
+    @staticmethod
+    def _defaults(step, payable_penalty):
+        if step is COC_PAID and payable_penalty is not None:
+            return _join_live_data(step.defaults,
+                                   f"COCs[1].Payment.PaidAmount={{json:{json.dumps(payable_penalty)}}}")
+        return step.defaults
 
     def do_request(self, system: Systems, live_data=None):
         if self.request_template is None:
@@ -3186,20 +3199,18 @@ class CocRequest(AbstractRequestMapper):
             payable_penalty = None
             for step, step_data in zip(chain, step_live_data):
                 response, _, variables = self._send_step(system, step.request_name, step.prefix, step.sender,
-                                                         _join_live_data(step.defaults, step_data), variables)
+                                                         _join_live_data(self._defaults(step, payable_penalty),
+                                                                         step_data), variables)
                 if step is REQUEST_COC:
                     variables.append(_coc_variable("coc_ref", self._coc_reference(response)))
                 elif step is COC_DETAILS_ENQUIRY:
                     payable_penalty = self._payable_penalty(response)
                     if payable_penalty is not None:
                         variables.append(_coc_variable("payable_penalty", payable_penalty))
-            defaults = self.request.defaults
-            if self.request is COC_PAID and payable_penalty is not None:
-                defaults = _join_live_data(defaults, f"COCs[1].Payment.PaidAmount={{json:{json.dumps(payable_penalty)}}}")
             with allure.step(f"Get {self.request.request_name} request"):
                 self.request_template, variables, self.live_data = GetRequestTemplate().get_template_request(
                     request_name=self.request.request_name, variables=variables,
-                    live_data=_join_live_data(defaults, live_data))
+                    live_data=_join_live_data(self._defaults(self.request, payable_penalty), live_data))
                 self._record_template(self.request.prefix, self.request_template)
         return SendRequestContext().send_request(system, self.request.sender(self.request_template, self.live_data)), \
             self.request_template, list(self.template_flow)

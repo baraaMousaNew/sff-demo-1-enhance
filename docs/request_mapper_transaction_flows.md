@@ -329,15 +329,15 @@ case, so one class covers every application-status path instead of one class per
   under test; `coc ` may be left out inside the brackets. The step names are the keys of `COC_STEPS`.
 - **Chain** (full scenario): Person Register (the default template; shape it with `PersonRegister.` Precondition
   entries) → Request COC (SOAP
-  `RequestCOC`, `SendRequestCoc`) → bracketed steps → request under test. `coc paid` also gets a
-  `coc details enquiry` right before it. `request coc` on its own runs Person Register → Request COC.
+  `RequestCOC`, `SendRequestCoc`) → bracketed steps → request under test. Every `paid` step, in brackets or under test, gets a
+  `coc details enquiry` right before it (unless the step before it already is one). `request coc` on its own runs Person Register → Request COC.
 - **Steps**: each is a `CocStep(request name, prefix, sender, defaults)`. `defaults` is live data placed before the
   row's, so a test case can override it: the six statuses share `json_templates/coc/reconciliation_status.json` and
   differ only by `ApplicationStatus=...`; the manual actions share `actions_manual.json` and differ by
   `COCs[1].Actions={json:[...]}`.
 - **Values between steps**: `emirates_id` (Person Register template), `coc_ref` (read from the Request COC response),
   `app_ref` / `case_ref` (generated once per chain), `payable_penalty` (read from the details enquiry; also written to
-  `PaidAmount` of `coc paid` as a JSON number).
+  `PaidAmount` of the next paid step as a JSON number).
 - **Shared code**: the chain uses `AbstractRequestMapper._split_step_live_data` (per-step Precondition entries; a
   repeated step gets `[n]`, e.g. `CocResubmitted[2].`) and `_send_step` (build, record, send, assert with
   `asserter_for(sender)`), which `MdmUserRequest` uses too.

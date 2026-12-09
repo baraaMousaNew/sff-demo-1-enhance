@@ -33,13 +33,18 @@ class ErrorValidator:
 
     def extract_response_code(self, soap_response: str) -> Optional[str]:
         try:
-            # Look for errorReport tag
+            # The <XxxResult> element of the operation (UploadTransactionResult, ...)
             pattern = r"<(\w+Result)>(.*?)</\1>"
             match = re.search(pattern, soap_response, re.DOTALL | re.IGNORECASE)
 
             if match:
                 code = match.group(2).strip()
                 return code
+
+            # Operations that answer with <ResultCode> instead (RequestCOC: MemberDetails/ResultCode)
+            match = re.search(r"<(?:[\w.-]+:)?ResultCode>\s*(.*?)\s*</(?:[\w.-]+:)?ResultCode>", soap_response, re.DOTALL)
+            if match:
+                return match.group(1)
 
             return None
 

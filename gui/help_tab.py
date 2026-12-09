@@ -974,6 +974,8 @@ TEST DATA / PRECONDITION SYNTAX (JSON)
     isLocked=<null>                JSON null
                                    (any bracket style and case: {EMPTY}, (null), ...)
     count={json:5}                 raw JSON literal (also {json:true}, {json:[]})
+    amount={json:{{VAR.x}}}        placeholders inside are evaluated first,
+                                   so the value stays a JSON number
     username={{VAR.x}}             placeholders work as for XML
     <licenses[1]>=3                3 licence items, copies regenerated
     <licenses[2]>=0                remove the 2nd item
@@ -1090,8 +1092,9 @@ COC RECONCILIATION TRANSACTIONS (Accela via Kong)
 
   Full scenario always runs Person Register (the default template) and
   request coc first, then the bracketed steps, then the request under
-  test. Every step must succeed. 'coc paid' also runs a details enquiry
-  just before it and pays that enquiry's PayablePenalty.
+  test. Every step must succeed. Every paid step, in brackets too, runs
+  after a details enquiry and pays that enquiry's PayablePenalty
+  (a repeated enquiry is CocDetailsEnquiry[2]).
   Shape the member with PersonRegister. Precondition entries, e.g. a lapsed
   policy:
     PersonRegister.Person.Member.Contract.ExpiryDate=

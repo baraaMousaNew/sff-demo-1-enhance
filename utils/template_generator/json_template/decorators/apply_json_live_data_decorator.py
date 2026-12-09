@@ -4,7 +4,8 @@
     path=<empty>            ""          (also {empty}, (empty), [empty]; any case)
     path={{CUSTOM.fn(value)}} / {{VAR.x}}   evaluated like XML leaves (`value` = current value)
     path=<null>             JSON null   (also {null}, (null), [null]; any case)
-    path={json:<literal>}   raw JSON literal, e.g. {json:true}, {json:5}, {json:[]}
+    path={json:<literal>}   raw JSON literal, e.g. {json:true}, {json:5}, {json:[]}; placeholders in it are
+                            evaluated first, e.g. {json:{{VAR.amount}}} is a JSON number
     <path>=N                make the list item appear N times (copies regenerated from the template)
     <path>=0                remove the key or list item
 
@@ -23,6 +24,7 @@ from utils.template_generator.live_data_strategy.leaf_elements.leaf_elements imp
 
 _STRUCTURAL = re.compile(r'^<(.+)>$')
 _JSON_LITERAL = re.compile(r'^\{json:(.*)\}$', re.IGNORECASE | re.DOTALL)
+_PLACEHOLDER = re.compile(r'\{\{.*?\}\}')
 
 
 class JsonLiveDataError(Exception):
@@ -48,18 +50,22 @@ def split_live_data(live_data: Optional[str]) -> List[tuple]:
 def leaf_value(raw_value: str, current, variables):
     if enclosed_keyword(raw_value) == NULL_KEYWORD:
         return None
-    literal = _JSON_LITERAL.match(raw_value)
-    if literal:
-        try:
-            return json.loads(literal.group(1))
-        except ValueError as e:
-            raise JsonLiveDataError(f"Invalid JSON literal in '{raw_value}': {e}") from None
     if current is None:
         current_text = ""
     elif isinstance(current, str):
         current_text = current
     else:
         current_text = json.dumps(current, ensure_ascii=False)
+    literal = _JSON_LITERAL.match(raw_value)
+    if literal:
+        text = literal.group(1)
+        # {json:{{VAR.amount}}}: each placeholder first, then the JSON
+        text = _PLACEHOLDER.sub(
+            lambda m: str(LeafValueContext().get_leaf_value(current_text, m.group(0), variables)), text)
+        try:
+            return json.loads(text)
+        except ValueError as e:
+            raise JsonLiveDataError(f"Invalid JSON literal in '{raw_value}' ({text}): {e}") from None
     return LeafValueContext().get_leaf_value(current_text, raw_value, variables)
 
 

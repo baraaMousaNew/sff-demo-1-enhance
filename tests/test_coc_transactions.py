@@ -18,8 +18,13 @@ from utils.rest.registry import reset_rest_registry
 COC_REF = "7654321"
 PAYABLE = 1800.0
 UPLOAD_OK = "<UploadTransactionResponse><UploadTransactionResult>0</UploadTransactionResult></UploadTransactionResponse>"
-REQUEST_COC_OK = (f"<RequestCOCResponse xmlns=\"https://www.shafafiya.org/v2/\"><RequestCOCResult>0</RequestCOCResult>"
-                  f"<ReferenceNumber>{COC_REF}</ReferenceNumber></RequestCOCResponse>")
+# The real RequestCOC answer: the result code sits in MemberDetails/ResultCode, not in a RequestCOCResult element
+REQUEST_COC_OK = ("<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\">"
+                  "<soap:Body xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\">"
+                  "<RequestCOCResponse xmlns=\"https://www.shafafiya.org/v2/\"><MemberDetails><ResultCode>0</ResultCode>"
+                  "<ResultDescription>COC request completed successfully</ResultDescription><Members><Member>"
+                  f"<EmiratesIDNumber>784-1960-9803834-0</EmiratesIDNumber><ReferenceNumber>{COC_REF}</ReferenceNumber>"
+                  "</Member></Members></MemberDetails></RequestCOCResponse></soap:Body></soapenv:Envelope>")
 
 
 def coc_success(payable=PAYABLE):
@@ -151,6 +156,20 @@ def test_paid_amount_can_be_overridden(monkeypatch):
     assert body["COCs"][0]["Payment"]["PaidAmount"] == 1.0
 
 
+def test_paid_in_brackets_also_pays_the_payable_penalty(monkeypatch):
+    _, _, _, template_flow = run("coc details enquiry (submitted > approved > paid)", monkeypatch,
+                                 rest_reply=lambda sender: response(200, coc_success(99.5)))
+    assert labels(template_flow) == ["PersonRegister", "RequestCoc", "CocSubmitted", "CocApproved",
+                                     "CocDetailsEnquiry", "CocPaid", "CocDetailsEnquiry[2]"]
+    assert template_flow[5][1]["COCs"][0]["Payment"]["PaidAmount"] == 99.5
+
+
+def test_an_enquiry_already_in_brackets_is_not_repeated(monkeypatch):
+    _, _, _, template_flow = run("coc paid (submitted > approved > details enquiry)", monkeypatch)
+    assert labels(template_flow) == ["PersonRegister", "RequestCoc", "CocSubmitted", "CocApproved",
+                                     "CocDetailsEnquiry", "CocPaid"]
+
+
 def test_manual_actions_use_the_case_reference(monkeypatch):
     _, _, body, template_flow = run("coc unfreeze unblock (freeze block)", monkeypatch)
     freeze_block = template_flow[2][1]["COCs"][0]
@@ -180,6 +199,23 @@ def test_failed_step_stops_the_chain(monkeypatch):
 
     with pytest.raises(AssertionError, match="Prerequisite REST request failed"):
         run("coc approved (submitted)", monkeypatch, rest_reply=reply)
+
+
+def test_request_coc_result_code_is_read(monkeypatch):
+    """RequestCOC answers with MemberDetails/ResultCode: 0 passes the step, anything else stops the chain."""
+    from utils.error_validator import ErrorValidator
+    assert ErrorValidator().extract_response_code(REQUEST_COC_OK) == "0"
+    assert ErrorValidator().extract_response_code(UPLOAD_OK) == "0"
+
+    def send_request(self, system, sender):
+        if isinstance(sender, SendRequestCoc):
+            return {"status_code": 200, "content": REQUEST_COC_OK.replace("<ResultCode>0<", "<ResultCode>-2<")}
+        return {"status_code": 200, "content": UPLOAD_OK}
+
+    monkeypatch.setenv(EnvVar.SOAP_EXECUTION_SEQUENCE, "full_scenario")
+    monkeypatch.setattr(SendRequestContext, "send_request", send_request)
+    with pytest.raises(pytest.fail.Exception, match="Response code '-2'"):
+        do_requests("coc details enquiry", None).do_request(Systems.NEW_SYSTEM, live_data=None)
 
 
 def test_request_under_test_is_asserted_with_the_coc_profile(monkeypatch):
