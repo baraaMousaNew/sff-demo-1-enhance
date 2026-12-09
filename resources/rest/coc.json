@@ -1,0 +1,45 @@
+{
+  "service": "coc",
+  "base_urls": {
+    "new_system": {
+      "test": "https://afthibisvr001.internal.npsff.ae/api/doh",
+      "default": "https://afthibisvr001.internal.npsff.ae/api/doh"
+    }
+  },
+  "auth": {
+    "type": "oauth2_client_credentials",
+    "token_urls": {
+      "new_system": {
+        "test": "https://afthibisvr001.internal.npsff.ae/oauth2/token",
+        "default": "https://afthibisvr001.internal.npsff.ae/oauth2/token"
+      }
+    },
+    "client_id_env": "REST_COC_CLIENT_ID",
+    "client_secret_env": "REST_COC_CLIENT_SECRET",
+    "scope": "coc.reconciliation.read coc.reconciliation.write"
+  },
+  "default_headers": {
+    "Content-Type": "application/json",
+    "Accept": "application/json"
+  },
+  "response_profiles": {
+    "coc_results": {
+      "root_success_field": "ResultCode",
+      "root_success_values": [
+        "0"
+      ],
+      "outcomes": "COCResults",
+      "success_field": "COCResultCode",
+      "success_values": [
+        "0"
+      ],
+      "code_field": "COCResultCode",
+      "message_field": "COCResultDescription",
+      "context_fields": [
+        "COCReferenceNumber",
+        "COCStatus",
+        "ReconciliationStatus"
+      ]
+    }
+  }
+}

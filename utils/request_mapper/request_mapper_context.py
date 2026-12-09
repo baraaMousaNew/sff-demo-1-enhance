@@ -18,6 +18,7 @@ from utils.request_mapper.request_mapper import PriorRequest, PersonRegister, Pr
     ClaimChecker, ClaimCheckerNoPriorAuthorization, ClaimCheckerResubmission, PersonCorrectedClaimChecker, \
     ClaimCheckerNoRemittance, ClaimCheckerConsultationNoRemittance, ClaimCheckerSelfPay, ClaimCheckerMultipleClaimsZipped
 from utils.template_generator.requests_name_enums import RequestsName
+from utils.request_mapper.request_mapper import coc_request
 from utils.request_mapper.request_mapper import MdmBulkUsersInsert, MdmUserAdd, MdmUserAddBatch, MdmUserAddPayer, \
     MdmUserAddProvider, MdmLicenseAdd, MdmLicenseRemove, MdmLicenseRevoke, MdmReset, MdmUserRemove, MdmUserRevoke, \
     MdmPersonRegister, MdmPriorRequest, MdmPriorAuthorization, MdmClaimSubmission, MdmRemittanceAdvice,     MdmLicenseAddRemovedUser, MdmLicenseAddRevokedUser, MdmResetRemovedUser, MdmResetRevokedUser,     MdmLicenseRemoveRemovedLicense
@@ -170,6 +171,8 @@ def do_requests(under_test_request, prerequisites):
         return MdmResetRevokedUser(prerequisites=prerequisites)
     elif under_test_request.lower() == RequestsName.mdm_licenseremove_removed_license.value:
         return MdmLicenseRemoveRemovedLicense(prerequisites=prerequisites)
+    elif coc := coc_request(under_test_request, prerequisites):
+        return coc
     else:
         return DefaultAbstractRequest(prerequisites=prerequisites, request_name=under_test_request)
 

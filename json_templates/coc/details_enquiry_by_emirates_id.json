@@ -1,0 +1,8 @@
+{
+  "References": [
+    {
+      "ReferenceType": "EMIRATES_ID",
+      "ReferenceValue": "{{VAR.emirates_id}}"
+    }
+  ]
+}

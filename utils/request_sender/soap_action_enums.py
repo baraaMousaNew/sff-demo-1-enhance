@@ -13,6 +13,7 @@ class SoapAction(Enum):
     GET_NEW_TRANSACTIONS = "GetNewTransactions"
     DOWNLOAD_TRANSACTION_FILE = "DownloadTransactionFile"
     SET_TRANSACTION_DOWNLOADED = "SetTransactionDownloaded"
+    REQUEST_COC = "RequestCOC"
 
 
 # Maps RequestsName values to their SoapAction.
@@ -26,6 +27,7 @@ _TRANSACTION_TO_SOAP_ACTION: dict[str, SoapAction] = {
     RequestsName.reconciliation_transaction.value: SoapAction.GET_CLAIM_COUNT_RECONCILIATION,
     RequestsName.get_person_insurance_history.value: SoapAction.GET_PERSON_INSURANCE_HISTORY,
     RequestsName.upload_transaction.value: SoapAction.UPLOAD_TRANSACTION,
+    RequestsName.request_coc.value: SoapAction.REQUEST_COC,
 }
 
 

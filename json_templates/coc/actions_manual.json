@@ -1,0 +1,12 @@
+{
+  "COCs": [
+    {
+      "COCReferenceNumber": "{{VAR.coc_ref}}",
+      "ApplicationReferenceNumber": "{{VAR.case_ref}}",
+      "Actions": [
+        "BLOCK"
+      ],
+      "Reason": "DoH special case"
+    }
+  ]
+}

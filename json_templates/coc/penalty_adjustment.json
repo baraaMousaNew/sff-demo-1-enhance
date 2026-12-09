@@ -1,0 +1,9 @@
+{
+  "COCs": [
+    {
+      "COCReferenceNumber": "{{VAR.coc_ref}}",
+      "AdjustmentType": "CANCELLATION",
+      "AdjustedPenaltyAmount": 0.00
+    }
+  ]
+}

@@ -26,7 +26,18 @@ JSON_TEMPLATES = {
     RequestsName.mdm_reset.value: "json_templates/mdm/reset.json",
     RequestsName.mdm_userremove.value: "json_templates/mdm/userremove.json",
     RequestsName.mdm_userrevoke.value: "json_templates/mdm/userrevoke.json",
+    RequestsName.coc_details_enquiry.value: "json_templates/coc/details_enquiry.json",
+    RequestsName.coc_details_enquiry_by_emirates_id.value: "json_templates/coc/details_enquiry_by_emirates_id.json",
+    RequestsName.coc_paid.value: "json_templates/coc/actions_paid.json",
+    RequestsName.coc_penalty_adjustment.value: "json_templates/coc/penalty_adjustment.json",
 }
+# The six application statuses share one body, and so do the manual actions; the mapper sets ApplicationStatus / Actions.
+JSON_TEMPLATES.update({name.value: "json_templates/coc/reconciliation_status.json" for name in (
+    RequestsName.coc_submitted, RequestsName.coc_returned_incomplete, RequestsName.coc_resubmitted,
+    RequestsName.coc_approved, RequestsName.coc_rejected, RequestsName.coc_withdrawn)})
+JSON_TEMPLATES.update({name.value: "json_templates/coc/actions_manual.json" for name in (
+    RequestsName.coc_block, RequestsName.coc_freeze, RequestsName.coc_freeze_block, RequestsName.coc_unfreeze,
+    RequestsName.coc_unblock, RequestsName.coc_unfreeze_unblock)})
 
 
 class GetRequestTemplate:
@@ -785,6 +796,16 @@ class GetRequestTemplate:
                                                  live_data=live_data, results=variables, prerequisites=prerequisites,
                                                  health_checker=health_checker)
         # NOTE: Cannot use ProductionTemplateDecorator because this request doesn't post any data
+        elif request_name.lower() == RequestsName.request_coc.value:
+            allure.attach(
+                "Starting the process of getting request COC",
+                name='c9a155 - -- Request COC --',
+                attachment_type=allure.attachment_type.TEXT
+            )
+            self.template = GetTemplateDecorator(GetVariablesDecorator(GenerateVariablesValuesDecorator(
+                ReplaceTemplateVariablesValuesDecorator(ReplaceLiveValueDecorator(RequestTemplate())))))
+            return self.template.create_template(request_name=request_name, template="xml_templates/request_coc_template.xml",
+                                                 live_data=live_data, results=variables, health_checker=health_checker)
         elif request_name.lower() == RequestsName.get_new_prior_authorization.value:
             # with allure.step('Get search transactions'):
                 allure.attach(

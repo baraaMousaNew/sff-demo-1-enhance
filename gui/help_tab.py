@@ -1080,6 +1080,65 @@ MDM TRANSACTIONS
                     Error - passwordHash is required
 
 ───────────────────────────────────────────────────────────────────────────────
+COC RECONCILIATION TRANSACTIONS (Accela via Kong)
+───────────────────────────────────────────────────────────────────────────────
+
+  Request under test, then the steps before it in brackets, in order:
+    coc rejected (submitted > returned incomplete > resubmitted)
+    coc approved (submitted)
+    coc paid (submitted > approved)
+
+  Full scenario always runs Person Register (the default template) and
+  request coc first, then the bracketed steps, then the request under
+  test. Every step must succeed. 'coc paid' also runs a details enquiry
+  just before it and pays that enquiry's PayablePenalty.
+  Shape the member with PersonRegister. Precondition entries, e.g. a lapsed
+  policy:
+    PersonRegister.Person.Member.Contract.ExpiryDate=
+      {{CUSTOM.sub_days_to_current_date(32)}}
+
+  Names (leave out 'coc ' inside the brackets):
+    coc details enquiry, coc details enquiry by emirates id
+    coc submitted, coc returned incomplete, coc resubmitted,
+    coc approved, coc rejected, coc withdrawn       (reconciliation-status)
+    coc paid, coc block, coc freeze, coc freeze block,
+    coc unfreeze, coc unblock, coc unfreeze unblock (actions)
+    coc penalty adjustment                          (penalty-adjustment)
+    request coc                                     (SOAP, after Person
+                                                     Register only)
+
+  Precondition prefixes: PersonRegister, RequestCoc, CocSubmitted,
+  CocReturnedIncomplete, CocResubmitted, CocApproved, CocRejected,
+  CocWithdrawn, CocDetailsEnquiry, CocPaid, CocBlock, CocFreeze,
+  CocFreezeBlock, CocUnfreeze, CocUnblock, CocUnfreezeUnblock,
+  CocPenaltyAdjustment. A step that repeats is numbered: CocResubmitted[2].
+
+  Variables: {{VAR.coc_ref}} (Request COC response), {{VAR.emirates_id}},
+  {{VAR.app_ref}} (one HSREC application for the whole chain),
+  {{VAR.case_ref}} (manual actions), {{VAR.payable_penalty}}.
+  The status and actions are test data, so they can be overridden:
+    ApplicationStatus=FOO     COCs[1].Actions={json:["PAID","FREEZE"]}
+  In Single API mode only the request under test is sent; give it the COC
+  reference, e.g. COCReferenceNumbers[1]=1234567 or
+  COCs[1].COCReferenceNumber=1234567.
+
+  Credentials: REST_COC_CLIENT_ID and REST_COC_CLIENT_SECRET, read from
+  the environment (or the Secrets tab). Hosts: resources/rest/coc.json.
+
+  Failed items are COCResults with COCResultCode != 0; that code is matched
+  against Rule ID, and COCResultDescription against Error Text.
+
+  Examples:
+    coc approved (submitted > returned incomplete) | Rule ID -106 | Fail
+    coc paid (submitted) | custom assertion:
+                    HttpStatus - 422
+                    Json - ResultCode = -10
+                    ReasonCode - -117
+    coc submitted (submitted > rejected) | Test Data
+                  ApplicationReferenceNumber=HSREC-NEW-1 | Pass
+                  (a rejected COC can be submitted under a new application)
+
+───────────────────────────────────────────────────────────────────────────────
 ADDING A TRANSACTION OR SERVICE
 ───────────────────────────────────────────────────────────────────────────────
 

@@ -76,8 +76,10 @@ def test_required_secrets_from_registry(tmp_path):
     assert required_secrets(make_registry(tmp_path / "b", service_config(auth=headers))) == \
         [RequiredSecret("demo", "DEMO_KEY")]
     assert required_secrets(make_registry(tmp_path / "c")) == []
-    assert required_secrets()[:2] == [RequiredSecret("mdm", "REST_MDM_CLIENT_ID"),
-                                      RequiredSecret("mdm", "REST_MDM_CLIENT_SECRET")]
+    framework_secrets = required_secrets()
+    for secret in (RequiredSecret("coc", "REST_COC_CLIENT_ID"), RequiredSecret("coc", "REST_COC_CLIENT_SECRET"),
+                   RequiredSecret("mdm", "REST_MDM_CLIENT_ID"), RequiredSecret("mdm", "REST_MDM_CLIENT_SECRET")):
+        assert secret in framework_secrets
 
 
 def test_status_and_row_validation():

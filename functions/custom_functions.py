@@ -359,6 +359,11 @@ def utc_now_iso(offset_days='0'):
     moment = datetime.now(timezone.utc) + timedelta(days=float(offset_days))
     return moment.strftime('%Y-%m-%dT%H:%M:%SZ')
 
+def gst_now_iso(offset_days='0'):
+    """Current Gulf Standard Time plus offset_days, ISO-8601 with the +04:00 offset (2026-05-25T10:15:00+04:00)."""
+    moment = datetime.now(timezone(timedelta(hours=4))) + timedelta(days=float(offset_days))
+    return moment.isoformat(timespec='seconds')
+
 def get_ifhas_expiry_date(days="0"):
     days = int(days)
     expiry_datetime = datetime(2026, 8, 31, 0, 0) + timedelta(days=days)

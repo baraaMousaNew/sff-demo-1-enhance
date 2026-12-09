@@ -319,6 +319,35 @@ Each flow below lists prerequisite steps in order, then the final request under 
 
 ---
 
+## COC Reconciliation (Accela via Kong)
+
+`CocRequest` (built by `coc_request()` from the request name) runs a chain whose middle part is chosen by the test
+case, so one class covers every application-status path instead of one class per sequence:
+
+- **Request name**: `<request under test> (<step> > <step> > ...)`, e.g.
+  `coc rejected (submitted > returned incomplete > resubmitted)`. The steps in brackets run in order before the request
+  under test; `coc ` may be left out inside the brackets. The step names are the keys of `COC_STEPS`.
+- **Chain** (full scenario): Person Register (the default template; shape it with `PersonRegister.` Precondition
+  entries) → Request COC (SOAP
+  `RequestCOC`, `SendRequestCoc`) → bracketed steps → request under test. `coc paid` also gets a
+  `coc details enquiry` right before it. `request coc` on its own runs Person Register → Request COC.
+- **Steps**: each is a `CocStep(request name, prefix, sender, defaults)`. `defaults` is live data placed before the
+  row's, so a test case can override it: the six statuses share `json_templates/coc/reconciliation_status.json` and
+  differ only by `ApplicationStatus=...`; the manual actions share `actions_manual.json` and differ by
+  `COCs[1].Actions={json:[...]}`.
+- **Values between steps**: `emirates_id` (Person Register template), `coc_ref` (read from the Request COC response),
+  `app_ref` / `case_ref` (generated once per chain), `payable_penalty` (read from the details enquiry; also written to
+  `PaidAmount` of `coc paid` as a JSON number).
+- **Shared code**: the chain uses `AbstractRequestMapper._split_step_live_data` (per-step Precondition entries; a
+  repeated step gets `[n]`, e.g. `CocResubmitted[2].`) and `_send_step` (build, record, send, assert with
+  `asserter_for(sender)`), which `MdmUserRequest` uses too.
+- **Single API**: only the request under test is sent; the COC reference comes from test data.
+- **Service settings**: `resources/rest/coc.json` (base URL `/api/doh`, Kong OAuth2 client credentials from
+  `REST_COC_CLIENT_ID` / `REST_COC_CLIENT_SECRET`, response profile `coc_results`: `ResultCode` must be 0, every
+  `COCResults` item `COCResultCode` 0).
+
+---
+
 ## Non-chained / API-style transactions
 
 These don't follow the "person register → ... → request under test" pattern. Instead, they optionally run a single

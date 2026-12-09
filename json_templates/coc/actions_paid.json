@@ -1,0 +1,16 @@
+{
+  "COCs": [
+    {
+      "COCReferenceNumber": "{{VAR.coc_ref}}",
+      "ApplicationReferenceNumber": "{{VAR.app_ref}}",
+      "Actions": [
+        "PAID"
+      ],
+      "Payment": {
+        "PaidAmount": 0.00,
+        "PaymentReceiptNumber": "{{CUSTOM.generate_numbers_id(RCPT, 8)}}",
+        "PaymentDate": "{{CUSTOM.gst_now_iso()}}"
+      }
+    }
+  ]
+}

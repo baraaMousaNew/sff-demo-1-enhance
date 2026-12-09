@@ -1,13 +1,17 @@
 from utils.request_sender.send_request import SendPriorRequestMultipleXmls, SendPersonRegisterTPA, \
     SendPriorAuthorizationTPA, SendRemittanceAdviceTPA, SendClaimCountConciliation, SendGetPersonInsuranceHistory, \
-    SendPersonRegisterProvider, SendPayForQuality
+    SendPersonRegisterProvider, SendPayForQuality, SendRequestCoc
+import json
 import os
+import re
 from abc import abstractmethod, ABC
+from dataclasses import dataclass
+from datetime import datetime
 
 import allure
 import pytest
 
-from functions.custom_functions import get_login_from_id, get_password_from_id
+from functions.custom_functions import get_login_from_id, get_password_from_id, generate_numbers_id
 from utils.asserter.asserter import XMLAsserterContext
 from utils.asserter.json_asserter import JsonAsserterContext
 from utils.request_sender.send_request import SendPersonRegister, SendPriorRequest, SendPriorAuthorization, \
@@ -17,6 +21,9 @@ from utils.request_sender.send_request import SendPersonRegister, SendPriorReque
     SendClaimCheckerZipped
 from utils.request_sender.send_mdm_request import SendMdmBulkUsersInsert, SendMdmUserAdd, SendMdmLicenseAdd, \
     SendMdmLicenseRemove, SendMdmLicenseRevoke, SendMdmReset, SendMdmUserRemove, SendMdmUserRevoke
+from utils.request_sender.send_coc_request import SendCocDetailsEnquiry, SendCocReconciliationStatus, SendCocActions, \
+    SendCocPenaltyAdjustment
+from utils.rest.send_rest_request import SendRestRequest
 from utils.request_sender.send_request_context import SendRequestContext
 from utils.request_sender.system_enums import Systems
 from utils.template_generator.request_transaction_mapper import get_transaction_from_request
@@ -113,6 +120,38 @@ class AbstractRequestMapper(ABC):
     def create_asserter(self, response, system_index=1):
         """Asserter for this mapper's response. SOAP mappers use the XML asserter; FlowMapper overrides this."""
         return XMLAsserterContext(response, system_index=system_index)
+
+    def _split_step_live_data(self, prefixes):
+        """The Precondition entries of each chain step, in step order. A prefix that repeats takes its occurrence
+        number, as _record_template labels it (CocResubmitted, CocResubmitted[2]). Raises on entries no step takes."""
+        remaining = self.prerequisites
+        step_live_data = []
+        for position, prefix in enumerate(prefixes):
+            occurrence = prefixes[:position].count(prefix) + 1
+            label = prefix if occurrence == 1 else f"{prefix}[{occurrence}]"
+            step_data, remaining = extract_step_live_data(remaining, label)
+            step_live_data.append(step_data)
+        if remaining:
+            raise Exception(f"Unconsumed precondition entries (no matching step in this flow): {remaining}")
+        return step_live_data
+
+    def _send_step(self, system: Systems, request_name, prefix, sender, live_data=None, variables=None):
+        """Build one chain step from its template, send it and check it succeeded. Returns (response, template,
+        variables); the variables carry on to the next step."""
+        with allure.step(f"Get {request_name} request"):
+            template, variables, live_data = GetRequestTemplate().get_template_request(
+                request_name=request_name, variables=variables, live_data=live_data)
+            self._record_template(prefix, template)
+        response = SendRequestContext().send_request(system, sender(template, live_data))
+        asserter_for(sender, response).assert_no_errors()
+        return response, template, variables
+
+
+def asserter_for(sender, response, system_index=1):
+    """The asserter of a sender's responses: JSON (with the sender's response profile) for REST, XML for SOAP."""
+    if isinstance(sender, type) and issubclass(sender, SendRestRequest):
+        return JsonAsserterContext(response, sender.profile(), system_index=system_index)
+    return XMLAsserterContext(response, system_index=system_index)
 
 
 class AbstractAssertionRequestMapper(AbstractRequestMapper):
@@ -2872,21 +2911,10 @@ class MdmUserRequest(MdmRequest):
         if self._should_use_single_request():
             return super().do_request(system=system, live_data=live_data)
         if self.request_template is None:
-            remaining = self.prerequisites
-            step_live_data = []
-            for _, prefix, _ in self.steps:
-                step_data, remaining = extract_step_live_data(remaining, prefix)
-                step_live_data.append(step_data)
-            if remaining:
-                raise Exception(f"Unconsumed precondition entries (no matching step in this flow): {remaining}")
+            step_live_data = self._split_step_live_data([prefix for _, prefix, _ in self.steps])
             variables = None
             for (request_name, prefix, sender), step_data in zip(self.steps, step_live_data):
-                with allure.step(f"Get {request_name} request"):
-                    step_template, variables, step_data = GetRequestTemplate().get_template_request(
-                        request_name=request_name, variables=variables, live_data=step_data)
-                    self._record_template(prefix, step_template)
-                step_response = SendRequestContext().send_request(system, sender(step_template, step_data))
-                JsonAsserterContext(step_response, sender.profile()).assert_no_errors()
+                _, _, variables = self._send_step(system, request_name, prefix, sender, step_data, variables)
             with allure.step(f"Get {self.request_name} request"):
                 self.request_template, variables, self.live_data = GetRequestTemplate().get_template_request(
                     request_name=self.request_name, variables=variables, live_data=live_data)
@@ -3033,6 +3061,167 @@ class MdmRemittanceAdvice(MdmSoapRequest, RemittanceAdvice):
              (RequestPrefix.prior_request.value, MDM_PROVIDER, MDM_PAYER),
              (RequestPrefix.claim_submission.value, MDM_PROVIDER, MDM_PAYER),
              (RequestPrefix.remittance_advice.value, MDM_PAYER, MDM_PROVIDER))
+
+
+@dataclass(frozen=True)
+class CocStep:
+    """One COC transaction: its request name (template), Precondition prefix, sender, and the live data it always
+    gets. That live data goes before the row's, so a test case can still override it (e.g. ApplicationStatus=FOO)."""
+    request_name: str
+    prefix: str
+    sender: type
+    defaults: str = None
+
+
+def _coc_step(name, sender, defaults=None):
+    return CocStep(RequestsName[name].value, RequestPrefix[name].value, sender, defaults)
+
+
+def _coc_actions(*actions):
+    return f"COCs[1].Actions={{json:{json.dumps(list(actions))}}}"
+
+
+# The default Person Register template, unchanged; a test case shapes it with PersonRegister. Precondition entries.
+COC_PERSON_REGISTER = CocStep(RequestsName.person_register.value, RequestPrefix.person_register.value,
+                              SendPersonRegister)
+REQUEST_COC = _coc_step("request_coc", SendRequestCoc)
+COC_DETAILS_ENQUIRY = _coc_step("coc_details_enquiry", SendCocDetailsEnquiry)
+COC_PAID = _coc_step("coc_paid", SendCocActions)
+
+# The REST steps a COC request name can use, as the request under test or in brackets before it.
+COC_STEPS = {step.request_name: step for step in (
+    COC_DETAILS_ENQUIRY,
+    _coc_step("coc_details_enquiry_by_emirates_id", SendCocDetailsEnquiry),
+    _coc_step("coc_submitted", SendCocReconciliationStatus, "ApplicationStatus=SUBMITTED"),
+    _coc_step("coc_returned_incomplete", SendCocReconciliationStatus, "ApplicationStatus=RETURNED_INCOMPLETE"),
+    _coc_step("coc_resubmitted", SendCocReconciliationStatus, "ApplicationStatus=RESUBMITTED"),
+    _coc_step("coc_approved", SendCocReconciliationStatus, "ApplicationStatus=APPROVED"),
+    _coc_step("coc_rejected", SendCocReconciliationStatus, "ApplicationStatus=REJECTED"),
+    _coc_step("coc_withdrawn", SendCocReconciliationStatus, "ApplicationStatus=WITHDRAWN"),
+    COC_PAID,
+    _coc_step("coc_block", SendCocActions, _coc_actions("BLOCK")),
+    _coc_step("coc_freeze", SendCocActions, _coc_actions("FREEZE")),
+    _coc_step("coc_freeze_block", SendCocActions, _coc_actions("FREEZE", "BLOCK")),
+    _coc_step("coc_unfreeze", SendCocActions, _coc_actions("UNFREEZE")),
+    _coc_step("coc_unblock", SendCocActions, _coc_actions("UNBLOCK")),
+    _coc_step("coc_unfreeze_unblock", SendCocActions, _coc_actions("UNFREEZE", "UNBLOCK")),
+    _coc_step("coc_penalty_adjustment", SendCocPenaltyAdjustment),
+)}
+_COC_NAME = re.compile(r'^\s*(.+?)\s*(?:\((.*)\))?\s*$', re.DOTALL)
+
+
+def coc_request(under_test_request, prerequisites):
+    """The COC mapper for a request name such as 'coc rejected (submitted > returned incomplete > resubmitted)', or
+    None when the name is not a COC transaction. The steps in brackets run in order before the request under test;
+    their 'coc ' can be left out."""
+    match = _COC_NAME.match(under_test_request or "")
+    if not match:
+        return None
+    request_name, steps_text = _coc_name(match.group(1)), match.group(2)
+    if request_name == REQUEST_COC.request_name:
+        if steps_text is not None:
+            raise Exception(f"'{under_test_request}': request coc runs after Person Register only and takes no steps.")
+        return CocRequest(prerequisites, REQUEST_COC)
+    if request_name not in COC_STEPS:
+        return None
+    steps = []
+    for part in (steps_text or "").split(">"):
+        if not part.strip():
+            if steps_text is not None and steps_text.strip():
+                raise Exception(f"Empty step in '{under_test_request}'. Separate the steps with '>'.")
+            continue
+        name = _coc_name(part)
+        step = COC_STEPS.get(name) or COC_STEPS.get(f"coc {name}")
+        if step is None:
+            known = ", ".join(n[len("coc "):] for n in COC_STEPS)
+            raise Exception(f"Unknown COC step '{part.strip()}' in '{under_test_request}'. Known steps: {known}")
+        steps.append(step)
+    return CocRequest(prerequisites, COC_STEPS[request_name], tuple(steps))
+
+
+def _coc_name(text):
+    return " ".join(text.replace("_", " ").lower().split())
+
+
+def _coc_variable(name, value):
+    """A variable record that later templates read as {{VAR.<name>}}, like one a template declared."""
+    return {"tag_name": name, "tag_location": None, "tag_functions": [], "tag_values": [value],
+            "tag_variables": [name]}
+
+
+def _last_response(response):
+    return response[-1] if isinstance(response, list) else response
+
+
+class CocRequest(AbstractRequestMapper):
+    """COC Reconciliation (Accela via Kong). Full scenario: Person Register (lapsed policy) -> Request COC -> the
+    bracketed steps -> the request under test. Every step must succeed and takes Precondition entries with its own
+    prefix (PersonRegister., RequestCoc., CocSubmitted., CocResubmitted[2]., ...). 'coc paid' gets a details enquiry
+    right before it (prefix CocDetailsEnquiry), and its PaidAmount is that enquiry's PayablePenalty.
+
+    Variables for the templates: emirates_id (Person Register), coc_ref (Request COC response), app_ref (one Accela
+    application for the whole chain), case_ref (manual actions) and payable_penalty (details enquiry). Single API
+    sends only the request under test; give it the COC reference as test data."""
+
+    def __init__(self, prerequisites, request: CocStep, steps=()):
+        super().__init__(prerequisites)
+        self.request = request
+        self.steps = steps
+        self.request_template = None
+        self.live_data = None
+
+    def _chain(self):
+        if self.request is REQUEST_COC:
+            return (COC_PERSON_REGISTER,)
+        enquiry = (COC_DETAILS_ENQUIRY,) if self.request is COC_PAID else ()
+        return (COC_PERSON_REGISTER, REQUEST_COC) + tuple(self.steps) + enquiry
+
+    def do_request(self, system: Systems, live_data=None):
+        if self.request_template is None:
+            year = datetime.now().year
+            variables = [_coc_variable("app_ref", generate_numbers_id(f"HSREC-{year}", "6")),
+                         _coc_variable("case_ref", generate_numbers_id("DOHCASE", "6"))]
+            chain = () if self._should_use_single_request() else self._chain()
+            step_live_data = self._split_step_live_data([step.prefix for step in chain])
+            payable_penalty = None
+            for step, step_data in zip(chain, step_live_data):
+                response, _, variables = self._send_step(system, step.request_name, step.prefix, step.sender,
+                                                         _join_live_data(step.defaults, step_data), variables)
+                if step is REQUEST_COC:
+                    variables.append(_coc_variable("coc_ref", self._coc_reference(response)))
+                elif step is COC_DETAILS_ENQUIRY:
+                    payable_penalty = self._payable_penalty(response)
+                    if payable_penalty is not None:
+                        variables.append(_coc_variable("payable_penalty", payable_penalty))
+            defaults = self.request.defaults
+            if self.request is COC_PAID and payable_penalty is not None:
+                defaults = _join_live_data(defaults, f"COCs[1].Payment.PaidAmount={{json:{json.dumps(payable_penalty)}}}")
+            with allure.step(f"Get {self.request.request_name} request"):
+                self.request_template, variables, self.live_data = GetRequestTemplate().get_template_request(
+                    request_name=self.request.request_name, variables=variables,
+                    live_data=_join_live_data(defaults, live_data))
+                self._record_template(self.request.prefix, self.request_template)
+        return SendRequestContext().send_request(system, self.request.sender(self.request_template, self.live_data)), \
+            self.request_template, list(self.template_flow)
+
+    def create_asserter(self, response, system_index=1):
+        return asserter_for(self.request.sender, response, system_index=system_index)
+
+    @staticmethod
+    def _coc_reference(response):
+        content = _last_response(response).get('content') or ""
+        match = re.search(r'<(?:[\w.-]+:)?ReferenceNumber>\s*([^<\s]+)\s*</(?:[\w.-]+:)?ReferenceNumber>', content)
+        if not match:
+            raise AssertionError(f"Request COC response has no ReferenceNumber:\n{content[:1000]}")
+        return match.group(1)
+
+    @staticmethod
+    def _payable_penalty(response):
+        try:
+            results = json.loads(_last_response(response).get('content') or "")["COCResults"]
+            return results[0]["PayablePenalty"]
+        except (ValueError, KeyError, IndexError, TypeError):
+            return None
 
 
 class DefaultAbstractRequest(AbstractRequestMapper):

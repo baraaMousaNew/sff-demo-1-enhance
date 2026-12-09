@@ -1,0 +1,16 @@
+<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:v2="https://www.shafafiya.org/v2/">
+   <soapenv:Header/>
+   <soapenv:Body>
+      <v2:RequestCOC>
+         <v2:login>MalaffiPayertest</v2:login>
+         <v2:pwd>Haad@2016</v2:pwd>
+         <v2:SenderID>T001_Malaffi</v2:SenderID>
+         <v2:Status>New</v2:Status>
+         <v2:Members>
+            <v2:Member>
+               <v2:EmiratesIDNumber>{{VAR.emirates_id}}</v2:EmiratesIDNumber>
+            </v2:Member>
+         </v2:Members>
+      </v2:RequestCOC>
+   </soapenv:Body>
+</soapenv:Envelope>

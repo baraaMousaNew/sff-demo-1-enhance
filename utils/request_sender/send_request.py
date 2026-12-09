@@ -3692,3 +3692,28 @@ class SendSetTransactionDownloaded(SendRequest):
                 attachment_type=allure.attachment_type.XML,
             )
             return response
+
+class SendRequestCoc(SendRequest):
+    """RequestCOC web method (not an upload): the envelope is sent as built, like GetPersonInsuranceHistory."""
+
+    def _send(self, label, url, url_id, request_id, response_id):
+        body = ET.tostring(self.template, encoding="unicode")
+        namespace_value = re.search(r'xmlns:ns1="([^"]+)"', body).group(1)
+        soap_action = f'{namespace_value}{SoapAction.REQUEST_COC.value}'
+        with allure.step(f"Send Request COC - {label}"):
+            if self.variables is not None and self.variables != '':
+                raise Exception(f"Live data not fully consumed. The following entries could not be matched to any "
+                                f"field in the template:\n{_format_unused_live_data(self.variables)}")
+            allure.attach(f"URL: {url}\nAction: {soap_action}", name=f"{url_id} - Request URL and action",
+                          attachment_type=allure.attachment_type.TEXT)
+            allure.attach(body, name=f"{request_id} - Request", attachment_type=allure.attachment_type.XML)
+            response = APIClient().send_request(url=url, xml_body=body, soap_action=soap_action)
+            allure.attach(response['content'], name=f"{response_id} - Response",
+                          attachment_type=allure.attachment_type.XML)
+            return response
+
+    def send_request_new_system(self):
+        return self._send("New System", self.get_new_system_url(), "1dac54", "98efcb", "a4b5d4")
+
+    def send_request_old_system(self):
+        return self._send("Old System", self.defaults.get('old_system').get('pte_url'), "502a68", "98efcb", "33a829")
