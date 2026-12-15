@@ -172,7 +172,7 @@ def _execute_system1_baseline(test_case):
         elif test_case.get(tc_objective).lower().startswith('notification'):
             request.create_asserter(response).assert_error_exists(test_case, check_error_text, template, assert_object_element=check_object_element, assert_field_additional=check_field_additional, expected_type=ReportRowType.NOTIFICATION, template_flow=template_flow)
         else:
-            request.create_asserter(response).custom_assert(test_case, template)
+            request.create_asserter(response).custom_assert(test_case, template, template_flow=template_flow)
     except Exception as e:
         worker_id = get_worker_id()
         print(f"Worker {worker_id}: Error in system1 baseline for {test_case[tc_id]}: {str(e)}")
@@ -200,7 +200,7 @@ def _execute_system2_only(test_case):
         elif test_case.get(tc_objective).lower().startswith('notification'):
             request.create_asserter(response).assert_error_exists(test_case, check_error_text, template, assert_object_element=check_object_element, assert_field_additional=check_field_additional, expected_type=ReportRowType.NOTIFICATION, template_flow=template_flow)
         else:
-            request.create_asserter(response).custom_assert(test_case, template)
+            request.create_asserter(response).custom_assert(test_case, template, template_flow=template_flow)
     except Exception as e:
         worker_id = get_worker_id()
         print(f"Worker {worker_id}: Error in system2 only for {test_case[tc_id]}: {str(e)}")
@@ -235,7 +235,7 @@ def _execute_dual_system_regression(test_case):
         elif test_case.get(tc_objective).lower().startswith('notification'):
             asserter.assert_error_exists(test_case, check_error_text, template, assert_object_element=check_object_element, assert_field_additional=check_field_additional, expected_type=ReportRowType.NOTIFICATION, template_flow=template_flow)
         else:
-            asserter.custom_assert(test_case, template)
+            asserter.custom_assert(test_case, template, template_flow=template_flow)
     ##  BaseException is used here to catch all exceptions including the pytest.fail() exceptions. If normal Exception is used, pytest.fail() exceptions will not be caught.
     except Exception as e:
         worker_id = get_worker_id()
@@ -271,7 +271,7 @@ def _execute_system1_both_envs(test_case):
         elif test_case.get(tc_objective).lower().startswith('notification'):
             asserter.assert_error_exists(test_case, check_error_text, template, assert_object_element=check_object_element, assert_field_additional=check_field_additional, expected_type=ReportRowType.NOTIFICATION, template_flow=template_flow)
         else:
-            asserter.custom_assert(test_case, template)
+            asserter.custom_assert(test_case, template, template_flow=template_flow)
     ##  BaseException is used here to catch all exceptions including the pytest.fail() exceptions. If normal Exception is used, pytest.fail() exceptions will not be caught.
     except Exception as e:
         worker_id = get_worker_id()
