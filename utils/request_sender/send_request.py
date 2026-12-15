@@ -3427,7 +3427,7 @@ class SendGetPersonInsuranceHistory(SendRequest):
             )
             allure.attach(
                 ET.tostring(self.template, encoding="unicode"),
-                name="98excb - Request",
+                name="98efcb - Request",
                 attachment_type=allure.attachment_type.XML,
             )
             response = APIClient().send_request(
@@ -3437,7 +3437,7 @@ class SendGetPersonInsuranceHistory(SendRequest):
             )
             allure.attach(
                 response['content'],
-                name="a43wd4 - Response",
+                name="a4b5d4 - Response",
                 attachment_type=allure.attachment_type.XML,
             )
             return response
@@ -3454,7 +3454,7 @@ class SendGetPersonInsuranceHistory(SendRequest):
             )
             allure.attach(
                 ET.tostring(self.template, encoding="unicode"),
-                name="98345b - Request",
+                name="98efcb - Request",
                 attachment_type=allure.attachment_type.XML,
             )
             response = APIClient().send_request(
@@ -3464,7 +3464,7 @@ class SendGetPersonInsuranceHistory(SendRequest):
             )
             allure.attach(
                 response['content'],
-                name="33fgt9 - Response",
+                name="33a829 - Response",
                 attachment_type=allure.attachment_type.XML,
             )
             return response
