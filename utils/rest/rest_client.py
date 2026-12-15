@@ -6,6 +6,8 @@ from typing import Any, Mapping, Optional
 import requests
 import urllib3
 
+from utils.curl_builder import attach_curl
+
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 MASKED_HEADERS = ("authorization", "proxy-authorization")
@@ -28,6 +30,7 @@ class RestClient:
              timeout: float = 30, verify: bool = False) -> dict:
         """Send one request. `body` is a JSON-serializable object (or None). Never raises on HTTP error statuses."""
         body_text = serialize_body(body)
+        attach_curl(method, url, mask_headers(headers), body_text, params=query, insecure=not verify)
         start_time = datetime.now()
         try:
             response = requests.request(

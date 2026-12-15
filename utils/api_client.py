@@ -6,6 +6,8 @@ import requests
 from datetime import datetime
 import urllib3
 
+from utils.curl_builder import attach_curl
+
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 class APIClient:
@@ -55,6 +57,8 @@ class APIClient:
                 print(f"Headers: {headers}")
                 print(f"Body: {xml_body[:500]}..." if len(xml_body) > 500 else f"Body: {xml_body}")
                 print("=== END DEBUG ===")
+
+            attach_curl("POST", url, headers, xml_body, insecure=True)
 
             response = requests.post(
                 url=url,
