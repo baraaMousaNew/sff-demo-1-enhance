@@ -3,7 +3,13 @@
   "base_urls": {
     "new_system": {
       "test": "https://afthibisvr001.internal.npsff.ae/api/mdm",
-      "default": "https://afthibisvr001.internal.npsff.ae/api/mdm"
+      "default": "https://afthibisvr001.internal.npsff.ae/api/mdm",
+      "dev": "https://afdhibisvr001.internal.npsff.ae/api/mdm",
+      "uat": "https://sffapi-uat.doh.gov.ae/api/mdm",
+      "stage": "https://sffapi-stg.doh.gov.ae/api/mdm"
+    },
+    "old_system": {
+      "pte": "https://shafafiyapte.doh.gov.ae/api/mdm"
     }
   },
   "auth": {
@@ -11,7 +17,13 @@
     "token_urls": {
       "new_system": {
         "test": "https://afthibisvr001.internal.npsff.ae/oauth2/token",
-        "default": "https://afthibisvr001.internal.npsff.ae/oauth2/token"
+        "default": "https://afthibisvr001.internal.npsff.ae/oauth2/token",
+        "dev": "https://afdhibisvr001.internal.npsff.ae/oauth2/token",
+        "uat": "https://sffapi-uat.doh.gov.ae/oauth2/token",
+        "stage": "https://sffapi-stg.doh.gov.ae/oauth2/token"
+      },
+      "old_system": {
+        "pte": "https://shafafiyapte.doh.gov.ae/oauth2/token"
       }
     },
     "client_id_env": "REST_MDM_CLIENT_ID",
