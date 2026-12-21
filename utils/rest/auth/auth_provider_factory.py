@@ -1,12 +1,12 @@
 """auth.type -> AuthProvider. A new scheme is a new class plus one entry in _BUILDERS."""
 from dataclasses import dataclass
-from typing import Callable, Dict, List, Type
+from typing import Callable, Dict, List, Tuple, Type
 
 from utils.rest.auth.auth_provider import AuthError, AuthProvider
 from utils.rest.auth.no_auth import NoAuth
 from utils.rest.auth.oauth2_client_credentials import OAuth2ClientCredentials
 from utils.rest.auth.static_headers_auth import StaticHeadersAuth
-from utils.rest.base_url_resolver import BaseUrlResolver
+from utils.rest.base_url_resolver import BaseUrlResolver, service_environments
 from utils.rest.registry import RestService
 
 _BUILDERS: Dict[str, Callable[[RestService, BaseUrlResolver], AuthProvider]] = {
@@ -29,18 +29,21 @@ _CLASSES: Dict[str, Type[AuthProvider]] = {
 class RequiredSecret:
     service: str
     name: str
+    environments: Tuple[str, ...] = ()     # where the service can run: each can have its own NAME@<env>
 
 
 def required_secrets(registry=None) -> List[RequiredSecret]:
-    """Every secret the loaded REST services read, in registry order (no duplicates per service)."""
+    """Every secret the loaded REST services read, in registry order (no duplicates per service), with the
+    environments it can be set for separately."""
     if registry is None:
         from utils.rest.registry import rest_registry
         registry = rest_registry()
     result = []
     for service in registry.services():
         cls = _CLASSES.get(service.auth.type)
+        environments = tuple(service_environments(service))
         for name in dict.fromkeys(cls.secret_names(service.auth.settings) if cls else []):
-            result.append(RequiredSecret(service.name, name))
+            result.append(RequiredSecret(service.name, name, environments))
     return result
 
 

@@ -863,10 +863,20 @@ variable name. Today that's `client_id_env` and `client_secret_env` (OAuth) and 
 provider lists its own names (`AuthProvider.secret_names(settings)`), so a new auth type adds its own without
 touching the GUI.
 
-**Lookup** (`utils/secret_store.get_secret(name)`), at request time, first hit wins:
+**Lookup** (`utils/secret_store.get_secret(name, env=...)`), at request time, first hit wins:
 
-1. An environment variable with that name (CI, terminal runs, one-off overrides).
-2. The saved secrets store.
+1. An environment variable named `NAME@<env>`.
+2. `NAME@<env>` in the saved secrets store.
+3. An environment variable named `NAME` (CI, terminal runs, one-off overrides).
+4. `NAME` in the saved secrets store.
+
+**Per environment.** `<env>` is the environment the request goes to, the same one that picks its URL
+(`base_url_resolver.secret_env`): `test`, `dev`, `uat`, `stage` or `custom` for the 2.0 system (the command line's
+unset/`default` counts as `test`), `pte` or `production` for the legacy one. A plain `NAME` serves every
+environment; `NAME@uat` overrides it for uat only, so environments with different OAuth clients need no switch
+anywhere: the Batch/Assertion tab's environment choice decides. In a Dual run, the legacy request reads
+`NAME@pte` and the 2.0 request `NAME@<2.0 env>`, and Production vs PTE reads `@production` and `@pte`. OAuth
+tokens are cached per token URL and client ID, so environments never share a token.
 
 When neither has it, the error names the secret and where to add it, for example:
 `Secret 'REST_MDM_CLIENT_SECRET' is not set. Add it in the Secrets tab (Name: REST_MDM_CLIENT_SECRET) or set an
@@ -883,7 +893,10 @@ environment variable with that name.`
 
 - Rows of **Name** + masked **Value** (Show toggle, Remove), **Add secret**, and **Save**.
 - **Needed by REST services:** generated from the registry. Each secret name with its service and status (Saved /
-  From environment / Missing), and an **Add** button that creates a row with the name filled in.
+  From environment / Missing), and an **Add** button that creates a row with the name filled in. Under it, each
+  environment the service can run against (from its `base_urls`) with its source: **own** (`NAME@env` is set),
+  **shared** (falls back to `NAME`) or **missing**, plus an environment menu and **Add for env** to create a
+  `NAME@env` row.
 - Any name can be saved. Nothing in the tab is specific to MDM or REST.
 
 **SOLID.** `SecretStore` (file persistence) uses a `SecretProtector` strategy (`DpapiProtector`, `PlainProtector`).

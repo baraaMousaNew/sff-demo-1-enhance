@@ -2,18 +2,23 @@
 
 Generic: any name can be saved. The "Needed by REST services" list is generated from the REST registry, so a new
 service's secrets show up there by themselves. Storage and lookup live in utils/secret_store.
+
+Per environment: NAME@uat is used only when a run targets uat (the environment picked in the Batch/Assertion tab) and
+wins over a plain NAME, which serves every environment.
 """
 import os
 import tkinter as tk
-from typing import Dict, List
+from typing import Dict, List, Tuple
 
 import customtkinter as ctk
 
-from utils.secret_store import SecretStore, SecretStoreError
+from utils.secret_store import SecretStore, SecretStoreError, candidate_names, scoped_name
 from . import dialogs as messagebox
 from .theme import COLORS, FONTS, button, card, card_title, muted, page_header
 
 STATUS_SAVED, STATUS_ENV, STATUS_MISSING = "Saved", "From environment", "Missing"
+# Where an environment's value comes from: its own NAME@env, or the plain NAME every environment shares.
+ENV_OWN, ENV_SHARED, ENV_MISSING = "own", "shared", "missing"
 
 
 def secret_status(name: str, saved_names, environ=None) -> str:
@@ -21,6 +26,20 @@ def secret_status(name: str, saved_names, environ=None) -> str:
     if (environ.get(name) or "").strip():
         return STATUS_ENV
     return STATUS_SAVED if name in saved_names else STATUS_MISSING
+
+
+def environment_statuses(name: str, environments, saved_names, environ=None) -> List[Tuple[str, str]]:
+    """[(env, ENV_OWN | ENV_SHARED | ENV_MISSING)]: which value a run against each environment would use."""
+    result = []
+    for env in environments:
+        scoped, *rest = candidate_names(name, env)
+        if secret_status(scoped, saved_names, environ) != STATUS_MISSING:
+            result.append((env, ENV_OWN))
+        elif rest and secret_status(name, saved_names, environ) != STATUS_MISSING:
+            result.append((env, ENV_SHARED))
+        else:
+            result.append((env, ENV_MISSING))
+    return result
 
 
 def validate_rows(rows: List[tuple]) -> Dict[str, str]:
@@ -84,13 +103,18 @@ class SecretsTab:
         page_header(self.frame, "Secrets",
                     "Save passwords, client secrets and API keys once. Tests look them up by name when they run, "
                     "from any tab or from the command line. An environment variable with the same name wins. "
+                    "Add NAME@<env> (e.g. NAME@uat) for a value used only in that environment. "
                     "If a run fails with \"Secret 'X' is not set\", add a secret named X here.",
                     wraplength=900).pack(fill="x", padx=2, pady=(0, 14))
 
         needed = card(self.frame)
         needed.pack(fill="x", pady=(0, 14))
         card_title(needed, "Needed by REST services", "generated from resources/rest/*.json").pack(
-            fill="x", padx=18, pady=(14, 8))
+            fill="x", padx=18, pady=(14, 2))
+        muted(needed, "A plain NAME serves every environment. To use a different value in one environment, add "
+                      "NAME@<env> (e.g. REST_COC_CLIENT_ID@uat): runs against that environment use it instead. "
+                      "\"own\" = the environment has its own value, \"shared\" = it uses the plain NAME.",
+              wraplength=860).pack(anchor="w", padx=18, pady=(0, 8))
         self.needed_body = ctk.CTkFrame(needed, fg_color="transparent")
         self.needed_body.pack(fill="x", padx=18, pady=(0, 14))
 
@@ -123,6 +147,7 @@ class SecretsTab:
             return
         listed = {name.strip() for name, _ in (row.get() for row in self.rows)}
         colors = {STATUS_SAVED: COLORS["success"], STATUS_ENV: COLORS["info"], STATUS_MISSING: COLORS["danger"]}
+        env_colors = {ENV_OWN: COLORS["success"], ENV_SHARED: COLORS["text_sub"], ENV_MISSING: COLORS["danger"]}
         for item in needed:
             row = ctk.CTkFrame(self.needed_body, fg_color="transparent")
             row.pack(fill="x", pady=2)
@@ -135,6 +160,26 @@ class SecretsTab:
             if status == STATUS_MISSING and item.name not in listed:
                 button(row, "Add", lambda n=item.name: self.add_row(n, focus_value=True), "secondary",
                        width=60).pack(side="left")
+            if item.environments:
+                self._render_environments(item, saved_names, listed, env_colors)
+
+    def _render_environments(self, item, saved_names, listed, env_colors):
+        """One line under a needed secret: each environment's source, and adding NAME@<env> for one of them."""
+        row = ctk.CTkFrame(self.needed_body, fg_color="transparent")
+        row.pack(fill="x", pady=(0, 6))
+        ctk.CTkLabel(row, text="", width=24).pack(side="left")
+        statuses = environment_statuses(item.name, item.environments, saved_names)
+        for env, source in statuses:
+            ctk.CTkLabel(row, text=f"{env}: {source}", font=FONTS["small_bold"], anchor="w",
+                         text_color=env_colors[source]).pack(side="left", padx=(0, 12))
+        addable = [env for env, source in statuses
+                   if source != ENV_OWN and scoped_name(item.name, env) not in listed]
+        if addable:
+            choice = tk.StringVar(value=addable[0])
+            ctk.CTkOptionMenu(row, variable=choice, values=addable, width=90, font=FONTS["main"]).pack(
+                side="left", padx=(8, 6))
+            button(row, "Add for env", lambda: self.add_row(scoped_name(item.name, choice.get()), focus_value=True),
+                   "secondary", width=100).pack(side="left")
 
     # --- actions --------------------------------------------------------------------------------------------------
     def add_row(self, name="", value="", focus_value=False):

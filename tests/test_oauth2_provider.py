@@ -44,7 +44,7 @@ def secret(monkeypatch):
 
 
 def provider(post, clock=None):
-    return OAuth2ClientCredentials(SETTINGS, token_url_for=lambda urls, system: urls[system]["default"],
+    return OAuth2ClientCredentials(SETTINGS, token_url_for=lambda urls, system, env=None: urls[system]["default"],
                                    http_post=post, clock=clock or Clock())
 
 
@@ -98,14 +98,14 @@ def test_token_endpoint_error():
 
 def test_incomplete_settings():
     with pytest.raises(AuthError):
-        OAuth2ClientCredentials({"client_id": "x"}, token_url_for=lambda u, s: "")
+        OAuth2ClientCredentials({"client_id": "x"}, token_url_for=lambda u, s, e=None: "")
 
 
 def test_client_id_from_named_secret(monkeypatch):
     settings = {**SETTINGS, "client_id_env": "TEST_REST_CLIENT_ID"}
     del settings["client_id"]
     post = FakePost(FakeTokenResponse(payload={"access_token": "T1"}))
-    auth = OAuth2ClientCredentials(settings, token_url_for=lambda urls, system: urls[system]["default"],
+    auth = OAuth2ClientCredentials(settings, token_url_for=lambda urls, system, env=None: urls[system]["default"],
                                    http_post=post, clock=Clock())        # built before the ID exists: read lazily
     monkeypatch.delenv("TEST_REST_CLIENT_ID", raising=False)
     with pytest.raises(AuthError, match="Secret 'TEST_REST_CLIENT_ID' is not set"):
@@ -119,4 +119,36 @@ def test_client_id_from_named_secret(monkeypatch):
 def test_client_id_and_client_id_env_are_exclusive():
     for settings in ({**SETTINGS, "client_id_env": "X"}, {k: v for k, v in SETTINGS.items() if k != "client_id"}):
         with pytest.raises(AuthError, match="exactly one of 'client_id' and 'client_id_env'"):
-            OAuth2ClientCredentials(settings, token_url_for=lambda u, s: "")
+            OAuth2ClientCredentials(settings, token_url_for=lambda u, s, e=None: "")
+
+
+def test_credentials_and_tokens_per_environment(monkeypatch):
+    """Each environment reads its own NAME@env client ID and secret (else the plain name) and keeps its own token."""
+    from utils.env_vars import EnvVar
+    monkeypatch.delenv(EnvVar.NEW_TARGET_ENVIRONMENT, raising=False)
+    monkeypatch.delenv(EnvVar.TARGET_ENVIRONMENT, raising=False)
+    settings = {"client_id_env": "TEST_REST_CLIENT_ID", "client_secret_env": "TEST_REST_SECRET",
+                "token_urls": {"new_system": {"default": "https://test/token", "uat": "https://uat/token"},
+                               "old_system": {"pte": "https://pte/token", "production": "https://prod/token"}}}
+    monkeypatch.setenv("TEST_REST_CLIENT_ID", "cid")
+    monkeypatch.setenv("TEST_REST_CLIENT_ID@uat", "cid-uat")
+    monkeypatch.setenv("TEST_REST_SECRET@uat", "s-uat")
+    monkeypatch.setenv("TEST_REST_CLIENT_ID@pte", "cid-pte")
+    monkeypatch.setenv("TEST_REST_SECRET@pte", "s-pte")
+    post = FakePost(*(FakeTokenResponse(payload={"access_token": f"T{i}", "expires_in": 3600}) for i in range(4)))
+    auth = OAuth2ClientCredentials(settings, token_url_for=lambda urls, system, env=None: urls[system][env or (
+        "default" if system == "new_system" else "pte")], http_post=post, clock=Clock())
+
+    def bearer(system, env=None):
+        headers = {}
+        auth.apply(headers, system, env)
+        return headers["Authorization"]
+
+    assert bearer("new_system") == "Bearer T0"                          # test: plain names
+    assert bearer("new_system", "uat") == "Bearer T1"
+    assert bearer("old_system") == "Bearer T2"                          # pte (no TARGET_ENVIRONMENT)
+    assert bearer("old_system", "production") == "Bearer T3"            # explicit env (prod vs pte run)
+    assert bearer("new_system", "uat") == "Bearer T1" and bearer("new_system") == "Bearer T0"     # cached apart
+    assert [(url, kw["auth"]) for url, kw in post.calls] == [
+        ("https://test/token", ("cid", "s3cret")), ("https://uat/token", ("cid-uat", "s-uat")),
+        ("https://pte/token", ("cid-pte", "s-pte")), ("https://prod/token", ("cid", "s3cret"))]

@@ -6,6 +6,7 @@ from typing import Callable, Dict, Mapping, Optional, Tuple
 import requests
 
 from utils.rest.auth.auth_provider import AuthError, AuthProvider, read_secret
+from utils.rest.base_url_resolver import secret_env
 
 REFRESH_MARGIN_SECONDS = 60
 DEFAULT_EXPIRES_IN = 300
@@ -24,11 +25,14 @@ class OAuth2ClientCredentials(AuthProvider):
     """settings: client_id or client_id_env, client_secret_env, scope (optional), token_urls (system -> env -> URL).
 
     client_id is the value itself; client_id_env names it instead (give exactly one). client_id_env and
-    client_secret_env are secret names: an environment variable or a Secrets-tab entry with that name.
-    Named values are read when the first token is needed, not when the provider is built.
+    client_secret_env are secret names: an environment variable or a Secrets-tab entry with that name, read per
+    environment (NAME@uat for uat, falling back to NAME). Named values are read when a token is needed, not when the
+    provider is built.
+    token_url_for(token_urls, system_key, env) gives the token endpoint (BaseUrlResolver.token_url).
     """
 
-    def __init__(self, settings: Mapping, token_url_for: Callable[[Mapping, str], str], verify: bool = False,
+    def __init__(self, settings: Mapping, token_url_for: Callable[[Mapping, str, Optional[str]], str],
+                 verify: bool = False,
                  timeout: float = 30, http_post: Optional[Callable] = None, clock: Callable[[], float] = time.monotonic):
         self._client_id = settings.get("client_id")
         self.client_id_env = settings.get("client_id_env")
@@ -45,45 +49,44 @@ class OAuth2ClientCredentials(AuthProvider):
         self._post = http_post or requests.post
         self._clock = clock
 
-    def apply(self, headers: dict, system_key: str) -> None:
-        headers["Authorization"] = f"Bearer {self._token(system_key)}"
+    def apply(self, headers: dict, system_key: str, env: Optional[str] = None) -> None:
+        headers["Authorization"] = f"Bearer {self._token(system_key, env)}"
 
-    def on_unauthorized(self, system_key: str) -> bool:
+    def on_unauthorized(self, system_key: str, env: Optional[str] = None) -> bool:
         with _cache_lock:
-            _token_cache.pop(self._cache_key(system_key), None)
+            _token_cache.pop(self._cache_key(system_key, env), None)
         return True
 
-    @property
-    def client_id(self) -> str:
-        if not self._client_id:
-            self._client_id = read_secret(self.client_id_env)
-        return self._client_id
+    def client_id(self, scope: Optional[str] = None) -> str:
+        """The client ID for a secret environment (see secret_env). Read each time: it can differ per environment."""
+        return self._client_id or read_secret(self.client_id_env, scope)
 
-    def _cache_key(self, system_key: str) -> Tuple[str, str, str]:
-        return self._token_url_for(self.token_urls, system_key), self.client_id, self.scope
+    def _cache_key(self, system_key: str, env: Optional[str]) -> Tuple[str, str, str]:
+        token_url = self._token_url_for(self.token_urls, system_key, env)
+        return token_url, self.client_id(secret_env(system_key, env)), self.scope
 
     @staticmethod
     def secret_names(settings) -> list:
         settings = settings or {}
         return [n for n in (settings.get("client_id_env"), settings.get("client_secret_env")) if n]
 
-    def _token(self, system_key: str) -> str:
-        key = self._cache_key(system_key)
+    def _token(self, system_key: str, env: Optional[str]) -> str:
+        key = self._cache_key(system_key, env)
         with _cache_lock:
             cached = _token_cache.get(key)
             if cached and cached[1] - REFRESH_MARGIN_SECONDS > self._clock():
                 return cached[0]
-            token, expires_in = self._fetch(key[0])
+            token, expires_in = self._fetch(key[0], key[1], secret_env(system_key, env))
             _token_cache[key] = (token, self._clock() + expires_in)
             return token
 
-    def _fetch(self, token_url: str) -> Tuple[str, float]:
-        secret = read_secret(self.secret_env)
+    def _fetch(self, token_url: str, client_id: str, scope: str) -> Tuple[str, float]:
+        secret = read_secret(self.secret_env, scope)
         data = {"grant_type": "client_credentials"}
         if self.scope:
             data["scope"] = self.scope
         try:
-            response = self._post(token_url, data=data, auth=(self.client_id, secret),
+            response = self._post(token_url, data=data, auth=(client_id, secret),
                                   timeout=self._timeout, verify=self._verify)
         except requests.exceptions.RequestException as e:
             raise AuthError(f"Token request to {token_url} failed: {e}") from None

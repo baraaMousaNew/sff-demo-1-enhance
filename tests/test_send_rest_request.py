@@ -24,11 +24,12 @@ class FakeAuth(AuthProvider):
         self.refresh = refresh
         self.applied = 0
 
-    def apply(self, headers, system_key):
+    def apply(self, headers, system_key, env=None):
         self.applied += 1
+        self.envs = getattr(self, "envs", []) + [(system_key, env)]
         headers["Authorization"] = f"Bearer {self.applied}"
 
-    def on_unauthorized(self, system_key):
+    def on_unauthorized(self, system_key, env=None):
         return self.refresh
 
 
@@ -116,3 +117,13 @@ def test_no_retry_without_refresh(tmp_path):
 def test_unconsumed_live_data(tmp_path):
     with pytest.raises(Exception, match="Live data not fully consumed"):
         sender(tmp_path, FakeClient(), remaining="nope=1").send_request_new_system()
+
+
+def test_auth_gets_each_requests_environment(tmp_path):
+    """Production-vs-PTE sends twice to the old system: auth must know which one, to pick its credentials."""
+    config = service_config(base_urls={"new_system": {"default": "https://new"},
+                                       "old_system": {"production": "https://prod", "pte": "https://pte"}})
+    auth = FakeAuth()
+    sender(tmp_path, FakeClient(), auth=auth, config=config).send_request_dual_old_system()
+    sender(tmp_path / "b", FakeClient(), auth=auth, config=config).send_request_new_system()
+    assert auth.envs == [("old_system", "production"), ("old_system", "pte"), ("new_system", None)]

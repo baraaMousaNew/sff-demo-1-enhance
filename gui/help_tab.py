@@ -946,6 +946,11 @@ BATCH TAB SETTINGS
     in the Secrets tab. Every tab and command-line run looks them up by name
     (an environment variable with the same name wins). A run that fails with
     "Secret 'X' is not set" means: add a secret named X in the Secrets tab.
+  • Different credentials per environment: save X@<env> (e.g.
+    REST_COC_CLIENT_ID@uat, REST_COC_CLIENT_SECRET@pte). A run against that
+    environment uses X@<env>; other environments use the plain X. <env> is the
+    environment picked here: test, dev, uat, stage, custom (2.0) or pte,
+    production (legacy). Nothing to switch in the Secrets tab.
   • Sequence: Full scenario runs the mapper's prerequisite steps first (e.g.
     mdm useradd before mdm reset); Single API sends only the request under test.
 

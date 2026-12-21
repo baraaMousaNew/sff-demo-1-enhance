@@ -92,9 +92,9 @@ class SendRestRequest(SendDualSystemRequest):
             path = "/" + path
         return self.resolver.base_url(system_key, env) + path
 
-    def _headers(self, system_key):
+    def _headers(self, system_key, env):
         headers = dict(self.rest_service.default_headers)
-        self.auth.apply(headers, system_key)
+        self.auth.apply(headers, system_key, env)
         return headers
 
     def _send(self, system_key, env, label, url_id, response_id):
@@ -105,14 +105,14 @@ class SendRestRequest(SendDualSystemRequest):
             if self.template is not None:
                 allure.attach(json.dumps(self.template, indent=2, ensure_ascii=False),
                               name=f"{_REQUEST_ID} - Request", attachment_type=allure.attachment_type.JSON)
-            response = self._call(system_key, url)
-            if response['status_code'] == 401 and self.auth.on_unauthorized(system_key):
-                response = self._call(system_key, url)
+            response = self._call(system_key, env, url)
+            if response['status_code'] == 401 and self.auth.on_unauthorized(system_key, env):
+                response = self._call(system_key, env, url)
             content, attachment_type = _pretty(response.get('content'))
             allure.attach(content, name=f"{response_id} - Response", attachment_type=attachment_type)
             return response
 
-    def _call(self, system_key, url):
+    def _call(self, system_key, env, url):
         service = self.rest_service
-        return self.client.send(method=self.method, url=url, headers=self._headers(system_key),
+        return self.client.send(method=self.method, url=url, headers=self._headers(system_key, env),
                                 body=self.template, query=None, timeout=service.timeout, verify=service.verify_tls)

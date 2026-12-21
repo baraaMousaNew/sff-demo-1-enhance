@@ -30,6 +30,36 @@ def current_env(system_key: str) -> str:
     return env or DEFAULT_ENV
 
 
+# The 2.0 test server is "test" in the GUI and "default" when NEW_TARGET_ENVIRONMENT is unset (command line).
+TEST_ENV = "test"
+_NEW_SYSTEM_ENV_ORDER = (TEST_ENV, "dev", "uat", "stage", CUSTOM_ENV)
+_OLD_SYSTEM_ENVS = (PTE_ENV, PRODUCTION_ENV)
+
+
+def secret_env(system_key: str, env: Optional[str] = None) -> str:
+    """The environment name a secret is scoped to (NAME@<env>) for a request to system_key.
+
+    Same as the URL's environment, except that "default" is called "test": both mean the 2.0 test server, so the
+    GUI and the command line read the same NAME@test secret.
+    """
+    env = (env or current_env(system_key)).strip().lower()
+    return TEST_ENV if system_key == NEW_SYSTEM and env == DEFAULT_ENV else env
+
+
+def service_environments(service: RestService) -> list:
+    """Environments a service can run against, as secret_env names (for the Secrets tab), in GUI order."""
+    result = []
+    new_envs = service.base_urls.get(NEW_SYSTEM)
+    if new_envs:
+        keys = {secret_env(NEW_SYSTEM, key) for key in new_envs} | {CUSTOM_ENV}
+        result += [env for env in _NEW_SYSTEM_ENV_ORDER if env in keys] + \
+                  sorted(keys - set(_NEW_SYSTEM_ENV_ORDER))
+    old_envs = service.base_urls.get(OLD_SYSTEM)
+    if old_envs:
+        result += [env for env in _OLD_SYSTEM_ENVS if env in old_envs or DEFAULT_ENV in old_envs]
+    return list(dict.fromkeys(result))
+
+
 def _with_custom_host(url: str) -> str:
     """Swap url's scheme + host[:port] for those of the 2.0 custom URL (shared with SOAP), keeping url's path.
 
