@@ -106,7 +106,7 @@ ASSERTION_MAPPERS = {name.value: mapper for name, mapper in (
     (Name.get_person_insurance_history, mappers.GetPersonInsuranceHistory),
 )}
 
-# 'claim submission (<test data>)': the text in brackets is the claim's test data.
+# 'claim submission (<test data>)': the text in brackets is the claim's test data, before the row's own.
 _CLAIM_SUBMISSION_WITH_DATA = re.compile(rf'{Name.claim_submission.value} \((.+)\)', re.IGNORECASE)
 
 
@@ -115,7 +115,7 @@ def do_requests(under_test_request, prerequisites):
     if mapper:
         return mapper(prerequisites=prerequisites)
     if match := _CLAIM_SUBMISSION_WITH_DATA.match(under_test_request):
-        return mappers.PreconditionClaimSubmission(prerequisites=match.group(1))
+        return mappers.PreconditionClaimSubmission(prerequisites, claim_test_data=match.group(1))
     if coc := coc_request(under_test_request, prerequisites):
         return coc
     return DefaultAbstractRequest(prerequisites=prerequisites, request_name=under_test_request)
@@ -128,10 +128,13 @@ def do_assertion_requests(under_test_request, prerequisites):
     return DefaultAbstractRequest(prerequisites=prerequisites, request_name=under_test_request)
 
 
-# Precondition resolver for the assertion mappers: a precondition line may be another assertion
-# request (e.g. Set Transaction Downloaded before Search Transactions) or an upload request.
-def do_precondition_requests(under_test_request, prerequisites):
-    request = do_assertion_requests(under_test_request, prerequisites)
+def do_precondition_requests(under_test_request, lines):
+    """The transaction an Assertion-tab request runs first: the last line of its Precondition column. It may be
+    another Assertion-tab request (e.g. Set Transaction Downloaded before Search Transactions), which takes `lines`
+    (the lines above) as its own newline-separated list, or any other transaction, which takes them as its
+    Precondition entries."""
+    lines = [line.strip() for line in lines or [] if line.strip()]
+    request = do_assertion_requests(under_test_request, "\n".join(lines) or None)
     if isinstance(request, DefaultAbstractRequest):
-        return do_requests(under_test_request, prerequisites)
+        return do_requests(under_test_request, ";".join(lines) or None)
     return request

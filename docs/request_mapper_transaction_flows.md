@@ -95,7 +95,7 @@ sends `<text>` as the body as is ([REST design](rest_transactions_design.md#serv
 | `claim checker second resubmission` | `ClaimCheckerSecondResubmission` | person register → prior request → claim submission → remittance advice → claim resubmission → second remittance advice | `claim checker second resubmission` | full scenario only | `PersonRegister`, `PriorRequest`, `ClaimSubmission`, `RemittanceAdvice`, `ClaimSubmission[2]`, `RemittanceAdvice[2]` |
 | `person corrected claim checker` | `PersonCorrectedClaimChecker` | person register → person register resubmission → prior request → prior authorization | `claim checker` | full scenario only | `PersonRegister`, `PersonRegister[2]`, `PriorRequest`, `PriorAuthorization` |
 | `remittance advice` | `RemittanceAdvice` | person register → prior request → claim submission | `remittance advice` | `remittance advice isolated` | `PersonRegister`, `PriorRequest`, `ClaimSubmission` |
-| `remittance advice tpa` | `RemittanceAdviceTPA` | person register → prior request to tpa → claim submission to tpa | `remittance advice tpa` | `remittance advice isolated` | `PersonRegister`, `PriorRequest`, `ClaimSubmission` |
+| `remittance advice tpa` | `RemittanceAdviceTPA` | person register → prior request to tpa → claim submission to tpa | `remittance advice tpa` | `remittance advice tpa isolated` | `PersonRegister`, `PriorRequest`, `ClaimSubmission` |
 | `remittance advice multiple activities` | `RemittanceAdviceMultipleActivities` | person register → prior request multiple activities → claim submission multiple activities | `remittance advice multiple activities` | `remittance advice multiple activities isolated` | `PersonRegister`, `PriorRequest`, `ClaimSubmission` |
 | `remittance advice multiple claims` | `RemittanceAdviceMultipleClaims` | person register → prior request → claim submission multiple claims | `remittance advice multiple claims` | `remittance advice multiple claims isolated` | `PersonRegister`, `PriorRequest`, `ClaimSubmission` |
 | `remittance advice haad claim` | `RemittanceAdviceHAADClaim` | person register → prior request → claim submission haad | `remittance advice` | full scenario only | `PersonRegister`, `PriorRequest`, `ClaimSubmission` |
@@ -137,8 +137,9 @@ Prior Request steps all take `PriorRequest.`.
 
 ## Notes on particular flows
 
-- **`claim submission (<test data>)`** (`PreconditionClaimSubmission`): a Claim Submission chain whose claim takes
-  the text in brackets as its test data. The row's Precondition column and Test Data are not used.
+- **`claim submission (<test data>)`** (`PreconditionClaimSubmission`): a `claim submission` whose claim takes the
+  text in brackets as test data, followed by the row's Test Data (which wins where both set a field). The
+  Precondition column works as for `claim submission`. Mostly used as the last line of an Assertion-tab Precondition.
 - **`claim checker`**: the Activity's `PriorAuthorizationID` is `{{VAR.facility_id}}-{{VAR.id_payer}}`, the
   `IDPayer` the Prior Authorization step generated. The isolated template generates its own
   (`MF3505-{{CUSTOM.generate_numbers_id()}}`), because no Prior Authorization ran.
@@ -157,9 +158,10 @@ Prior Request steps all take `PriorRequest.`.
 - **`person corrected claim checker`** registers the person twice: the second registration
   (`person register resubmission`) reuses the first one's variables, so it corrects the same person. Its entries
   take `PersonRegister[2].`.
-- **`prior request multiple xmls`** zips the request twice into one upload. In full scenario its sender gets the
-  row's Test Data again, applied to the upload envelope (kept as it was; see the comment in the mapper).
-- **`remittance advice tpa`** sends with the plain Remittance Advice sender in single API (kept as it was).
+- **`prior request multiple xmls`** zips the request twice into one upload. Test Data the Prior Request template
+  doesn't use goes on to the upload envelope (e.g. `Body.UploadTransaction.fileName=...`), as for every sender.
+- **`claim submission self pay`** has no self-pay isolated template, so single API sends the plain
+  `claim submission isolated`.
 
 ## MDM users as SOAP senders
 
@@ -213,8 +215,10 @@ covers every application-status path:
 `get person insurance history` run only from the Assertion tab (`ASSERTION_MAPPERS`,
 `utils/assertion_allure_wrapper.py`); on the Batch tab they are unknown names. Their Precondition column
 means something else: a newline-separated list whose **last** line names a transaction to run first; the lines above
-it are that transaction's own Precondition. The mapper runs it (through `do_requests`), checks it had no errors and
-copies what it needs into the request under test:
+it are that transaction's own Precondition (its `Prefix.path=value` entries, one or more per line, or, when it is
+another Assertion-tab transaction, its own list). The mapper (`AssertionMapper`: a `request` step and its `copies`)
+runs it through `do_precondition_requests`, checks it had no errors and copies what it needs into the request
+under test:
 
 | Transaction | Copied from the transaction run first |
 |---|---|

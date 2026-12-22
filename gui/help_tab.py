@@ -793,8 +793,9 @@ PRECONDITION → PER-STEP LIVE DATA (every transaction)
     * Single API accepts the entries of the flow's own steps (so one row
       runs in both modes) but does not send those steps.
 
-  Exception: "claim submission (<test data>)" takes the text in brackets as
-  the claim's test data; its Precondition column and Test Data are not used.
+  "claim submission (<test data>)" is a claim submission whose claim takes
+  the text in brackets as test data, then the row's own Test Data (the row
+  wins where both set a field).
 
 ───────────────────────────────────────────────────────────────────────────────
 SYSTEMS

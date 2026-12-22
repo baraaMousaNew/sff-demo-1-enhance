@@ -805,7 +805,7 @@
      "check xml R1",
      "step 'Get prior request'",
      "template 'prior request' variables=V1 live_data='Row.value=1' => T2",
-     "send SendPriorRequestMultipleXmls template=T2 live_data='Row.value=1' system=NEW_SYSTEM => R2"
+     "send SendPriorRequestMultipleXmls template=T2 live_data='L2' system=NEW_SYSTEM => R2"
     ],
     "returns": {
      "response": "R2",
@@ -827,7 +827,7 @@
      "check xml R1",
      "step 'Get prior request'",
      "template 'prior request' variables=V1 live_data='Row.value=1' => T2",
-     "send SendPriorRequestMultipleXmls template=T2 live_data='Row.value=1' system=NEW_SYSTEM => R2"
+     "send SendPriorRequestMultipleXmls template=T2 live_data='L2' system=NEW_SYSTEM => R2"
     ],
     "returns": {
      "response": "R2",
@@ -3045,8 +3045,8 @@
    "single_api": {
     "events": [
      "step 'Get remittance advice request'",
-     "template 'remittance advice isolated' variables=None live_data='Row.value=1' => T1",
-     "send SendRemittanceAdvice template=T1 live_data='L1' system=NEW_SYSTEM => R1"
+     "template 'remittance advice tpa isolated' variables=None live_data='Row.value=1' => T1",
+     "send SendRemittanceAdviceTPA template=T1 live_data='L1' system=NEW_SYSTEM => R1"
     ],
     "returns": {
      "response": "R1",
@@ -3064,8 +3064,8 @@
    "single_api with every accepted prefix": {
     "events": [
      "step 'Get remittance advice request'",
-     "template 'remittance advice isolated' variables=None live_data='Row.value=1' => T1",
-     "send SendRemittanceAdvice template=T1 live_data='L1' system=NEW_SYSTEM => R1"
+     "template 'remittance advice tpa isolated' variables=None live_data='Row.value=1' => T1",
+     "send SendRemittanceAdviceTPA template=T1 live_data='L1' system=NEW_SYSTEM => R1"
     ],
     "returns": {
      "response": "R1",
@@ -3805,7 +3805,7 @@
    "class": "GetNewTransactions",
    "full_scenario after None": {
     "events": [
-     "step \"Get 'get new transactions' request\"",
+     "step 'Get (get new transactions) request'",
      "template 'get new transactions' variables=None live_data='Row.value=1' => T1",
      "send SendGetNewTransaction template=T1 live_data='L1' system=NEW_SYSTEM => R1"
     ],
@@ -3817,7 +3817,7 @@
    },
    "single_api after None": {
     "events": [
-     "step \"Get 'get new transactions' request\"",
+     "step 'Get (get new transactions) request'",
      "template 'get new transactions' variables=None live_data='Row.value=1' => T1",
      "send SendGetNewTransaction template=T1 live_data='L1' system=NEW_SYSTEM => R1"
     ],
@@ -6913,7 +6913,7 @@
      "send SendPriorRequest template=T2 live_data='L2' system=NEW_SYSTEM => R2",
      "check xml R2",
      "step 'Get claim submission request'",
-     "template 'claim submission' variables=V2 live_data='Claim.ID=CLAIM-1' => T3",
+     "template 'claim submission' variables=V2 live_data='Claim.ID=CLAIM-1;Row.value=1' => T3",
      "send SendClaimSubmission template=T3 live_data='L3' system=NEW_SYSTEM => R3"
     ],
     "returns": {
@@ -6928,85 +6928,20 @@
    },
    "full_scenario accepted precondition prefixes": [
     "PersonRegister",
-    "PersonRegister[2]",
-    "PersonRegister[3]",
-    "PriorRequest",
-    "PriorRequest[2]",
-    "PriorRequest[3]",
-    "PriorAuthorization",
-    "PriorAuthorization[2]",
-    "PriorAuthorization[3]",
-    "ClaimSubmission",
-    "ClaimSubmission[2]",
-    "ClaimSubmission[3]",
-    "RemittanceAdvice",
-    "RemittanceAdvice[2]",
-    "RemittanceAdvice[3]",
-    "ClaimChecker",
-    "ClaimChecker[2]",
-    "ClaimChecker[3]",
-    "ClaimCheckerNoRemittance",
-    "ClaimCheckerNoRemittance[2]",
-    "ClaimCheckerNoRemittance[3]",
-    "ClaimCheckerSelfPay",
-    "ClaimCheckerSelfPay[2]",
-    "ClaimCheckerSelfPay[3]",
-    "RemittanceAdviceTkbk",
-    "RemittanceAdviceTkbk[2]",
-    "RemittanceAdviceTkbk[3]",
-    "CostSubmission",
-    "CostSubmission[2]",
-    "CostSubmission[3]",
-    "PayForQuality",
-    "PayForQuality[2]",
-    "PayForQuality[3]",
-    "MdmBulkInsert",
-    "MdmBulkInsert[2]",
-    "MdmBulkInsert[3]",
-    "MdmUserAdd",
-    "MdmUserAdd[2]",
-    "MdmUserAdd[3]",
-    "MdmUserAddBatch",
-    "MdmUserAddBatch[2]",
-    "MdmUserAddBatch[3]",
-    "MdmUserAddPayer",
-    "MdmUserAddPayer[2]",
-    "MdmUserAddPayer[3]",
-    "MdmUserAddProvider",
-    "MdmUserAddProvider[2]",
-    "MdmUserAddProvider[3]",
-    "MdmLicenseAdd",
-    "MdmLicenseAdd[2]",
-    "MdmLicenseAdd[3]",
-    "MdmLicenseRemove",
-    "MdmLicenseRemove[2]",
-    "MdmLicenseRemove[3]",
-    "MdmLicenseRevoke",
-    "MdmLicenseRevoke[2]",
-    "MdmLicenseRevoke[3]",
-    "MdmReset",
-    "MdmReset[2]",
-    "MdmReset[3]",
-    "MdmUserRemove",
-    "MdmUserRemove[2]",
-    "MdmUserRemove[3]",
-    "MdmUserRevoke",
-    "MdmUserRevoke[2]",
-    "MdmUserRevoke[3]",
-    "Ghost"
+    "PriorRequest"
    ],
    "full_scenario with every accepted prefix": {
     "events": [
      "step 'Get person register request'",
-     "template 'person register' variables=None live_data=None => T1",
+     "template 'person register' variables=None live_data='probe=PersonRegister' => T1",
      "send SendPersonRegister template=T1 live_data='L1' system=NEW_SYSTEM => R1",
      "check xml R1",
      "step 'Get prior request'",
-     "template 'prior request' variables=V1 live_data=None => T2",
+     "template 'prior request' variables=V1 live_data='probe=PriorRequest' => T2",
      "send SendPriorRequest template=T2 live_data='L2' system=NEW_SYSTEM => R2",
      "check xml R2",
      "step 'Get claim submission request'",
-     "template 'claim submission' variables=V2 live_data='Claim.ID=CLAIM-1' => T3",
+     "template 'claim submission' variables=V2 live_data='Claim.ID=CLAIM-1;Row.value=1' => T3",
      "send SendClaimSubmission template=T3 live_data='L3' system=NEW_SYSTEM => R3"
     ],
     "returns": {
@@ -7022,7 +6957,7 @@
    "single_api": {
     "events": [
      "step 'Get claim submission request'",
-     "template 'claim submission isolated' variables=None live_data='Claim.ID=CLAIM-1' => T1",
+     "template 'claim submission isolated' variables=None live_data='Claim.ID=CLAIM-1;Row.value=1' => T1",
      "send SendClaimSubmission template=T1 live_data='L1' system=NEW_SYSTEM => R1"
     ],
     "returns": {
@@ -7035,77 +6970,12 @@
    },
    "single_api accepted precondition prefixes": [
     "PersonRegister",
-    "PersonRegister[2]",
-    "PersonRegister[3]",
-    "PriorRequest",
-    "PriorRequest[2]",
-    "PriorRequest[3]",
-    "PriorAuthorization",
-    "PriorAuthorization[2]",
-    "PriorAuthorization[3]",
-    "ClaimSubmission",
-    "ClaimSubmission[2]",
-    "ClaimSubmission[3]",
-    "RemittanceAdvice",
-    "RemittanceAdvice[2]",
-    "RemittanceAdvice[3]",
-    "ClaimChecker",
-    "ClaimChecker[2]",
-    "ClaimChecker[3]",
-    "ClaimCheckerNoRemittance",
-    "ClaimCheckerNoRemittance[2]",
-    "ClaimCheckerNoRemittance[3]",
-    "ClaimCheckerSelfPay",
-    "ClaimCheckerSelfPay[2]",
-    "ClaimCheckerSelfPay[3]",
-    "RemittanceAdviceTkbk",
-    "RemittanceAdviceTkbk[2]",
-    "RemittanceAdviceTkbk[3]",
-    "CostSubmission",
-    "CostSubmission[2]",
-    "CostSubmission[3]",
-    "PayForQuality",
-    "PayForQuality[2]",
-    "PayForQuality[3]",
-    "MdmBulkInsert",
-    "MdmBulkInsert[2]",
-    "MdmBulkInsert[3]",
-    "MdmUserAdd",
-    "MdmUserAdd[2]",
-    "MdmUserAdd[3]",
-    "MdmUserAddBatch",
-    "MdmUserAddBatch[2]",
-    "MdmUserAddBatch[3]",
-    "MdmUserAddPayer",
-    "MdmUserAddPayer[2]",
-    "MdmUserAddPayer[3]",
-    "MdmUserAddProvider",
-    "MdmUserAddProvider[2]",
-    "MdmUserAddProvider[3]",
-    "MdmLicenseAdd",
-    "MdmLicenseAdd[2]",
-    "MdmLicenseAdd[3]",
-    "MdmLicenseRemove",
-    "MdmLicenseRemove[2]",
-    "MdmLicenseRemove[3]",
-    "MdmLicenseRevoke",
-    "MdmLicenseRevoke[2]",
-    "MdmLicenseRevoke[3]",
-    "MdmReset",
-    "MdmReset[2]",
-    "MdmReset[3]",
-    "MdmUserRemove",
-    "MdmUserRemove[2]",
-    "MdmUserRemove[3]",
-    "MdmUserRevoke",
-    "MdmUserRevoke[2]",
-    "MdmUserRevoke[3]",
-    "Ghost"
+    "PriorRequest"
    ],
    "single_api with every accepted prefix": {
     "events": [
      "step 'Get claim submission request'",
-     "template 'claim submission isolated' variables=None live_data='Claim.ID=CLAIM-1' => T1",
+     "template 'claim submission isolated' variables=None live_data='Claim.ID=CLAIM-1;Row.value=1' => T1",
      "send SendClaimSubmission template=T1 live_data='L1' system=NEW_SYSTEM => R1"
     ],
     "returns": {
