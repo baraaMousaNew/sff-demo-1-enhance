@@ -53,5 +53,91 @@
         "ReconciliationStatus"
       ]
     }
+  },
+  "variants": {
+    "read_only": {
+      "description": "Token with only coc.reconciliation.read (403 / -8 on the write services).",
+      "auth": {
+        "scope": "coc.reconciliation.read"
+      }
+    },
+    "write_only": {
+      "description": "Token with only coc.reconciliation.write (403 / -8 on details-enquiry).",
+      "auth": {
+        "scope": "coc.reconciliation.write"
+      }
+    },
+    "no_token": {
+      "description": "No Authorization header (401 / -1).",
+      "auth": {
+        "type": "none"
+      }
+    },
+    "malformed_token": {
+      "description": "A bearer value that is not a JWT (401 / -1).",
+      "auth": {
+        "type": "static_headers",
+        "headers": {
+          "Authorization": "Bearer not-a-jwt"
+        }
+      }
+    },
+    "invalid_signature": {
+      "description": "A well-formed JWT, not expired, signed by another key (401 / -1).",
+      "auth": {
+        "type": "static_headers",
+        "headers": {
+          "Authorization": "Bearer eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzZmYtZGVtby1pbnZhbGlkLXNpZ25hdHVyZSIsInN1YiI6IkRPSF9BQ0NFTEEiLCJzY29wZSI6ImNvYy5yZWNvbmNpbGlhdGlvbi5yZWFkIGNvYy5yZWNvbmNpbGlhdGlvbi53cml0ZSIsImV4cCI6NDEwMjQ0NDgwMH0.19FAOonSnuyIgXDGqPPB6x8K9sOz53kvUob6700uC01oCrZTGfCTmSU4jw131Svw5ItfFdxUfwG_X_54yt2BsdfRQDqJ0p7siIFwxqjzwesfCvbDs-d5L1KG-u9NLgtNaAq2Uxnwk5klOI8Nd9Ur8OSLXxXcVH8Bv1_-eMrdgbHX0UA6idKe7IiBcMao88HrHwr2w7PneS9ShvrvTS4LTWgKtlMZ8JOZJTiPDXfVK_Dki18V3FR_Ab9f_njK3YGx19FAOonSnuyIgXDGqPPB6x8K9sOz53kvUob6700uC01oCrZTGfCTmSU4jw131Svw5ItfFdxUfwG_X_54yt2BsQ"
+        }
+      }
+    },
+    "expired_token": {
+      "description": "A real token that has expired (401 / -1). Save 'Bearer <token>' of a token from the token endpoint as secret REST_COC_EXPIRED_TOKEN (per environment: REST_COC_EXPIRED_TOKEN@uat) and use it once expires_in has passed.",
+      "auth": {
+        "type": "static_headers",
+        "headers_env": {
+          "Authorization": "REST_COC_EXPIRED_TOKEN"
+        }
+      }
+    },
+    "form_credentials": {
+      "description": "client_id and client_secret sent as form fields at the token endpoint, not HTTP Basic.",
+      "auth": {
+        "client_auth": "form"
+      }
+    },
+    "correlation_id": {
+      "description": "Sends a fixed X-Correlation-ID, which Shafafiya must echo.",
+      "headers": {
+        "X-Correlation-ID": "6f1c2a9e-0d4b-4e1e-9a43-2b7d5c0f8e11"
+      }
+    },
+    "sff_headers": {
+      "description": "Read-only token plus X-SFF-* headers claiming the write scope. The gateway sets these headers, so a write service must still answer 403 / -8.",
+      "auth": {
+        "scope": "coc.reconciliation.read"
+      },
+      "headers": {
+        "X-SFF-Org-Id": "SPOOFED",
+        "X-SFF-Org-Type": "SPOOFED",
+        "X-SFF-Scopes": "coc.reconciliation.read coc.reconciliation.write"
+      }
+    },
+    "wrong_secret": {
+      "description": "Token request with a wrong client secret. The token endpoint's response (401, error invalid_client) is the response under test.",
+      "auth": {
+        "client_secret_env": null,
+        "client_secret": "sff-demo-wrong-secret"
+      },
+      "token_errors_as_response": true
+    },
+    "unknown_client": {
+      "description": "Token request with a client ID that is not registered. The token endpoint's response (401, error invalid_client) is the response under test.",
+      "auth": {
+        "client_id_env": null,
+        "client_id": "SFF_DEMO_UNKNOWN_CLIENT"
+      },
+      "token_errors_as_response": true
+    }
   }
 }

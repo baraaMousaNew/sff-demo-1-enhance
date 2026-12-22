@@ -62,3 +62,58 @@ def test_invalid_json_file(tmp_path):
     (rest_dir / "bad.json").write_text("{ nope", encoding="utf-8")
     with pytest.raises(RestRegistryError, match="invalid JSON"):
         load_registry(str(rest_dir))
+
+
+# --- variants -------------------------------------------------------------------------------------------------------
+def _with_variants(variants, auth=None):
+    return service_config(auth=auth or {"type": "oauth2_client_credentials", "client_id_env": "ID",
+                                        "client_secret_env": "SECRET", "scope": "a b",
+                                        "token_urls": {"new_system": {"default": "https://t"}}},
+                          variants=variants)
+
+
+def test_variant_merges_auth_and_headers(tmp_path):
+    service = make_registry(tmp_path, _with_variants({
+        "Read_Only": {"auth": {"scope": "a"}, "headers": {"X-Extra": "1"}}})).get_service("demo")
+    variant = service.variant("read only".replace(" ", "_").upper())
+    assert variant.variant_name == "read_only"
+    assert variant.auth.type == "oauth2_client_credentials"
+    assert dict(variant.auth.settings)["scope"] == "a" and dict(variant.auth.settings)["client_id_env"] == "ID"
+    assert variant.default_headers == {"Content-Type": "application/json", "X-Extra": "1"}
+    assert variant.base_urls == service.base_urls and variant.response_profiles == service.response_profiles
+    assert dict(service.auth.settings)["scope"] == "a b"         # the service itself is unchanged
+
+
+def test_variant_null_removes_a_setting_and_another_type_replaces(tmp_path):
+    service = make_registry(tmp_path, _with_variants({
+        "wrong": {"auth": {"client_secret_env": None, "client_secret": "x"}, "token_errors_as_response": True},
+        "none": {"auth": {"type": "none"}}})).get_service("demo")
+    wrong = service.variant("wrong")
+    assert "client_secret_env" not in wrong.auth.settings and wrong.auth.settings["client_secret"] == "x"
+    assert wrong.token_errors_as_response and not service.token_errors_as_response
+    assert service.variant("none").auth.type == "none" and dict(service.variant("none").auth.settings) == {
+        "type": "none"}
+
+
+def test_unknown_variant_lists_the_known_ones(tmp_path):
+    service = make_registry(tmp_path, _with_variants({"read_only": {"auth": {"scope": "a"}}})).get_service("demo")
+    with pytest.raises(RestRegistryError, match="no variant 'ghost'. Known variants: read_only"):
+        service.variant("ghost")
+
+
+def test_variant_with_unknown_key(tmp_path):
+    with pytest.raises(RestRegistryError, match="unknown key"):
+        make_registry(tmp_path, _with_variants({"bad": {"scopes": "a"}}))
+
+
+def test_shipped_coc_variants():
+    reset_rest_registry()
+    try:
+        coc = rest_registry().get_service("coc")
+        assert {"read_only", "write_only", "no_token", "malformed_token", "invalid_signature", "expired_token",
+                "form_credentials", "correlation_id", "sff_headers", "wrong_secret", "unknown_client"} <= set(
+            coc.variants)
+        assert coc.variant("read_only").auth.settings["scope"] == "coc.reconciliation.read"
+        assert coc.variant("write_only").auth.settings["scope"] == "coc.reconciliation.write"
+    finally:
+        reset_rest_registry()

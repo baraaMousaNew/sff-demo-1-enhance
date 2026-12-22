@@ -245,3 +245,43 @@ def test_error_text_processor_reads_json_templates():
     assert ErrorTextProcessor(text, {"x": None}, flow).process_error_text() == "HCP.T.1 / 5 / "
     with pytest.raises(Exception, match="Cannot find the element"):
         ErrorTextProcessor("{{TEMPLATE.nope}}", {"x": 1}).process_error_text()
+
+
+# --- {{RESPONSE.path}} and the COC helper functions -------------------------------------------------------------------
+COC_APPROVED = response(200, {"ResultCode": 0, "COCResults": [
+    {"FullPenalty": 2400.0, "PayablePenalty": 1800.0, "ReconciliationDiscountRate": 25.0}]})
+
+
+def test_response_placeholder_in_objective_lines(profiles):
+    lines = ("Json - COCResults[1].PayablePenalty = {{CUSTOM.apply_discount(RESPONSE.COCResults[1].FullPenalty, "
+             "RESPONSE.COCResults[1].ReconciliationDiscountRate)}}\n"
+             "Json - COCResults[1].FullPenalty > {{RESPONSE.COCResults[1].PayablePenalty}}")
+    asserter(profiles, COC_APPROVED).custom_assert(case(objective=lines), None)
+
+
+def test_response_placeholder_mismatch_fails(profiles, tags):
+    with pytest.raises(Failed, match="PayablePenalty"):
+        asserter(profiles, COC_APPROVED).custom_assert(
+            case(objective="Json - COCResults[1].PayablePenalty = {{RESPONSE.COCResults[1].FullPenalty}}"), None)
+
+
+def test_previous_step_response_through_pre_template(profiles):
+    flow = [("CocDetailsEnquiryResponse", {"COCResults": [{"FullPenalty": 2400.0}]})]
+    asserter(profiles, COC_APPROVED).custom_assert(case(objective=(
+        "Json - COCResults[1].FullPenalty = {{PRE_TEMPLATE.CocDetailsEnquiryResponse.COCResults[1].FullPenalty}}")),
+        None, template_flow=flow)
+
+
+def test_response_placeholder_outside_rest_objectives():
+    with pytest.raises(Exception, match="only in the Objective lines of a REST transaction"):
+        ErrorTextProcessor("{{RESPONSE.a}}", None).process_error_text()
+    with pytest.raises(Exception, match="the response is not JSON"):
+        ErrorTextProcessor("{{RESPONSE.a}}", None, None, None).process_error_text()
+
+
+def test_coc_helper_functions():
+    from functions.custom_functions import apply_discount, remove_text
+    assert apply_discount("2400.0", "25.00") == "1800.00"
+    assert apply_discount(1000.01, 12.5) == "875.01"
+    assert apply_discount(0, 25) == "0.00"
+    assert remove_text("784-1990-1234567-1", "-") == "784199012345671"

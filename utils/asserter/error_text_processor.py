@@ -7,10 +7,14 @@ from utils.variable_processor import VariableProcessor
 
 class ErrorTextProcessor:
 
-    def __init__(self, error_text, template, template_flow=None):
+    _NO_RESPONSE = object()
+
+    def __init__(self, error_text, template, template_flow=None, response_body=_NO_RESPONSE):
+        """response_body: the parsed JSON response under test, read by {{RESPONSE.path}} (REST Objective lines)."""
         self.error_text = error_text
         self.template = template
         self.template_flow = template_flow
+        self.response_body = response_body
 
     def process_error_text(self):
         pattern = variable_pattern
@@ -26,6 +30,8 @@ class ErrorTextProcessor:
                 value = VariableProcessor().evaluate_builtin_function(match_processed)
             elif match_processed.startswith('PRE_TEMPLATE.'):
                 value = self._search_through_flow(match_processed[13:])
+            elif match_processed.startswith('RESPONSE.'):
+                value = self._search_through_response(match_processed[9:])
             elif match_processed.startswith('TEMPLATE.'):
                 value = self._search_through_template(match_processed[9:])
             if value is None:
@@ -48,11 +54,21 @@ class ErrorTextProcessor:
                 function_variable_path = function_variable.replace('TEMPLATE.', '')
                 function_variable_value = self._search_through_template(function_variable_path)
                 match_processed = match_processed.replace(function_variable, function_variable_value)
+            elif function_variable.startswith('RESPONSE.'):
+                function_variable_value = self._search_through_response(function_variable[9:])
+                match_processed = match_processed.replace(function_variable, function_variable_value)
         return match_processed
 
     def _search_through_template(self, variable):
         tags_list = [item.strip() for item in variable.split('.')]
         return self._search_element(self.template, tags_list, variable)
+
+    def _search_through_response(self, variable):
+        if self.response_body is self._NO_RESPONSE:
+            raise Exception(f"RESPONSE.{variable} can be used only in the Objective lines of a REST transaction")
+        if not isinstance(self.response_body, (dict, list)):
+            raise Exception(f"Cannot resolve RESPONSE.{variable}: the response is not JSON")
+        return self._search_json(self.response_body, [variable], f"RESPONSE.{variable}")
 
     def _search_through_flow(self, variable):
         if not self.template_flow:

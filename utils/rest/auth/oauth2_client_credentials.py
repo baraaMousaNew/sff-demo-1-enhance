@@ -1,4 +1,5 @@
 """OAuth2 client-credentials grant with a per-process token cache."""
+import hashlib
 import threading
 import time
 from typing import Callable, Dict, Mapping, Optional, Tuple
@@ -11,9 +12,22 @@ from utils.rest.base_url_resolver import secret_env
 REFRESH_MARGIN_SECONDS = 60
 DEFAULT_EXPIRES_IN = 300
 
-# (token_url, client_id, scope) -> (access_token, expires_at monotonic)
-_token_cache: Dict[Tuple[str, str, str], Tuple[str, float]] = {}
+CLIENT_AUTH_BASIC = "basic"          # HTTP Basic base64(client_id:client_secret) at the token endpoint
+CLIENT_AUTH_FORM = "form"            # client_id and client_secret as form fields
+CLIENT_AUTH_TYPES = (CLIENT_AUTH_BASIC, CLIENT_AUTH_FORM)
+
+# (token_url, client_id, scope, client_auth, secret source) -> (access_token, expires_at monotonic)
+_token_cache: Dict[Tuple[str, ...], Tuple[str, float]] = {}
 _cache_lock = threading.Lock()
+
+
+class TokenRequestError(AuthError):
+    """The token endpoint answered with an error. `response` has RestClient's response keys, so a test case can
+    assert it (service variant with token_errors_as_response)."""
+
+    def __init__(self, message: str, response: dict):
+        super().__init__(message)
+        self.response = response
 
 
 def clear_token_cache() -> None:
@@ -22,9 +36,11 @@ def clear_token_cache() -> None:
 
 
 class OAuth2ClientCredentials(AuthProvider):
-    """settings: client_id or client_id_env, client_secret_env, scope (optional), token_urls (system -> env -> URL).
+    """settings: client_id or client_id_env, client_secret or client_secret_env, scope (optional), client_auth
+    (optional: basic, the default, or form), token_urls (system -> env -> URL).
 
-    client_id is the value itself; client_id_env names it instead (give exactly one). client_id_env and
+    client_id / client_secret are the values themselves (client_secret only for a deliberately wrong secret in a
+    test variant); client_id_env / client_secret_env name them instead (give exactly one of each). client_id_env and
     client_secret_env are secret names: an environment variable or a Secrets-tab entry with that name, read per
     environment (NAME@uat for uat, falling back to NAME). Named values are read when a token is needed, not when the
     provider is built.
@@ -37,12 +53,20 @@ class OAuth2ClientCredentials(AuthProvider):
         self._client_id = settings.get("client_id")
         self.client_id_env = settings.get("client_id_env")
         self.secret_env = settings.get("client_secret_env")
+        self._client_secret = settings.get("client_secret")
         self.scope = settings.get("scope") or ""
         self.token_urls = settings.get("token_urls") or {}
+        self.client_auth = (settings.get("client_auth") or CLIENT_AUTH_BASIC).strip().lower()
         if bool(self._client_id) == bool(self.client_id_env):
             raise AuthError("oauth2_client_credentials auth needs exactly one of 'client_id' and 'client_id_env'")
-        if not self.secret_env or not self.token_urls:
-            raise AuthError("oauth2_client_credentials auth needs 'client_secret_env' and 'token_urls'")
+        if bool(self._client_secret) == bool(self.secret_env):
+            raise AuthError("oauth2_client_credentials auth needs exactly one of 'client_secret' and "
+                            "'client_secret_env'")
+        if not self.token_urls:
+            raise AuthError("oauth2_client_credentials auth needs 'token_urls'")
+        if self.client_auth not in CLIENT_AUTH_TYPES:
+            raise AuthError(f"oauth2_client_credentials: unsupported client_auth '{self.client_auth}' "
+                            f"(supported: {', '.join(CLIENT_AUTH_TYPES)})")
         self._token_url_for = token_url_for
         self._verify = verify
         self._timeout = timeout
@@ -61,9 +85,11 @@ class OAuth2ClientCredentials(AuthProvider):
         """The client ID for a secret environment (see secret_env). Read each time: it can differ per environment."""
         return self._client_id or read_secret(self.client_id_env, scope)
 
-    def _cache_key(self, system_key: str, env: Optional[str]) -> Tuple[str, str, str]:
+    def _cache_key(self, system_key: str, env: Optional[str]) -> Tuple[str, ...]:
+        # The secret's source is part of the key, so a variant with another secret never reuses a valid token.
         token_url = self._token_url_for(self.token_urls, system_key, env)
-        return token_url, self.client_id(secret_env(system_key, env)), self.scope
+        secret_source = self.secret_env or "value:" + hashlib.sha256(self._client_secret.encode()).hexdigest()[:12]
+        return token_url, self.client_id(secret_env(system_key, env)), self.scope, self.client_auth, secret_source
 
     @staticmethod
     def secret_names(settings) -> list:
@@ -81,18 +107,23 @@ class OAuth2ClientCredentials(AuthProvider):
             return token
 
     def _fetch(self, token_url: str, client_id: str, scope: str) -> Tuple[str, float]:
-        secret = read_secret(self.secret_env, scope)
+        secret = self._client_secret or read_secret(self.secret_env, scope)
         data = {"grant_type": "client_credentials"}
         if self.scope:
             data["scope"] = self.scope
+        auth = (client_id, secret)
+        if self.client_auth == CLIENT_AUTH_FORM:
+            data.update(client_id=client_id, client_secret=secret)
+            auth = None
+        started = time.perf_counter()
         try:
-            response = self._post(token_url, data=data, auth=(client_id, secret),
-                                  timeout=self._timeout, verify=self._verify)
+            response = self._post(token_url, data=data, auth=auth, timeout=self._timeout, verify=self._verify)
         except requests.exceptions.RequestException as e:
             raise AuthError(f"Token request to {token_url} failed: {e}") from None
         if response.status_code != 200:
-            raise AuthError(f"Token request to {token_url} returned HTTP {response.status_code}: "
-                            f"{(response.text or '')[:300]}")
+            raise TokenRequestError(f"Token request to {token_url} returned HTTP {response.status_code}: "
+                                    f"{(response.text or '')[:300]}",
+                                    _token_response(response, token_url, started))
         try:
             payload = response.json()
         except ValueError:
@@ -105,3 +136,22 @@ class OAuth2ClientCredentials(AuthProvider):
         except (TypeError, ValueError):
             expires_in = DEFAULT_EXPIRES_IN
         return token, expires_in
+
+
+def _token_response(response, token_url: str, started: float) -> dict:
+    """A token endpoint response in RestClient's response shape, with the request as it was sent."""
+    request = getattr(response, 'request', None)
+    body = getattr(request, 'body', None)
+    if isinstance(body, bytes):
+        body = body.decode('utf-8', errors='replace')
+    return {
+        'status_code': response.status_code,
+        'content': response.text,
+        'response_time': (time.perf_counter() - started) * 1000,
+        'success': False,
+        'response_headers': dict(getattr(response, 'headers', None) or {}),
+        'request_headers': dict(getattr(request, 'headers', None) or {}),
+        'request_body': body if isinstance(body, str) else None,
+        'url': token_url,
+        'method': 'POST',
+    }

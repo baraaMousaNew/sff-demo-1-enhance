@@ -1,7 +1,7 @@
 import pytest
 
 from utils.rest.auth.auth_provider import AuthError
-from utils.rest.auth.oauth2_client_credentials import OAuth2ClientCredentials, clear_token_cache
+from utils.rest.auth.oauth2_client_credentials import OAuth2ClientCredentials, TokenRequestError, clear_token_cache
 
 SETTINGS = {"client_id": "cid", "client_secret_env": "TEST_REST_SECRET", "scope": "users.write",
             "token_urls": {"new_system": {"default": "https://auth/token"}}}
@@ -152,3 +152,40 @@ def test_credentials_and_tokens_per_environment(monkeypatch):
     assert [(url, kw["auth"]) for url, kw in post.calls] == [
         ("https://test/token", ("cid", "s3cret")), ("https://uat/token", ("cid-uat", "s-uat")),
         ("https://pte/token", ("cid-pte", "s-pte")), ("https://prod/token", ("cid", "s3cret"))]
+
+
+def test_form_client_auth_sends_the_credentials_as_form_fields():
+    post = FakePost(FakeTokenResponse(payload={"access_token": "T1", "expires_in": 3600}))
+    auth = OAuth2ClientCredentials({**SETTINGS, "client_auth": "form"},
+                                   token_url_for=lambda urls, system, env=None: urls[system]["default"],
+                                   http_post=post, clock=Clock())
+    auth.apply({}, "new_system")
+    _, kwargs = post.calls[0]
+    assert kwargs["auth"] is None
+    assert kwargs["data"] == {"grant_type": "client_credentials", "scope": "users.write", "client_id": "cid",
+                              "client_secret": "s3cret"}
+
+
+def test_unsupported_client_auth():
+    with pytest.raises(AuthError, match="unsupported client_auth 'digest'"):
+        OAuth2ClientCredentials({**SETTINGS, "client_auth": "digest"}, token_url_for=lambda *a: "")
+
+
+def test_secret_value_and_its_own_cache_entry():
+    """A variant with another secret must ask for its own token, never reuse the valid one."""
+    url_for = lambda urls, system, env=None: urls[system]["default"]
+    post = FakePost(FakeTokenResponse(payload={"access_token": "GOOD", "expires_in": 3600}),
+                    FakeTokenResponse(401, {"error": "invalid_client"}))
+    OAuth2ClientCredentials(SETTINGS, token_url_for=url_for, http_post=post, clock=Clock()).apply({}, "new_system")
+    wrong = {**{k: v for k, v in SETTINGS.items() if k != "client_secret_env"}, "client_secret": "wrong"}
+    with pytest.raises(TokenRequestError) as error:
+        OAuth2ClientCredentials(wrong, token_url_for=url_for, http_post=post, clock=Clock()).apply({}, "new_system")
+    assert post.calls[1][1]["auth"] == ("cid", "wrong")
+    assert error.value.response["status_code"] == 401
+    assert error.value.response["content"] == str({"error": "invalid_client"})
+    assert error.value.response["url"] == "https://auth/token"
+
+
+def test_client_secret_and_client_secret_env_are_exclusive():
+    with pytest.raises(AuthError, match="exactly one of 'client_secret' and 'client_secret_env'"):
+        OAuth2ClientCredentials({**SETTINGS, "client_secret": "x"}, token_url_for=lambda *a: "")

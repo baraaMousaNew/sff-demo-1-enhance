@@ -238,6 +238,40 @@ that needs REST steps before it. A flow whose last step is REST is the same as a
 - a chain cycle
 - a missing template file
 
+### 4.1 Service variants (one test case, another token or headers)
+
+A service can list `variants`: the same service (same URLs and response profiles) with other auth settings or extra
+headers. A test case picks one for its request under test with the Test Data entry `Rest.Variant=<name>` (COC
+transactions, §13 / `docs/request_mapper_transaction_flows.md`); the chain steps before it keep the normal token.
+`RestService.variant(name)` builds it, and `required_secrets()` lists the secrets variants read too, so the Secrets tab
+shows them.
+
+```jsonc
+"variants": {
+  "read_only":    { "auth": { "scope": "coc.reconciliation.read" } },          // merged over "auth"
+  "no_token":     { "auth": { "type": "none" } },                              // another type replaces "auth"
+  "sff_headers":  { "auth": { "scope": "coc.reconciliation.read" },
+                    "headers": { "X-SFF-Scopes": "coc.reconciliation.write" } }, // added to default_headers
+  "wrong_secret": { "auth": { "client_secret_env": null, "client_secret": "wrong" }, // null removes a setting
+                    "token_errors_as_response": true }
+}
+```
+
+| Key | Meaning |
+|---|---|
+| `auth` | Settings merged over the service's `auth` (`null` removes one). With a different `type`, it replaces `auth`. |
+| `headers` | Headers added to `default_headers`. |
+| `token_errors_as_response` | A failed token request does not fail the row: the token endpoint's response (e.g. `401 {"error": "invalid_client"}`) becomes the response under test, and the request itself is not sent. |
+| `description` | Free text. |
+
+The variants shipped in `resources/rest/coc.json` and what they test: `read_only` / `write_only` (one scope, 403 / -8),
+`no_token`, `malformed_token`, `invalid_signature` (a well-formed JWT that is not expired, signed by no Shafafiya key),
+`expired_token` (secret `REST_COC_EXPIRED_TOKEN[@env]` holding `Bearer <token>` of a real token whose `expires_in` has
+passed; it stops being a valid "expired" test only if the signing key is rotated) — all 401 / -1 — `form_credentials`
+(client credentials as form fields), `correlation_id` (a fixed `X-Correlation-ID` to check it is echoed),
+`sff_headers` (spoofed gateway headers must not grant a scope), `wrong_secret` and `unknown_client` (token endpoint
+`invalid_client`).
+
 ---
 
 ## 5. JSON template pipeline
@@ -330,15 +364,21 @@ class AuthProvider(ABC):
 
 - `NoAuth`, `StaticHeadersAuth` (headers from config or env, e.g. `X-SFF-*` for direct calls), and
   `OAuth2ClientCredentials`.
-- `OAuth2ClientCredentials` sends `client_credentials` with HTTP Basic (`client_id:secret`), caches the token **per
-  worker process** keyed by `(token_url, client_id, scope)`, and refreshes it 60 s before `expires_in` runs out. On a
-  `401`, it refreshes once and retries once.
+- `OAuth2ClientCredentials` sends `client_credentials` with HTTP Basic (`client_id:secret`), or as form fields with
+  `"client_auth": "form"`. It caches the token **per worker process** keyed by `(token_url, client_id, scope,
+  client_auth, secret source)`, so a variant with another scope or secret never reuses another variant's token, and
+  refreshes it 60 s before `expires_in` runs out. On a `401`, it refreshes once and retries once.
+- A token endpoint error raises `TokenRequestError` (an `AuthError`) carrying the response in `RestClient`'s shape;
+  `SendRestRequest` returns it as the response under test when the service variant says `token_errors_as_response`.
+- A body can be a `RawBody` (a `str` subclass, `utils/rest/rest_client.py`): it is sent exactly as written, e.g. a
+  body that is not valid JSON (COC Test Data `Rest.RawBody=...`).
 - `AuthProviderFactory` maps `auth.type` to a class through a registration dict. **A new scheme means a new class plus
   one line in that dict.**
 - The client ID comes from either `client_id` (the value, in the file) or `client_id_env` (a secret name, see
   §14.1); a service gives exactly one. MDM uses `client_id_env: REST_MDM_CLIENT_ID`, so no MDM credential is in the
   repo.
-- The secret is read by the name in `client_secret_env` (§14.1). If it's missing, the error names it.
+- The secret is read by the name in `client_secret_env` (§14.1). If it's missing, the error names it. A literal
+  `client_secret` is accepted too, only for a deliberately wrong secret in a test variant.
 
 ### 6.4 Allure attachments
 
@@ -582,6 +622,17 @@ Json - results[*].status all = SUCCESS
 Json - results[?username={{TEMPLATE.username}}].reasonCode = LAST_SENDER
 Json - results[1].password !exists
 ResponseTime - < 3000
+```
+
+Values in a line may use placeholders, resolved before the check runs: `{{TEMPLATE.path}}` (the request sent),
+`{{PRE_TEMPLATE.<Prefix>.path}}` (an earlier step's request), `{{PRE_TEMPLATE.<Prefix>Response.path}}` (an earlier REST
+step's response: `_send_step` records each REST step's JSON response as `<Prefix>Response`, numbered like the
+templates, e.g. `CocSubmittedResponse[2]`), `{{RESPONSE.path}}` (this response, to compare two of its fields) and
+`{{CUSTOM.fn(...)}}`, whose arguments may be `TEMPLATE.` / `PRE_TEMPLATE.` / `RESPONSE.` paths:
+
+```
+Json - COCResults[1].PayablePenalty = {{CUSTOM.apply_discount(RESPONSE.COCResults[1].FullPenalty, RESPONSE.COCResults[1].ReconciliationDiscountRate)}}
+Json - COCResults[1].FullPenaltyBeforeAdjustment = {{PRE_TEMPLATE.CocDetailsEnquiryResponse.COCResults[1].FullPenalty}}
 ```
 
 #### 8.5.2 Paths

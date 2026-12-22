@@ -1711,13 +1711,13 @@ def get_random_consultation_tariff_code():
         return f"Error reading file: {e}"
 
 
+def remove_text(value, text):
+    """value with every occurrence of text removed, e.g. remove_text(784-1990-1234567-1, -) -> 784199012345671."""
+    return str(value).replace(str(text), '')
 
 
-
-
-
-
-
-
-
-
+def apply_discount(amount, rate):
+    """amount reduced by rate percent, to 2 decimal places (half up): amount x (100 - rate) / 100."""
+    from decimal import Decimal, ROUND_HALF_UP
+    result = Decimal(str(amount)) * (Decimal(100) - Decimal(str(rate))) / Decimal(100)
+    return str(result.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP))

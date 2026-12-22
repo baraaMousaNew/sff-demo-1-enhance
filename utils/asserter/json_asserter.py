@@ -160,8 +160,10 @@ class JsonSingleAsserter:
             pytest.fail("No expected result found in test case")
         lines = [part.strip() for part in str(expected).split('\n') if part.strip()]
 
+        response_body = self.view.body if self.view.is_json else None
+
         def resolve(text):
-            return ErrorTextProcessor(text, request_template, template_flow).process_error_text()
+            return ErrorTextProcessor(text, request_template, template_flow, response_body).process_error_text()
 
         # Parse every line first, so a malformed line fails before anything is reported.
         planned = [(line, self._plan(line, resolve, request_template is not None)) for line in lines]

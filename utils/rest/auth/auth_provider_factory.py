@@ -40,9 +40,12 @@ def required_secrets(registry=None) -> List[RequiredSecret]:
         registry = rest_registry()
     result = []
     for service in registry.services():
-        cls = _CLASSES.get(service.auth.type)
         environments = tuple(service_environments(service))
-        for name in dict.fromkeys(cls.secret_names(service.auth.settings) if cls else []):
+        names = []
+        for configured in [service] + service.all_variants():     # a variant can read its own secrets
+            cls = _CLASSES.get(configured.auth.type)
+            names += cls.secret_names(configured.auth.settings) if cls else []
+        for name in dict.fromkeys(names):
             result.append(RequiredSecret(service.name, name, environments))
     return result
 

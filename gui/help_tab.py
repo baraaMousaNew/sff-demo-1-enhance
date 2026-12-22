@@ -519,6 +519,13 @@ ID / STRING GENERATION
   add_to_number(value, amount) / sub_from_number(value, amount)
       Integer add/subtract, returned as a string —
       e.g. {{CUSTOM.add_to_number(EXTRACT.downloadCount,1)}}
+  remove_text(value, text)
+      value with every occurrence of text removed —
+      e.g. {{CUSTOM.remove_text(VAR.emirates_id, -)}} → 784199012345671
+  apply_discount(amount, rate)
+      amount x (100 - rate) / 100, 2 decimals (half up) —
+      e.g. {{CUSTOM.apply_discount(RESPONSE.COCResults[1].FullPenalty,
+             RESPONSE.COCResults[1].ReconciliationDiscountRate)}}
 
 ───────────────────────────────────────────────────────────────────────────────
 PERSON / IDENTITY DATA
@@ -663,6 +670,16 @@ BINARY / ENCODING / MISC
   Examples:
     {{PRE_TEMPLATE.PersonRegister.MemberID}}
     {{PRE_TEMPLATE.PriorAuthorization.Activity[1].PriorAuthorizationID}}
+
+  REST transactions (JSON) also have:
+    RESPONSE.path    → the response under test, in Objective lines only:
+                       Json - COCResults[1].PayablePenalty =
+                              {{RESPONSE.COCResults[1].FullPenalty}}
+    PRE_TEMPLATE.<Prefix>Response.path
+                     → an EARLIER REST step's response (every REST step's
+                       JSON response is recorded under its prefix +
+                       "Response", e.g. CocDetailsEnquiryResponse,
+                       CocSubmittedResponse[2]).
 
   Errors:
     • Path segment not found     → "Cannot find the element in the template
@@ -1097,9 +1114,16 @@ COC RECONCILIATION TRANSACTIONS (Accela via Kong)
 
   Full scenario always runs Person Register (the default template) and
   request coc first, then the bracketed steps, then the request under
-  test. Every step must succeed. Every paid step, in brackets too, runs
-  after a details enquiry and pays that enquiry's PayablePenalty
-  (a repeated enquiry is CocDetailsEnquiry[2]).
+  test. Every step must succeed, except one marked with '!', which is sent
+  and the chain goes on whatever its result:
+    coc details enquiry (submitted!)    with Precondition
+      CocSubmitted.<COCReferenceNumbers[1]>=2;
+      CocSubmitted.COCReferenceNumbers[2]=9999999
+  (its response: {{PRE_TEMPLATE.CocSubmittedResponse.path}})
+  The first paid step runs after a details enquiry; every paid step pays
+  the last enquiry's PayablePenalty (a repeated enquiry is
+  CocDetailsEnquiry[2]). A second paid step gets no enquiry, since an
+  enquiry on a paid COC fails: coc paid (submitted > approved > paid).
   Shape the member with PersonRegister. Precondition entries, e.g. a lapsed
   policy:
     PersonRegister.Person.Member.Contract.ExpiryDate=
@@ -1132,6 +1156,18 @@ COC RECONCILIATION TRANSACTIONS (Accela via Kong)
 
   Credentials: REST_COC_CLIENT_ID and REST_COC_CLIENT_SECRET, read from
   the environment (or the Secrets tab). Hosts: resources/rest/coc.json.
+
+  Test Data options for the request under test (not sent in the body):
+    Rest.Variant=<name>   send it with a variant of resources/rest/coc.json:
+                          read_only, write_only (one scope), no_token,
+                          malformed_token, invalid_signature,
+                          expired_token (secret REST_COC_EXPIRED_TOKEN holds
+                          "Bearer <a token that has expired>"),
+                          form_credentials, correlation_id, sff_headers,
+                          wrong_secret, unknown_client (these two assert the
+                          token endpoint's error, e.g.
+                          Json - error = invalid_client)
+    Rest.RawBody=<text>   send <text> as the body, as is (no ';' in it)
 
   Failed items are COCResults with COCResultCode != 0; that code is matched
   against Rule ID, and COCResultDescription against Error Text.

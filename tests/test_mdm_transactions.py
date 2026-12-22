@@ -39,7 +39,9 @@ def run(name, monkeypatch, sequence="full_scenario", preconditions=None, live_da
 
     monkeypatch.setattr(SendRequestContext, "send_request", send_request)
     _, body, template_flow = do_requests(name, preconditions).do_request(Systems.NEW_SYSTEM, live_data=live_data)
-    return sent, body, template_flow
+    # The request templates only (each REST step's response is also recorded, as '<prefix>Response').
+    return sent, body, [entry for entry in template_flow
+                        if not re.sub(r"\[\d+\]$", "", entry[0]).endswith("Response")]
 
 
 def test_custom_functions():

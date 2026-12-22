@@ -57,7 +57,9 @@ def run(name, monkeypatch, sequence="full_scenario", preconditions=None, live_da
     monkeypatch.setattr(SendRequestContext, "send_request", send_request)
     mapper = do_requests(name, preconditions)
     _, body, template_flow = mapper.do_request(Systems.NEW_SYSTEM, live_data=live_data)
-    return mapper, sent, body, template_flow
+    # The request templates only; mapper.template_flow also has each REST step's recorded '<prefix>Response'.
+    return mapper, sent, body, [entry for entry in template_flow
+                                if not re.sub(r"\[\d+\]$", "", entry[0]).endswith("Response")]
 
 
 def labels(template_flow):
@@ -258,3 +260,86 @@ def test_help_tab_assertions_on_a_coc_failure():
         case(objective="HttpStatus - 422\nJson - ResultCode = -10\nReasonCode - -117"), None)
     with pytest.raises(BaseException):
         asserter_for(SendCocRequest, refused).custom_assert(case(objective="ReasonCode - -106"), None)
+
+
+# --- steps that may fail, paid twice, recorded responses ----------------------------------------------------------
+def coc_failure(code=-101):
+    return {"ResultCode": -10, "ResultDescription": "One or more COCs failed validation. No change was applied.",
+            "COCResults": [{"COCReferenceNumber": "9999999", "COCResultCode": code,
+                            "COCResultDescription": "No Data found"}]}
+
+
+def test_a_step_marked_with_bang_may_fail(monkeypatch):
+    def reply(sender):
+        if sender.path.endswith("reconciliation-status"):
+            return response(422, coc_failure())
+        return response(200, coc_success())
+
+    mapper, sent, body, _ = run("coc details enquiry (submitted!)", monkeypatch, rest_reply=reply,
+                                preconditions="CocSubmitted.<COCReferenceNumbers[1]>=2;"
+                                              "CocSubmitted.COCReferenceNumbers[2]=9999999")
+    template_flow = mapper.template_flow
+    assert labels(template_flow) == ["PersonRegister", "RequestCoc", "CocSubmitted", "CocSubmittedResponse",
+                                     "CocDetailsEnquiry"]
+    assert template_flow[2][1]["COCReferenceNumbers"] == [COC_REF, "9999999"]
+    assert template_flow[3][1]["COCResults"][0]["COCResultCode"] == -101
+    assert sent[-1].path == "/accela/coc/details-enquiry"
+
+
+def test_bang_is_only_for_that_step(monkeypatch):
+    with pytest.raises(AssertionError, match="Prerequisite REST request failed"):
+        run("coc details enquiry (submitted! > approved)", monkeypatch,
+            rest_reply=lambda sender: response(422, coc_failure()))
+
+
+def test_second_paid_step_gets_no_enquiry_and_pays_the_same_amount(monkeypatch):
+    _, _, body, template_flow = run("coc paid (submitted > approved > paid)", monkeypatch,
+                                    rest_reply=lambda sender: response(200, coc_success(77.25)))
+    assert labels(template_flow) == [
+        "PersonRegister", "RequestCoc", "CocSubmitted", "CocApproved", "CocDetailsEnquiry", "CocPaid",
+        "CocPaid[2]"]
+    assert body["COCs"][0]["Payment"]["PaidAmount"] == 77.25
+
+
+def test_rest_step_responses_are_recorded_for_objective_lines(monkeypatch):
+    mapper, _, _, _ = run("coc penalty adjustment (details enquiry)", monkeypatch,
+                          rest_reply=lambda sender: response(200, coc_success(42.0)))
+    flow = dict(mapper.template_flow)
+    assert "RequestCocResponse" not in flow                   # SOAP steps: templates only
+    assert flow["CocDetailsEnquiryResponse"]["COCResults"][0]["PayablePenalty"] == 42.0
+
+
+# --- Test Data options: Rest.Variant / Rest.RawBody ---------------------------------------------------------------
+def test_variant_applies_to_the_request_under_test_only(monkeypatch):
+    _, sent, body, _ = run("coc approved (submitted)", monkeypatch, live_data="Rest.Variant=read_only")
+    assert sent[-1].rest_service.variant_name == "read_only"
+    assert sent[-1].rest_service.auth.settings["scope"] == "coc.reconciliation.read"
+    assert sent[-2].rest_service.variant_name is None
+    assert body["ApplicationStatus"] == "APPROVED"
+
+
+def test_variant_in_single_api_mode(monkeypatch):
+    _, sent, _, _ = run("coc details enquiry", monkeypatch, sequence="single_api",
+                        live_data=f"References[1].ReferenceValue={COC_REF};rest.variant = No_Token")
+    assert len(sent) == 1 and sent[0].rest_service.auth.type == "none"
+
+
+def test_raw_body_replaces_the_template(monkeypatch):
+    from utils.rest.rest_client import RawBody
+    _, sent, body, template_flow = run("coc submitted", monkeypatch, live_data='Rest.RawBody={"ApplicationType": ')
+    assert isinstance(body, RawBody) and body == '{"ApplicationType":'
+    assert sent[-1].template == body and template_flow[-1] == ("CocSubmitted", body)
+
+
+def test_unknown_rest_option_and_variant(monkeypatch):
+    with pytest.raises(Exception, match="Unknown Test Data option 'Rest.Scope'"):
+        run("coc submitted", monkeypatch, live_data="Rest.Scope=x")
+    with pytest.raises(Exception, match="no variant 'ghost'"):
+        run("coc submitted", monkeypatch, live_data="Rest.Variant=ghost")
+
+
+def test_emirates_id_without_dashes(monkeypatch):
+    _, _, body, _ = run("coc details enquiry by emirates id", monkeypatch,
+                        live_data="References[1].ReferenceValue={{CUSTOM.remove_text(VAR.emirates_id, -)}}")
+    value = body["References"][0]["ReferenceValue"]
+    assert re.fullmatch(r"784\d{12}", value), value

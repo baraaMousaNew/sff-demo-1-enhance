@@ -127,3 +127,34 @@ def test_auth_gets_each_requests_environment(tmp_path):
     sender(tmp_path, FakeClient(), auth=auth, config=config).send_request_dual_old_system()
     sender(tmp_path / "b", FakeClient(), auth=auth, config=config).send_request_new_system()
     assert auth.envs == [("old_system", "production"), ("old_system", "pte"), ("new_system", None)]
+
+
+def test_raw_body_is_sent_as_is(tmp_path):
+    from utils.rest.rest_client import RawBody, serialize_body
+    assert serialize_body(RawBody('{"References": [')) == '{"References": ['
+    assert serialize_body({"a": 1}) == '{"a": 1}'
+    client = FakeClient()
+    service = make_registry(tmp_path).get_service("demo")
+    SendDemoUpdate(RawBody("not json"), None, client=client, auth_provider=FakeAuth(),
+                   service=service).send_request_new_system()
+    assert client.calls[0]["body"] == "not json"
+
+
+class FailingTokenAuth(AuthProvider):
+    def apply(self, headers, system_key, env=None):
+        from utils.rest.auth.oauth2_client_credentials import TokenRequestError
+        raise TokenRequestError("token refused", response(401, {"error": "invalid_client"}))
+
+
+def test_token_error_is_the_response_only_when_the_service_says_so(tmp_path):
+    from utils.rest.auth.oauth2_client_credentials import TokenRequestError
+    config = service_config(variants={"wrong": {"token_errors_as_response": True}})
+    service = make_registry(tmp_path, config).get_service("demo")
+    with pytest.raises(TokenRequestError):
+        SendDemoUpdate({}, None, client=FakeClient(), auth_provider=FailingTokenAuth(),
+                       service=service).send_request_new_system()
+    client = FakeClient()
+    result = SendDemoUpdate({}, None, client=client, auth_provider=FailingTokenAuth(),
+                            service=service.variant("wrong")).send_request_new_system()
+    assert result["status_code"] == 401 and json.loads(result["content"]) == {"error": "invalid_client"}
+    assert client.calls == []

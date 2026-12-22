@@ -329,9 +329,22 @@ case, so one class covers every application-status path instead of one class per
   under test; `coc ` may be left out inside the brackets. The step names are the keys of `COC_STEPS`.
 - **Chain** (full scenario): Person Register (the default template; shape it with `PersonRegister.` Precondition
   entries) → Request COC (SOAP
-  `RequestCOC`, `SendRequestCoc`) → bracketed steps → request under test. Every `paid` step, in brackets or under test, gets a
-  `coc details enquiry` right before it (unless the step before it already is one). `request coc` on its own runs Person Register → Request COC.
-- **Steps**: each is a `CocStep(request name, prefix, sender, defaults)`. `defaults` is live data placed before the
+  `RequestCOC`, `SendRequestCoc`) → bracketed steps → request under test. The first `paid` step, in brackets or under test,
+  gets a `coc details enquiry` right before it (unless the step before it already is one); a later `paid` step gets
+  none, because an enquiry on a paid COC answers -103, and pays the same amount (`coc paid (submitted > approved > paid)`
+  tests paying twice). `request coc` on its own runs Person Register → Request COC.
+- **Steps that may fail**: a bracketed step written with `!` (e.g. `coc details enquiry (submitted!)`) is sent, but its
+  result does not stop the chain. With Precondition `CocSubmitted.<COCReferenceNumbers[1]>=2;CocSubmitted.COCReferenceNumbers[2]=9999999`
+  it proves all-or-nothing: the status request fails on the unknown COC, and the enquiry under test shows the real COC
+  unchanged. The failed step's response is `{{PRE_TEMPLATE.CocSubmittedResponse.path}}`.
+- **Recorded responses**: `_send_step` records each REST step's JSON response in `template_flow` as `<prefix>Response`
+  (`CocDetailsEnquiryResponse`, `CocSubmittedResponse[2]`), so Objective lines can compare the response under test with
+  an earlier one; `{{RESPONSE.path}}` reads the response under test itself.
+- **Test Data options** (request under test only, removed before the template is built): `Rest.Variant=<name>` sends it
+  with a variant of `resources/rest/coc.json` (another scope, no token, a bad token, spoofed headers, wrong
+  credentials; see `docs/rest_transactions_design.md` §4.1), and `Rest.RawBody=<text>` sends `<text>` as the body as is
+  (e.g. invalid JSON; it cannot contain `;`).
+- **Steps**: each is a `CocStep(request name, prefix, sender, defaults, may_fail)`. `defaults` is live data placed before the
   row's, so a test case can override it: the six statuses share `json_templates/coc/reconciliation_status.json` and
   differ only by `ApplicationStatus=...`; the manual actions share `actions_manual.json` and differ by
   `COCs[1].Actions={json:[...]}`.

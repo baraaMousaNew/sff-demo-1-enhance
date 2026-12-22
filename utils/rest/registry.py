@@ -4,7 +4,7 @@ classes, like the SOAP ones (see utils/request_sender/send_mdm_request.py)."""
 import json
 import os
 import threading
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from types import MappingProxyType
 from typing import Dict, List, Mapping, Optional, Tuple
 
@@ -50,6 +50,38 @@ class RestService:
     response_profiles: Mapping                      # name -> ResponseProfile
     verify_tls: bool = False
     timeout: float = 30
+    variants: Mapping = field(default_factory=dict)  # name -> the raw "variants" entry (see variant())
+    token_errors_as_response: bool = False          # a failed token request is the response under test
+    variant_name: Optional[str] = None              # set on a service returned by variant()
+
+    def variant(self, name: str) -> "RestService":
+        """This service as a test case can pick it (Test Data Rest.Variant=<name>), e.g. with another token scope,
+        no token or extra headers. Same URLs and response profiles. A variant entry has:
+          "auth":    settings merged over this service's auth (a null value removes a setting); with another
+                     "type" it replaces the auth instead,
+          "headers": headers added to default_headers,
+          "token_errors_as_response": true to assert the token endpoint's error response instead of failing."""
+        key = normalize_name(name)
+        spec = self.variants.get(key)
+        if spec is None:
+            known = ", ".join(self.variants) or "(none)"
+            raise RestRegistryError(f"REST service '{self.name}' has no variant '{name}'. Known variants: {known}")
+        auth_override = dict(spec.get("auth") or {})
+        base = dict(self.auth.settings)
+        if auth_override.get("type") and normalize_name(auth_override["type"]) != self.auth.type:
+            merged = auth_override
+        else:
+            merged = {**base, **auth_override}
+        merged = {k: v for k, v in merged.items() if v is not None}
+        auth = AuthConfig(type=normalize_name(merged.get("type") or self.auth.type),
+                          settings=MappingProxyType(merged))
+        headers = {**dict(self.default_headers), **dict(spec.get("headers") or {})}
+        return replace(self, auth=auth, default_headers=MappingProxyType(headers),
+                       token_errors_as_response=bool(spec.get("token_errors_as_response", False)),
+                       variant_name=key, variants=MappingProxyType({}))
+
+    def all_variants(self) -> List["RestService"]:
+        return [self.variant(name) for name in self.variants]
 
 
 class RestRegistry:
@@ -112,7 +144,16 @@ def _parse_service(raw: Mapping, path: str) -> RestService:
     profiles = {}
     for profile_name, spec in (raw.get("response_profiles") or {}).items():
         profiles[profile_name] = _parse_profile(profile_name, spec, path)
-    return RestService(
+    variants = {}
+    for variant_name, spec in (raw.get("variants") or {}).items():
+        if not isinstance(spec, dict):
+            raise RestRegistryError(f"{path}: variants.{variant_name} must be an object")
+        unknown = set(spec) - {"auth", "headers", "token_errors_as_response", "description"}
+        if unknown:
+            raise RestRegistryError(f"{path}: variants.{variant_name} has unknown key(s) {', '.join(sorted(unknown))}"
+                                    " (allowed: auth, headers, token_errors_as_response, description)")
+        variants[normalize_name(variant_name)] = MappingProxyType(dict(spec))
+    service = RestService(
         name=name,
         source_file=path,
         base_urls=MappingProxyType({k: MappingProxyType(dict(v)) for k, v in base_urls.items()}),
@@ -121,7 +162,11 @@ def _parse_service(raw: Mapping, path: str) -> RestService:
         response_profiles=MappingProxyType(profiles),
         verify_tls=bool(raw.get("verify_tls", False)),
         timeout=float(raw.get("timeout", 30)),
+        variants=MappingProxyType(variants),
     )
+    for variant in variants:
+        service.variant(variant)                    # fail at load time on a variant without an auth type
+    return service
 
 
 def _as_tuple(value) -> Tuple[str, ...]:

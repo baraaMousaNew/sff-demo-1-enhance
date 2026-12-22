@@ -10,18 +10,17 @@ from utils.curl_builder import attach_curl
 
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
-MASKED_HEADERS = ("authorization", "proxy-authorization")
-MASK = "***"
+
+class RawBody(str):
+    """A request body sent exactly as written, e.g. text that is not valid JSON (Test Data Rest.RawBody=...)."""
 
 
 def serialize_body(body: Any) -> Optional[str]:
     if body is None:
         return None
+    if isinstance(body, RawBody):
+        return str(body)
     return json.dumps(body, ensure_ascii=False)
-
-
-def mask_headers(headers: Mapping) -> dict:
-    return {k: (MASK if k.lower() in MASKED_HEADERS else v) for k, v in headers.items()}
 
 
 class RestClient:
@@ -30,7 +29,7 @@ class RestClient:
              timeout: float = 30, verify: bool = False) -> dict:
         """Send one request. `body` is a JSON-serializable object (or None). Never raises on HTTP error statuses."""
         body_text = serialize_body(body)
-        attach_curl(method, url, mask_headers(headers), body_text, params=query, insecure=not verify)
+        attach_curl(method, url, dict(headers), body_text, params=query, insecure=not verify)
         start_time = datetime.now()
         try:
             response = requests.request(
@@ -49,14 +48,13 @@ class RestClient:
         except requests.exceptions.RequestException as e:
             raise Exception(f"Request failed: {e}") from None
         end_time = datetime.now()
-        masked = mask_headers(headers)
         return {
             'status_code': response.status_code,
             'content': response.text,
             'response_time': (end_time - start_time).total_seconds() * 1000,
             'timestamp': end_time.strftime('%Y-%m-%d %H:%M:%S'),
             'success': 200 <= response.status_code < 300,
-            'request_headers': masked,
+            'request_headers': dict(headers),
             'response_headers': dict(response.headers),
             'request_xml': body_text,        # kept for consumers that read APIClient's key
             'request_body': body_text,

@@ -8,9 +8,10 @@ import allure
 from utils.request_sender.send_request import SendDualSystemRequest, _format_unused_live_data
 from utils.rest.auth.auth_provider import AuthProvider
 from utils.rest.auth.auth_provider_factory import create_auth_provider
+from utils.rest.auth.oauth2_client_credentials import TokenRequestError
 from utils.rest.base_url_resolver import BaseUrlResolver, NEW_SYSTEM, OLD_SYSTEM, PRODUCTION_ENV, PTE_ENV
 from utils.rest.registry import ResponseProfile, RestService, rest_registry
-from utils.rest.rest_client import RestClient
+from utils.rest.rest_client import RawBody, RestClient
 
 # Allure attachment IDs shared with the SOAP senders (CSV / Azure reports look these up).
 _URL_IDS = {"old": "502a68", "new": "1dac54", "dual_new": "084971", "prod": "3c4909", "pte": "8d6142"}
@@ -102,12 +103,24 @@ class SendRestRequest(SendDualSystemRequest):
             url = self._url(system_key, env)
             allure.attach(f"URL: {url}\nMethod: {self.method}", name=f"{url_id} - Request URL and action",
                           attachment_type=allure.attachment_type.TEXT)
-            if self.template is not None:
+            if isinstance(self.template, RawBody):
+                allure.attach(str(self.template), name=f"{_REQUEST_ID} - Request (raw body)",
+                              attachment_type=allure.attachment_type.TEXT)
+            elif self.template is not None:
                 allure.attach(json.dumps(self.template, indent=2, ensure_ascii=False),
                               name=f"{_REQUEST_ID} - Request", attachment_type=allure.attachment_type.JSON)
-            response = self._call(system_key, env, url)
-            if response['status_code'] == 401 and self.auth.on_unauthorized(system_key, env):
+            try:
                 response = self._call(system_key, env, url)
+                if response['status_code'] == 401 and self.auth.on_unauthorized(system_key, env):
+                    response = self._call(system_key, env, url)
+            except TokenRequestError as e:
+                if not self.rest_service.token_errors_as_response:
+                    raise
+                # The token endpoint's answer is what this test case asserts; the request itself was never sent.
+                allure.attach(f"Token request failed, so {self.name} was not sent. The token endpoint's response "
+                              f"below is the response under test.\n{e}", name="Token request failed",
+                              attachment_type=allure.attachment_type.TEXT)
+                response = e.response
             content, attachment_type = _pretty(response.get('content'))
             allure.attach(content, name=f"{response_id} - Response", attachment_type=attachment_type)
             return response
