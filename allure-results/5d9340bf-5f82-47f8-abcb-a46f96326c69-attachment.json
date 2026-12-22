@@ -1,0 +1,19 @@
+{
+  "ResultCode": 0,
+  "ResultDescription": "Success",
+  "COCResults": [
+    {
+      "COCReferenceNumber": "429210",
+      "COCResultCode": 0,
+      "COCResultDescription": "Success",
+      "COCStatus": "ACTIVE",
+      "Frozen": true,
+      "Blocked": true,
+      "ApplicationReferenceNumber": "HSREC-2026-466248",
+      "ReconciliationStatus": "SUBMITTED",
+      "FullPenalty": 900,
+      "PayablePenalty": 900,
+      "ValidityDate": "2026-12-22"
+    }
+  ]
+}

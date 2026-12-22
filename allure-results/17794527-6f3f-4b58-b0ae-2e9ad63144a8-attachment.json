@@ -1,0 +1,13 @@
+{
+  "COCs": [
+    {
+      "COCReferenceNumber": "429230",
+      "ApplicationReferenceNumber": "DOHCASE-741470",
+      "Actions": [
+        "FREEZE",
+        "BLOCK"
+      ],
+      "Reason": "DoH special case"
+    }
+  ]
+}

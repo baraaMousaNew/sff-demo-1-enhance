@@ -1,0 +1,16 @@
+<ns0:Envelope xmlns:ns0="http://schemas.xmlsoap.org/soap/envelope/" xmlns:ns1="https://www.shafafiya.org/v2/">
+   <ns0:Header />
+   <ns0:Body>
+      <ns1:RequestCOC>
+         <ns1:login>MalaffiPayertest</ns1:login>
+         <ns1:pwd>Haad@2016</ns1:pwd>
+         <ns1:SenderID>T001_Malaffi</ns1:SenderID>
+         <ns1:Status>New</ns1:Status>
+         <ns1:Members>
+            <ns1:Member>
+               <ns1:EmiratesIDNumber>784-1980-2505979-5</ns1:EmiratesIDNumber>
+            </ns1:Member>
+         </ns1:Members>
+      </ns1:RequestCOC>
+   </ns0:Body>
+</ns0:Envelope>

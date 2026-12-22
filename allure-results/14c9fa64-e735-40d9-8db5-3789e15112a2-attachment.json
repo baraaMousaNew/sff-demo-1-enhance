@@ -1,0 +1,8 @@
+{
+  "References": [
+    {
+      "ReferenceType": "COC_REFERENCE",
+      "ReferenceValue": "{{VAR.coc_ref}}"
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "ResultCode": 0,
+  "ResultDescription": "Success",
+  "COCResults": [
+    {
+      "COCReferenceNumber": "429220",
+      "COCResultCode": 0,
+      "COCResultDescription": "Success",
+      "COCStatus": "ACTIVE",
+      "Frozen": false,
+      "Blocked": false,
+      "ReconciliationStatus": "WITHDRAWN",
+      "FullPenalty": 900,
+      "PayablePenalty": 900,
+      "ValidityDate": "2026-12-22"
+    }
+  ]
+}

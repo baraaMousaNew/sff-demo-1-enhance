@@ -1,0 +1,14 @@
+{
+  "ResultCode": 0,
+  "ResultDescription": "Success",
+  "COCResults": [
+    {
+      "COCReferenceNumber": "429234",
+      "COCResultCode": 0,
+      "COCResultDescription": "Success",
+      "COCStatus": "ACTIVE",
+      "FullPenaltyBeforeAdjustment": 900,
+      "AdjustedPenalty": 0
+    }
+  ]
+}

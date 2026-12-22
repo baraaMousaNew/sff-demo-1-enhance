@@ -1,3 +1,0 @@
-Element: <Element 'Diagnosis' at 0x000001C7795AE930>
-
-Template: <Element 'Claim.Submission' at 0x000001C7795ACDB0>

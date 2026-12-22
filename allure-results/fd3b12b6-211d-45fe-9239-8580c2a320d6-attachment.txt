@@ -1,0 +1,6 @@
+curl -X POST 'https://shafafiyapte.doh.gov.ae/api/doh/accela/coc/actions' \
+  -k \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: application/json' \
+  -H 'Authorization: ***' \
+  --data-raw '{"COCs": [{"COCReferenceNumber": "429228", "ApplicationReferenceNumber": "HSREC-2026-739812", "Actions": ["PAID"], "Payment": {"PaidAmount": 675, "PaymentReceiptNumber": "RCPT-37539044", "PaymentDate": "2026-12-22T11:05:19+04:00"}}]}'

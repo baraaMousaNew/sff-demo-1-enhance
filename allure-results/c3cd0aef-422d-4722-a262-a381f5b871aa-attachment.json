@@ -1,0 +1,16 @@
+{
+  "COCs": [
+    {
+      "COCReferenceNumber": "429224",
+      "ApplicationReferenceNumber": "DOHCASE-237855",
+      "Actions": [
+        "PAID"
+      ],
+      "Payment": {
+        "PaidAmount": 900,
+        "PaymentReceiptNumber": "RCPT-20021521",
+        "PaymentDate": "2026-12-22T11:05:16+04:00"
+      }
+    }
+  ]
+}

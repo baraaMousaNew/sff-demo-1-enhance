@@ -1,0 +1,3 @@
+Test ID: TC_COC_penalty_003
+Description: COC Penalty Adjustment | 0 | On a blocked, not frozen COC
+Timestamp: 2026-12-22 11:05:18.195863

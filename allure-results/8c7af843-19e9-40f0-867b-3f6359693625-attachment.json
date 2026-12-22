@@ -1,0 +1,16 @@
+{
+  "COCs": [
+    {
+      "COCReferenceNumber": "429225",
+      "ApplicationReferenceNumber": "HSREC-2026-755148",
+      "Actions": [
+        "PAID"
+      ],
+      "Payment": {
+        "PaidAmount": 675,
+        "PaymentReceiptNumber": "RCPT-34511911",
+        "PaymentDate": "2026-12-22T11:05:16+04:00"
+      }
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+Assertion: Json - COCResults[1].COCReferenceNumber = {{TEMPLATE.References[1].ReferenceValue}}
+Expected: 'COCResults[1].COCReferenceNumber' = 429201
+Actual:
+  COCResults[1].COCReferenceNumber = 429201
+Result: PASSED
+
+HTTP status: 200
+
+Response headers:
+Content-Type: application/json; charset=utf-8
+Connection: keep-alive
+Date: Tue, 22 Dec 2026 07:04:59 GMT
+Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
+CACHE-CONTROL: no-cache
+EXPIRES: Thu, 29 Oct 1998 17:04:19 GMT
+PRAGMA: no-cache
+X-CORRELATION-ID: 00837135-fdd6-11f1-a30c-00505684aeee
+CONTENT-ENCODING: gzip
+X-Kong-Request-ID: dc11c68b0954284181ed346d343fd471
+Set-Cookie: TS01e0fdc1=0183eb10dff00921ef2a859c698a9c085b36efc386b232fbc1887c60b8a7fb820424f36cd87ebf724477a2dac2232ded32880dbef2; Path=/; Domain=.shafafiyapte.doh.gov.ae
+Transfer-Encoding: chunked
+
+Response:
+{
+  "ResultCode": 0,
+  "ResultDescription": "Success",
+  "COCResults": [
+    {
+      "COCReferenceNumber": "429201",
+      "MatchedReferences": [
+        {
+          "ReferenceType": "COC_REFERENCE",
+          "ReferenceValue": "429201"
+        }
+      ],
+      "COCResultCode": 0,
+      "COCResultDescription": "Success",
+      "COCStatus": "ACTIVE",
+      "Frozen": true,
+      "Blocked": true,
+      "ApplicationReferenceNumber": "HSREC-2026-102677",
+      "ReconciliationStatus": "SUBMITTED",
+      "FullPenalty": 900,
+      "PayablePenalty": 900,
+      "ValidityDate": "2026-12-22",
+      "ExpiryDate": "2026-08-24",
+      "Members": [
+        {
+          "EmiratesIDNumber": "784-1984-0060296-1",
+          "PolicyExpiryDate": "2026-08-24",
+          "NonInsuranceDays": 120,
+          "MemberPenalty": 900
+        }
+      ]
+    }
+  ]
+}

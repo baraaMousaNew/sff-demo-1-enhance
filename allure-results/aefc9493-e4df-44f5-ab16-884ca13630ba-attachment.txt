@@ -1,0 +1,6 @@
+curl -X POST 'https://shafafiyapte.doh.gov.ae/api/doh/accela/coc/actions' \
+  -k \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: application/json' \
+  -H 'Authorization: ***' \
+  --data-raw '{"COCs": [{"COCReferenceNumber": "429209", "ApplicationReferenceNumber": "DOHCASE-120867", "Actions": ["FREEZE", "BLOCK"], "Reason": "DoH special case"}]}'

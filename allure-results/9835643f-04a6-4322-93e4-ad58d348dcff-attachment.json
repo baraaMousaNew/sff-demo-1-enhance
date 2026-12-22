@@ -1,0 +1,33 @@
+{
+  "ResultCode": 0,
+  "ResultDescription": "Success",
+  "COCResults": [
+    {
+      "COCReferenceNumber": "429229",
+      "MatchedReferences": [
+        {
+          "ReferenceType": "COC_REFERENCE",
+          "ReferenceValue": "429229"
+        }
+      ],
+      "COCResultCode": 0,
+      "COCResultDescription": "Success",
+      "COCStatus": "ACTIVE",
+      "Frozen": false,
+      "Blocked": false,
+      "ReconciliationStatus": "REJECTED",
+      "FullPenalty": 900,
+      "PayablePenalty": 900,
+      "ValidityDate": "2026-12-22",
+      "ExpiryDate": "2026-08-24",
+      "Members": [
+        {
+          "EmiratesIDNumber": "784-1980-2505979-5",
+          "PolicyExpiryDate": "2026-08-24",
+          "NonInsuranceDays": 120,
+          "MemberPenalty": 900
+        }
+      ]
+    }
+  ]
+}

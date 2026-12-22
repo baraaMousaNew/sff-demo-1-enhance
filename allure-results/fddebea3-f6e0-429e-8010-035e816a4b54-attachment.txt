@@ -1,0 +1,1 @@
+[{'tag_location': 'ApplicationReferenceNumber', 'tag_name': 'ApplicationReferenceNumber', 'tag_functions': ['VAR.app_ref'], 'tag_values': [], 'tag_variables': []}, {'tag_location': 'COCReferenceNumbers[1]', 'tag_name': 'COCReferenceNumbers[1]', 'tag_functions': ['VAR.coc_ref'], 'tag_values': [], 'tag_variables': []}]

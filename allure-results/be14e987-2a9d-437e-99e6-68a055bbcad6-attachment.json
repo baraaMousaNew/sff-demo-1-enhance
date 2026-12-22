@@ -1,0 +1,12 @@
+{
+  "COCs": [
+    {
+      "COCReferenceNumber": "429232",
+      "ApplicationReferenceNumber": "DOHCASE-184775",
+      "Actions": [
+        "BLOCK"
+      ],
+      "Reason": "DoH special case"
+    }
+  ]
+}

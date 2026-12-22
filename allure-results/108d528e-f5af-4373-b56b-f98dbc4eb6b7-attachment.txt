@@ -1,0 +1,3 @@
+Test ID: TC_COC_enquiry_011
+Description: COC Details Enquiry | 0 | After a manual FREEZE and BLOCK
+Timestamp: 2026-12-22 11:04:56.813953

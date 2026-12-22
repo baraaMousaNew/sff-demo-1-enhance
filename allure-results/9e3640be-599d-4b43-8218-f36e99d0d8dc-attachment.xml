@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><RequestCOCResponse xmlns="https://www.shafafiya.org/v2/"><MemberDetails><ResultCode>0</ResultCode><ResultDescription>COC request completed successfully</ResultDescription><Members><Member><EmiratesIDNumber>784-1953-3708793-6</EmiratesIDNumber><ReferenceNumber>429225</ReferenceNumber></Member></Members></MemberDetails></RequestCOCResponse></soap:Body></soapenv:Envelope>

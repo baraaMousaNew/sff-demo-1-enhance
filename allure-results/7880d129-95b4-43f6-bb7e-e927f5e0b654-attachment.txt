@@ -1,0 +1,40 @@
+Assertion: Json - COCResults[1].ReconciliationDiscountRate !exists
+Expected: 'COCResults[1].ReconciliationDiscountRate' !exists
+Actual:
+  (nothing)
+Result: PASSED
+
+HTTP status: 200
+
+Response headers:
+Content-Type: application/json; charset=utf-8
+Connection: keep-alive
+Date: Tue, 22 Dec 2026 07:05:11 GMT
+Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
+CACHE-CONTROL: no-cache
+EXPIRES: Thu, 29 Oct 1998 17:04:19 GMT
+PRAGMA: no-cache
+X-CORRELATION-ID: 074bf328-fdd6-11f1-a30c-00505684aeee
+X-Kong-Request-ID: 0a1c64c4bb09a77ed0307a4aa73e826c
+Set-Cookie: TS01e0fdc1=0183eb10df0fcc00eda28f62c7498db668b362af065e06cc777ff8b05f483f189cc7faea79813a88b2674b5b09eebb025a84d66afc; Path=/; Domain=.shafafiyapte.doh.gov.ae
+Transfer-Encoding: chunked
+
+Response:
+{
+  "ResultCode": 0,
+  "ResultDescription": "Success",
+  "COCResults": [
+    {
+      "COCReferenceNumber": "429222",
+      "COCResultCode": 0,
+      "COCResultDescription": "Success",
+      "COCStatus": "ACTIVE",
+      "Frozen": false,
+      "Blocked": false,
+      "ReconciliationStatus": "WITHDRAWN",
+      "FullPenalty": 900,
+      "PayablePenalty": 900,
+      "ValidityDate": "2026-12-22"
+    }
+  ]
+}

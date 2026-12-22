@@ -1,0 +1,2 @@
+URL: https://shafafiyapte.doh.gov.ae/api/doh/accela/coc/details-enquiry
+Method: POST

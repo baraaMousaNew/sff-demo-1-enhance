@@ -1,0 +1,17 @@
+{
+  "ResultCode": 0,
+  "ResultDescription": "Success",
+  "COCResults": [
+    {
+      "COCReferenceNumber": "429224",
+      "COCResultCode": 0,
+      "COCResultDescription": "Success",
+      "COCStatus": "PAID",
+      "Frozen": false,
+      "Blocked": false,
+      "FullPenalty": 900,
+      "PayablePenalty": 900,
+      "ValidityDate": "2026-12-22"
+    }
+  ]
+}

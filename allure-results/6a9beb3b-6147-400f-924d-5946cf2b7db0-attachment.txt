@@ -1,0 +1,3 @@
+Test ID: TC_COC_actions_020
+Description: COC Actions | 0 | FREEZE on a COC blocked by the same case
+Timestamp: 2026-12-22 11:05:12.123237
