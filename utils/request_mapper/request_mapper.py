@@ -162,7 +162,7 @@ def asserter_for(sender, response, system_index=1):
 
 
 class AbstractAssertionRequestMapper(AbstractRequestMapper):
-    """Assertion-tab-only transactions — utils/allure_wrapper.py rejects any request mapper of this type."""
+    """Assertion-tab-only transactions (ASSERTION_MAPPERS, run by utils/assertion_allure_wrapper.py)."""
 
 
 def _join_live_data(*parts):

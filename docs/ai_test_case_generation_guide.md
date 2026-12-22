@@ -98,8 +98,8 @@ drops the `Error Text` requirement. Extra columns beyond these are fine and igno
 
 `Transaction Type` must match (case-insensitively) one of the values of `RequestsName` in
 `utils/template_generator/requests_name_enums.py`. Full authoritative list is in that enum; the most
-commonly used ones, and what prerequisite chain each implies, are documented case-by-case in
-**`docs/request_mapper_transaction_flows.md`** — read that file for the exact chain (e.g. `claim
+commonly used ones, and what prerequisite chain each implies, are listed in the transaction table of
+**`docs/request_mapper_transaction_flows.md`** (generated from the code) — read it for the exact chain (e.g. `claim
 checker` implies Person Register → Prior Request → Prior Authorization → Claim Checker) before
 writing `Test Data`/`Precondition` for a given transaction, since the chain determines which
 `RequestPrefix` values are valid in `Precondition` (§5.2) and which fields even exist to target in
@@ -160,9 +160,9 @@ absent.
 
 ### 5.2 `Precondition` — per-step live data for prerequisite steps in the chain
 
-Only meaningful for transactions whose chain has multiple steps and whose `RequestMapper` subclass
-supports per-step live data (the "Yes" column in `docs/request_mapper_transaction_flows.md`'s
-summary table — the whole `ClaimChecker` family, notably). Format: semicolon-delimited entries,
+Only meaningful for transactions that send steps before the request under test; the
+"Precondition prefixes" column of the table in `docs/request_mapper_transaction_flows.md` lists the
+prefixes each transaction takes ("none" means the column must stay empty). Format: semicolon-delimited entries,
 each `StepPrefix.path=value` (same path/value syntax as §5.1, applied to that *prerequisite* step's
 template instead of the final one):
 
@@ -170,16 +170,17 @@ template instead of the final one):
 PersonRegister.PersonalDetails.FirstName=Ali;PriorRequest.Activity.Net=100
 ```
 
-- `StepPrefix` is one of the `RequestPrefix` enum values: `PersonRegister`, `PriorRequest`,
-  `PriorAuthorization`, `ClaimSubmission`, `RemittanceAdvice`, plus family-specific ones
-  (`ClaimChecker`, `ClaimCheckerNoRemittance`, `ClaimCheckerSelfPay`, `RemittanceAdviceTkbk`,
-  `CostSubmission`, `PayForQuality`).
+- `StepPrefix` is one of the `RequestPrefix` enum values the transaction's row lists: `PersonRegister`,
+  `PriorRequest`, `PriorAuthorization`, `ClaimSubmission`, `RemittanceAdvice`, `RemittanceAdviceTkbk`,
+  `CostSubmission`, and for REST/MDM chains `MdmUserAdd`, `MdmUserAddPayer`, `MdmUserAddProvider`, ...
+  The request under test itself never takes a prefix; its data goes in `Test Data`.
 - For a step that occurs twice in the same chain (e.g. `PersonCorrectedClaimChecker`'s 2nd
   registration), disambiguate with a `[2]` suffix: `PersonRegister[2].path=value`. A bare
   (unsuffixed) prefix is an alias for `[1]` (the first occurrence).
 - Any entry whose prefix doesn't match a step that actually exists in this transaction's chain
-  raises an error at request-build time ("Unconsumed precondition entries") — only target steps
-  that are actually present per `request_mapper_transaction_flows.md`.
+  raises an error at request-build time ("Unconsumed precondition entries"), in both `full_scenario`
+  and `single_api` — only target steps that are listed for the transaction. In `single_api` the
+  listed steps' entries are accepted but those steps are not sent.
 - For the non-chained "API-style" transactions (`search transactions`, `get new transactions`,
   `download transaction file`, etc.), `Precondition` has a *different* meaning: it's a
   newline-delimited list where the **last** line names a prerequisite transaction to run and pull
