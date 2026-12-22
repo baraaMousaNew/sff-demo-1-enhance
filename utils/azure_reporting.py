@@ -63,6 +63,16 @@ ATTACHMENT_IDS = {
     "assert_6a3fd8":    "6a3fd8",   # Field/Additional match across occurrences (asserter.py)
 }
 
+# REST custom-check attachments (utils/asserter/rest_checks/checks.py). One attachment per Objective line, so every
+# occurrence is collected, not only the last.
+REST_CHECK_ATTACHMENT_IDS = {
+    "rest_http_status": "b81d4c",   # HttpStatus line
+    "rest_json":        "7a9d52",   # Json line
+    "rest_header":      "c41e07",   # Header line
+    "rest_body":        "e2f610",   # Body line
+    "rest_time":        "5b83cd",   # ResponseTime line
+}
+
 # Attachment IDs for assertion testing (custom_requests_asserter.py)
 ASSERTION_ATTACHMENT_IDS = {
     "request":          "98efcb",   # Request XML
@@ -217,6 +227,22 @@ def _get_error_text(data):
         return ""
 
 
+def _get_failure_message(data):
+    """The test's failure message (what the Allure report shows at the top of a failed test)."""
+    return ((data.get("statusDetails") or {}).get("message") or "").strip()
+
+
+def _collect_rest_checks(data, allure_results_dir):
+    """Every REST custom-check attachment, keyed by REST_CHECK_ATTACHMENT_IDS, failed lines first."""
+    collected = {}
+    for key, att_id in REST_CHECK_ATTACHMENT_IDS.items():
+        texts = [t for t in (_read_attachment(allure_results_dir, s)
+                             for s in _collect_attachment_sources(data, att_id)) if t]
+        texts.sort(key=lambda t: "\nResult: FAILED" not in t)
+        collected[key] = "\n\n".join(texts)
+    return collected
+
+
 def scan_failures_by_tag(allure_results_dir, tag_key, report_tags=None):
     """
     Scan allure-results and return failures that have the given tag_key.
@@ -294,8 +320,10 @@ def scan_failures_by_tag(allure_results_dir, tag_key, report_tags=None):
             "failure_tags":   [tag_key],
             "all_tags":       list(set(tags)),
             "error_text":     _get_error_text(data),
+            "failure_message": _get_failure_message(data),
             "attachments": {
                 "send":          _collect_send_grouped(data, allure_results_dir),
+                **_collect_rest_checks(data, allure_results_dir),
                 "request":       _get(ATTACHMENT_IDS["request"]),
                 "old_response":  _get(ATTACHMENT_IDS["old_response"]),
                 "new_response":  _get(ATTACHMENT_IDS["new_response"]),
@@ -382,8 +410,10 @@ def scan_assertion_failures_by_tag(allure_results_dir, tag_key, report_tags=None
             "failure_tags":   [tag_key],
             "all_tags":       [t for t in set(tags) if not t.lower().startswith("precondition -")],
             "error_text":     _get_error_text(data),
+            "failure_message": _get_failure_message(data),
             "attachments": {
                 "send":          _collect_send_grouped(data, allure_results_dir),
+                **_collect_rest_checks(data, allure_results_dir),
                 "assert_2ffe8e":  _get_all(ASSERTION_ATTACHMENT_IDS["assert_2ffe8e"]),
                 "assert_2ffvce":  _get_all(ASSERTION_ATTACHMENT_IDS["assert_2ffvce"]),
                 "assert_8b450b":  _get_all(ASSERTION_ATTACHMENT_IDS["assert_8b450b"]),
@@ -463,6 +493,12 @@ def build_bug_description(failure):
         ("\u26a0\ufe0f Response Codes Diff (I)", "assert_979b2c"),
         ("\u26a0\ufe0f Check Error Message",     "assert_d8b2e5"),
         ("\u26a0\ufe0f Check Error Code",        "assert_f3a1c9"),
+        # REST custom checks (json_asserter.py)
+        ("\u26a0\ufe0f Check HTTP Status",       "rest_http_status"),
+        ("\u26a0\ufe0f Check JSON Value",        "rest_json"),
+        ("\u26a0\ufe0f Check Response Header",   "rest_header"),
+        ("\u26a0\ufe0f Check Response Body",     "rest_body"),
+        ("\u26a0\ufe0f Check Response Time",     "rest_time"),
         ("\u26a0\ufe0f Check Error Report",      "assert_a3f8b1"),
         ("\u26a0\ufe0f Response vs XML Template", "assert_b5c3e7"),
         ("\u26a0\ufe0f Assert No Errors",         "assert_c4e2f1"),
@@ -521,6 +557,7 @@ def build_bug_description(failure):
         html += _section("\U0001f4e4 New Response", atts.get("new_response"), "new_response")
 
     if include_assertions:
+        html += _section("\u274c Failure Details", failure.get("failure_message", ""))
         for title, key in _ASSERTION_SECTIONS:
             html += _section(title, atts.get(key))
 
@@ -894,6 +931,7 @@ def scan_all_results(allure_results_dir):
             "rule_id": rule_id,
             "status": status,
             "all_tags": list(set(tags)),
+            "failure_message": _get_failure_message(data),
             "attachments": {
                 "request":       _get(ATTACHMENT_IDS["request"]),
                 "old_response":  _get(ATTACHMENT_IDS["old_response"]),
@@ -974,8 +1012,10 @@ def scan_all_batch_results(allure_results_dir):
             "status":         status,
             "all_tags":       list(set(tags)),
             "error_text":     _get_error_text(data),
+            "failure_message": _get_failure_message(data),
             "attachments": {
                 "send":          _collect_send_grouped(data, allure_results_dir),
+                **_collect_rest_checks(data, allure_results_dir),
                 "request":       _get(ATTACHMENT_IDS["request"]),
                 "old_response":  _get(ATTACHMENT_IDS["old_response"]),
                 "new_response":  _get(ATTACHMENT_IDS["new_response"]),
@@ -1063,8 +1103,10 @@ def scan_all_assertion_results(allure_results_dir):
             "status":         status,
             "all_tags":       [t for t in set(tags) if not t.lower().startswith("precondition -")],
             "error_text":     _get_error_text(data),
+            "failure_message": _get_failure_message(data),
             "attachments": {
                 "send":          _collect_send_grouped(data, allure_results_dir),
+                **_collect_rest_checks(data, allure_results_dir),
                 "assert_2ffe8e":  _get_all(ASSERTION_ATTACHMENT_IDS["assert_2ffe8e"]),
                 "assert_2ffvce":  _get_all(ASSERTION_ATTACHMENT_IDS["assert_2ffvce"]),
                 "assert_8b450b":  _get_all(ASSERTION_ATTACHMENT_IDS["assert_8b450b"]),

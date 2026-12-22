@@ -1016,6 +1016,11 @@ class BatchTab:
                 ("assert_979b2c", "Response Codes Diff (I)"),
                 ("assert_d8b2e5", "Check Error Message"),
                 ("assert_f3a1c9", "Check Error Code"),
+                ("rest_http_status", "Check HTTP Status"),
+                ("rest_json", "Check JSON Value"),
+                ("rest_header", "Check Response Header"),
+                ("rest_body", "Check Response Body"),
+                ("rest_time", "Check Response Time"),
                 ("assert_a3f8b1", "Check Error Report"),
                 ("assert_b5c3e7", "Response vs XML Template"),
                 ("assert_c4e2f1", "Assert No Errors"),
@@ -1033,6 +1038,8 @@ class BatchTab:
                 ("assert_6a3fd8", "Field/Additional Match (Occurrences)"),
             ]
             parts = []
+            if failure.get("failure_message"):
+                parts.append(f"{'='*60}\nFailure Details\n{'='*60}\n{failure['failure_message']}")
             for key, label in _ASSERT_LABELS:
                 content = atts.get(key, "")
                 if content:

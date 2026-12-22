@@ -646,8 +646,9 @@ the expected format, as the SOAP lines do.
   cheap to check again, and seeing every mismatch in one run saves reruns. (SOAP `custom_assert` stops at the first
   failure; this deliberately differs. See §17.)
 - Failures carry the usual `System N Failure` tag, so CSV/Azure reporting and ADO dedup are unaffected.
-- New attachment IDs: `c41e07` (header), `7a9d52` (JSON path), `e2f610` (body), `5b83cd` (response time). The
-  existing `f3a1c9` (HTTP status) and `a3f8b1` (legacy `Response`) are kept.
+- New attachment IDs: `b81d4c` (HTTP status), `c41e07` (header), `7a9d52` (JSON path), `e2f610` (body), `5b83cd`
+  (response time). The legacy `Response` line keeps `a3f8b1`. HTTP status no longer shares `f3a1c9` with the SOAP
+  "Check error code" attachment, so ADO bugs label it correctly.
 - Every line is parsed before any runs, so a malformed line fails the row straight away
   (`Invalid assertion '<line>': ...`) with nothing half-reported.
 - The final failure reads `N of M assertion line(s) failed in system S`, then `[line]` + reason / expected / actual

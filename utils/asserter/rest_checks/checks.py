@@ -174,7 +174,7 @@ _STATUS_TOKEN = re.compile(r'^(\d{3}|[1-5]xx)$', re.IGNORECASE)
 
 class HttpStatusCheck(Check):
     """HttpStatus - 200 | 2xx | 400, 422"""
-    attachment_id, title = 'f3a1c9', 'Check HTTP status'
+    attachment_id, title = 'b81d4c', 'Check HTTP status'
 
     def __init__(self, line: str, expected: List[str]):
         super().__init__(line)
