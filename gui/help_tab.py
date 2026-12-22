@@ -1195,7 +1195,10 @@ ADDING A TRANSACTION OR SERVICE
      JSON_TEMPLATES (utils/template_generator/template_generator.py).
   2. Add the name to RequestsName (and a prefix to RequestPrefix).
   3. Add a Send class (name, path, method, response_profile), e.g. in
-     utils/request_sender/send_mdm_request.py.
+     utils/request_sender/send_mdm_request.py. A SOAP sender is a few
+     lines in send_request.py: a SoapUploadSender (label, upload
+     template, login, url_ids) or a SoapMethodSender (label, soap_action,
+     url_ids). Give it new attachment IDs; never reuse or change one.
   4. Add a mapper class in request_mapper.py: request = Step.of(name,
      sender), plus steps = (...) for the requests sent before it (see
      MdmLicenseAddRemovedUser), and its line in REQUEST_MAPPERS
