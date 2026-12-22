@@ -2892,8 +2892,9 @@ class ChainMapper(AbstractRequestMapper):
     with its own prefix (a repeated prefix takes its occurrence: CocResubmitted[2].) and passes its variables on to
     the next step and to the request under test. Single API sends the request under test only.
 
-    With no steps to send, the Precondition column is not read. Override chain() for steps that depend on the
-    request (e.g. COC)."""
+    A Precondition entry whose prefix is not a step of the chain is an error, in both execution sequences (in single
+    API the steps' entries are accepted but not sent). Override chain() for steps that depend on the request
+    (e.g. COC)."""
     request: Step = None
     steps = ()
 
@@ -2901,8 +2902,11 @@ class ChainMapper(AbstractRequestMapper):
         return self.steps
 
     def do_request(self, system: Systems, live_data=None):
-        chain = () if self._should_use_single_request() else self.chain()
-        variables = self._send_chain(system, chain)
+        chain = self.chain()
+        step_live_data = self._split_step_live_data([step.prefix for step in chain])
+        if self._should_use_single_request():
+            chain, step_live_data = (), []
+        variables = self._send_chain(system, chain, step_live_data)
         with allure.step(f"Get {self.request.request_name} request"):
             template, variables, live_data = GetRequestTemplate().get_template_request(
                 request_name=self.request.request_name, variables=variables,
@@ -2911,12 +2915,10 @@ class ChainMapper(AbstractRequestMapper):
         return SendRequestContext().send_request(system, self.request.sender(template, live_data)), \
             template, list(self.template_flow)
 
-    def _send_chain(self, system: Systems, chain):
+    def _send_chain(self, system: Systems, chain, step_live_data):
         """Sends the steps in order; returns the variables the last one passes on (None with no steps)."""
-        if not chain:
-            return None
         variables = None
-        for step, step_data in zip(chain, self._split_step_live_data([step.prefix for step in chain])):
+        for step, step_data in zip(chain, step_live_data):
             _, _, variables = self._send_step(system, step.request_name, step.prefix, step.sender,
                                               _with_defaults(step, step_data), variables, check=not step.may_fail)
         return variables
