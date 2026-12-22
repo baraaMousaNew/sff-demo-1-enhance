@@ -732,9 +732,10 @@ WHICH COLUMNS SUPPORT WHAT
 
 Every transaction type in the Excel sheet (one sheet = one transaction type,
 e.g. "ClaimSubmission", "PriorAuthorization") maps to a request-mapper class
-in utils/request_mapper/. Each class implements do_request(system, live_data)
-and knows its own prerequisite chain — the sequence of upstream requests that
-must be built and sent before the "request under test" itself.
+in utils/request_mapper/request_mapper.py (the name → class table is
+REQUEST_MAPPERS in request_mapper_context.py). A mapper lists its chain as
+data: `steps`, the upstream requests sent first, then `request`, the
+"request under test" itself (ChainMapper).
 
 Full technical detail lives in docs/request_mapper_transaction_flows.md — this
 tab summarizes the parts a test writer actually needs.
@@ -748,23 +749,20 @@ SINGLE API vs FULL SCENARIO
   Full Scenario
     Builds and sends EVERY prerequisite step in the chain (e.g. Person
     Register → Prior Request → Prior Authorization) before sending the
-    request under test. If the same object already built these templates in
-    a previous call, it re-sends the cached templates instead of rebuilding
-    them.
+    request under test.
 
   Single API (isolated)
-    Skips every prerequisite step. Sends only a self-contained "_isolated"
-    template for the request under test, which already embeds the data it
-    needs.
+    Skips every prerequisite step. Sends only the request under test, most
+    from a self-contained "isolated" template that already embeds the data
+    it needs.
 
   A few transactions do NOT support Single API at all and raise "Please use
-  full scenario for this transaction type" if you try: PersonCorrected
-  ClaimChecker, SecondRemittanceAdviceAfterTKBK, SecondRemittanceNoClaimResubmission. Two more (SecondRemittance
-  Advice, ThirdRemittanceAdvice) always rebuild the full chain unconditionally
-  regardless of the setting.
+  full scenario for this transaction type": the claim resubmission and
+  second/third remittance chains, PersonCorrectedClaimChecker, ClaimChecker
+  SecondResubmission and RemittanceAdviceHAADClaim (full_scenario_only).
 
 ───────────────────────────────────────────────────────────────────────────────
-PRECONDITION → PER-STEP LIVE DATA (all chained full-scenario flows)
+PRECONDITION → PER-STEP LIVE DATA (every transaction)
 ───────────────────────────────────────────────────────────────────────────────
 
   In full_scenario mode, the Precondition column can target an individual
@@ -788,17 +786,15 @@ PRECONDITION → PER-STEP LIVE DATA (all chained full-scenario flows)
   specific flow (e.g. a RemittanceAdvice. entry inside ClaimCheckerNoRemittance,
   which has no remittance step), the flow raises "Unconsumed precondition
   entries (no matching step in this flow)" rather than silently ignoring it.
+  This holds for SOAP, MDM and COC alike, in both execution sequences:
+    * A transaction with no prerequisite steps (PersonRegister,
+      PersonRegisterTPA, PayForQuality, mdm useradd, ...) takes no
+      Precondition entries at all.
+    * Single API accepts the entries of the flow's own steps (so one row
+      runs in both modes) but does not send those steps.
 
-  Exceptions:
-    * PreconditionClaimSubmission sends the whole Precondition text as the
-      request-under-test's live data (unchanged behaviour, no prefixes).
-    * PersonRegister / PersonRegisterTPA / PayForQuality have no prerequisite
-      steps, so Precondition is not used.
-    * On a cached re-run (same mapper object reused), prerequisite steps resend
-      their already-built templates with no new live data.
-    * Single API mode sends only the isolated template; prefixes are ignored.
-      MDM and COC: in both modes a prefix that is not a step of the flow is
-      an error; in Single API the steps' own entries are accepted, not sent.
+  Exception: "claim submission (<test data>)" takes the text in brackets as
+  the claim's test data; its Precondition column and Test Data are not used.
 
 ───────────────────────────────────────────────────────────────────────────────
 SYSTEMS

@@ -4,9 +4,13 @@ This document describes the request/response flow implemented by each `AbstractR
 `utils/request_mapper/request_mapper.py`. It is meant as a reference for understanding what prerequisite
 (pre-condition) requests are sent before the "request under test," and how live data flows through the chain.
 
-> **REST transactions and mixed REST/SOAP flows** are not hand-written mappers. They are declared in
-> `resources/rest/*.json` and run by the generic `FlowMapper` (`utils/flow/flow_mapper.py`), which `do_requests`
-> picks for any name in the REST registry. See [rest_transactions_design.md](rest_transactions_design.md).
+> **Current shape.** SOAP, MDM and COC mappers are all `ChainMapper` subclasses declared as data: `steps` (sent first
+> in a full scenario), `request` (the request under test), `single_request` (its isolated template in single API) or
+> `full_scenario_only`. Each step is a `Step` (template, Precondition prefix, sender, Allure title). Routing is the
+> `REQUEST_MAPPERS` table in `request_mapper_context.py`. A Precondition entry whose prefix is not a step of the flow
+> is an error in both execution sequences; single API accepts the steps' own entries without sending them. The
+> per-class sections below still describe each chain; the "cached re-run" (`else` branch) they mention is gone.
+> `tests/test_mapper_flows_snapshot.py` records every flow exactly.
 
 ## How to read this document
 
