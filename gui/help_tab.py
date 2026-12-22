@@ -526,6 +526,9 @@ ID / STRING GENERATION
       amount x (100 - rate) / 100, 2 decimals (half up) —
       e.g. {{CUSTOM.apply_discount(RESPONSE.COCResults[1].FullPenalty,
              RESPONSE.COCResults[1].ReconciliationDiscountRate)}}
+  sub_amount(value, amount)
+      value - amount for decimal amounts, 2 decimals (half up) —
+      e.g. {{CUSTOM.sub_amount(VAR.payable_penalty, 0.01)}} → 2399.99
 
 ───────────────────────────────────────────────────────────────────────────────
 PERSON / IDENTITY DATA

@@ -272,6 +272,15 @@ def test_previous_step_response_through_pre_template(profiles):
         None, template_flow=flow)
 
 
+def test_sub_amount_of_previous_step_response(profiles):
+    """TC_COC_gap_079: the adjusted amount is the enquiry's PayablePenalty less 0.01."""
+    flow = [("CocDetailsEnquiryResponse", {"COCResults": [{"PayablePenalty": 2400.0}]})]
+    adjusted = response(200, {"ResultCode": 0, "COCResults": [{"AdjustedPenalty": 2399.99}]})
+    asserter(profiles, adjusted).custom_assert(case(objective=(
+        "Json - COCResults[1].AdjustedPenalty = {{CUSTOM.sub_amount("
+        "PRE_TEMPLATE.CocDetailsEnquiryResponse.COCResults[1].PayablePenalty, 0.01)}}")), None, template_flow=flow)
+
+
 def test_response_placeholder_outside_rest_objectives():
     with pytest.raises(Exception, match="only in the Objective lines of a REST transaction"):
         ErrorTextProcessor("{{RESPONSE.a}}", None).process_error_text()
@@ -280,7 +289,10 @@ def test_response_placeholder_outside_rest_objectives():
 
 
 def test_coc_helper_functions():
-    from functions.custom_functions import apply_discount, remove_text
+    from functions.custom_functions import apply_discount, remove_text, sub_amount
+    assert sub_amount("2400.0", "0.01") == "2399.99"
+    assert sub_amount(2025, " 0.01") == "2024.99"
+    assert sub_amount("0.10", "0.01") == "0.09"
     assert apply_discount("2400.0", "25.00") == "1800.00"
     assert apply_discount(1000.01, 12.5) == "875.01"
     assert apply_discount(0, 25) == "0.00"

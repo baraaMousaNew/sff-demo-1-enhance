@@ -1721,3 +1721,11 @@ def apply_discount(amount, rate):
     from decimal import Decimal, ROUND_HALF_UP
     result = Decimal(str(amount)) * (Decimal(100) - Decimal(str(rate))) / Decimal(100)
     return str(result.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP))
+
+
+def sub_amount(value, amount):
+    """value - amount for decimal amounts, to 2 decimal places (half up), e.g. sub_amount(2400.0, 0.01) -> 2399.99.
+    sub_from_number is for whole numbers only."""
+    from decimal import Decimal, ROUND_HALF_UP
+    result = Decimal(str(value).strip()) - Decimal(str(amount).strip())
+    return str(result.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP))

@@ -73,6 +73,17 @@ def test_json_literal_evaluates_placeholders_first():
     assert remaining is None
 
 
+def test_json_literal_evaluates_custom_function_of_a_variable():
+    """TC_COC_gap_079: AdjustedPenaltyAmount={json:{{CUSTOM.sub_amount(VAR.payable_penalty, 0.01)}}}."""
+    existing = [{"tag_location": None, "tag_name": "x", "tag_functions": [], "tag_values": ["2400.0"],
+                 "tag_variables": ["payable_penalty"]}]
+    body, _, remaining = build({"amount": 0.0},
+                               "amount={json:{{CUSTOM.sub_amount(VAR.payable_penalty, 0.01)}}}",
+                               variables=existing)
+    assert body["amount"] == 2399.99
+    assert remaining is None
+
+
 def test_repeat_and_remove(template_file):
     body, _, remaining = build(template_file, "<licenses[1]>=3;<isLocked>=0")
     assert len(body["licenses"]) == 3
