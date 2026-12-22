@@ -82,6 +82,20 @@ def test_repeat_and_remove(template_file):
     assert remaining is None
 
 
+def test_later_remove_wins_over_earlier_value(template_file):
+    # a step default (e.g. ApplicationStatus=SUBMITTED) goes before the row's live data
+    body, _, remaining = build(template_file, "isLocked={json:true};<isLocked>=0")
+    assert "isLocked" not in body
+    assert remaining is None
+    body, _, _ = build(template_file, "licenses[1].facilityNameEn=X;<licenses>=0")
+    assert "licenses" not in body
+
+
+def test_value_after_remove_still_applies(template_file):
+    body, _, _ = build(template_file, "<isLocked>=0;isLocked={json:true}")
+    assert body["isLocked"] is True
+
+
 def test_unmatched_entries_are_returned(template_file):
     _, _, remaining = build(template_file, "nope.child=1;<licenses[4]>=2;username=ok")
     assert remaining == "<licenses[4]>=2;nope.child=1"

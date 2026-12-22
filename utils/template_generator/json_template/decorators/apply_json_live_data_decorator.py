@@ -69,6 +69,37 @@ def leaf_value(raw_value: str, current, variables):
     return LeafValueContext().get_leaf_value(current_text, raw_value, variables)
 
 
+def _normalized(path: str) -> str:
+    try:
+        return json_path.format_path(json_path.parse(path))
+    except json_path.JsonPathError:
+        return path.strip()
+
+
+def _drop_values_removed_later(entries: List[tuple]) -> List[tuple]:
+    """Drop each `path=value` entry that a LATER `<path>=0` removes (the same path or one under it).
+
+    Structural entries run before value entries, so without this a step default such as ApplicationStatus=SUBMITTED,
+    which goes before the row's live data, would recreate a key the row removes with <ApplicationStatus>=0.
+    A value entry written after the removal still applies (`<x>=0;x=1` sets x)."""
+    kept = []
+    for position, (key, value) in enumerate(entries):
+        if not _STRUCTURAL.match(key):
+            path = _normalized(key)
+            removed = False
+            for later_key, later_value in entries[position + 1:]:
+                match = _STRUCTURAL.match(later_key)
+                if match and later_value.strip() == "0":
+                    gone = _normalized(match.group(1))
+                    if path == gone or path.startswith(gone + ".") or path.startswith(gone + "["):
+                        removed = True
+                        break
+            if removed:
+                continue
+        kept.append((key, value))
+    return kept
+
+
 def apply_json_live_data(document, live_data: Optional[str], variables: list,
                          fresh_item: Optional[Callable[[str, list], object]] = None):
     """Returns (document, remaining_live_data_or_None).
@@ -78,6 +109,7 @@ def apply_json_live_data(document, live_data: Optional[str], variables: list,
     entries = split_live_data(live_data)
     if not entries:
         return document, live_data if live_data and live_data.strip() else None
+    entries = _drop_values_removed_later(entries)
     structural = sorted(((k, v) for k, v in entries if _STRUCTURAL.match(k)), key=lambda kv: len(kv[0]))
     leaves = [(k, v) for k, v in entries if not _STRUCTURAL.match(k)]
     variable_copy = list(variables or [])     # like XML: values generated here don't leak into later steps
