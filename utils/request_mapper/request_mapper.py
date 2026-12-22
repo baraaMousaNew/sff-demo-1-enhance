@@ -111,6 +111,13 @@ class AbstractRequestMapper(ABC):
     def _split_step_live_data(self, prefixes):
         """The Precondition entries of each chain step, in step order. A prefix that repeats takes its occurrence
         number, as _record_template labels it (CocResubmitted, CocResubmitted[2]). Raises on entries no step takes."""
+        step_live_data, remaining = self._take_step_live_data(prefixes)
+        if remaining:
+            raise Exception(f"Unconsumed precondition entries (no matching step in this flow): {remaining}")
+        return step_live_data
+
+    def _take_step_live_data(self, prefixes):
+        """(the entries of each step, the entries no step takes)."""
         remaining = self.prerequisites
         step_live_data = []
         for position, prefix in enumerate(prefixes):
@@ -118,9 +125,7 @@ class AbstractRequestMapper(ABC):
             label = prefix if occurrence == 1 else f"{prefix}[{occurrence}]"
             step_data, remaining = extract_step_live_data(remaining, label)
             step_live_data.append(step_data)
-        if remaining:
-            raise Exception(f"Unconsumed precondition entries (no matching step in this flow): {remaining}")
-        return step_live_data
+        return step_live_data, remaining
 
     def _send_step(self, system: Systems, request_name, prefix, sender, live_data=None, variables=None, check=True,
                    title=None):
@@ -294,6 +299,17 @@ class ChainMapper(AbstractRequestMapper):
         allure.attach(f"{service.name} variant '{service.variant_name}'", name="REST service variant",
                       attachment_type=allure.attachment_type.TEXT)
         return self.request.sender(template, live_data, service=service)
+
+    def unknown_preconditions(self):
+        """The Precondition entries that no step of this flow takes (None if all are taken): what do_request rejects,
+        in either execution sequence. Sends nothing; tools/check_preconditions.py uses it to scan test cases."""
+        return self._take_step_live_data([step.prefix for step in self.chain()])[1]
+
+    def precondition_prefixes(self):
+        """The Precondition prefixes this flow takes, in step order (a repeated step takes [n])."""
+        prefixes = [step.prefix for step in self.chain()]
+        return [prefix if prefixes[:i].count(prefix) == 0 else f"{prefix}[{prefixes[:i].count(prefix) + 1}]"
+                for i, prefix in enumerate(prefixes)]
 
     def create_asserter(self, response, system_index=1):
         return asserter_for(self.request.sender, response, system_index=system_index)
@@ -1132,6 +1148,19 @@ class MdmSoapRequest(AbstractRequestMapper):
         password = next(v["tag_values"][0] for v in variables if v.get("tag_variables") == ["password"])
         return {"login": useradd_template["username"], "pwd": password,
                 "license": useradd_template["licenses"][0]["licenseNumber"]}
+
+    def unknown_preconditions(self):
+        remaining = self.prerequisites
+        for role in self._roles():
+            _, remaining = extract_step_live_data(remaining, self.useradd[role][1])
+        saved, self.prerequisites = self.prerequisites, remaining
+        try:
+            return super().unknown_preconditions()
+        finally:
+            self.prerequisites = saved
+
+    def precondition_prefixes(self):
+        return [self.useradd[role][1] for role in self._roles()] + super().precondition_prefixes()
 
     def _login_live_data(self, sender, receiver, prefix=""):
         """Live data that makes a SOAP step log in and send as `sender` (and address `receiver`)."""

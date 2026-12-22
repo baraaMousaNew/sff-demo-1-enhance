@@ -11,6 +11,8 @@ This document describes the request/response flow implemented by each `AbstractR
 > is an error in both execution sequences; single API accepts the steps' own entries without sending them. The
 > per-class sections below still describe each chain; the "cached re-run" (`else` branch) they mention is gone.
 > `tests/test_mapper_flows_snapshot.py` records every flow exactly.
+> `python tools/check_preconditions.py <cases.xlsx> [--csv out.csv]` lists the test cases whose Precondition
+> column the rule rejects, without sending anything.
 
 ## How to read this document
 
