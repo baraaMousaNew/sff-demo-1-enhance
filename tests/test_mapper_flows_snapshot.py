@@ -45,9 +45,9 @@ UPDATE = os.environ.get("UPDATE_MAPPER_SNAPSHOT") == "1"
 
 FULL, SINGLE = "full_scenario", "single_api"
 ROW_LIVE_DATA = "Row.value=1"
-# Precondition prefixes a flow could take; each is probed as <prefix>.probe=1 and <prefix>[2].probe=1.
+# Precondition prefixes a flow could take; each is probed as <prefix>.probe=1, <prefix>[2].probe=1 and [3].
 PREFIXES = [p.value for p in RequestPrefix if not p.name.startswith(("coc_", "request_coc"))]
-PROBES = [p for prefix in PREFIXES for p in (prefix, f"{prefix}[2]")] + ["Ghost"]
+PROBES = [p for prefix in PREFIXES for p in (prefix, f"{prefix}[2]", f"{prefix}[3]")] + ["Ghost"]
 
 # Request names routed by a pattern rather than an exact name.
 EXTRA_NAMES = ["claim submission (Claim.ID=CLAIM-1)", "PRIOR REQUEST"]
