@@ -8,8 +8,8 @@ Status: **Implemented, then simplified.** First consumer: MDM Users API (Portal)
 > | Part | SOAP | REST |
 > |---|---|---|
 > | Request name | `RequestsName` / `RequestPrefix` | same enums (`mdm useradd`, `MdmUserAdd`, …) |
-> | Routing | `do_requests()` `elif` | same |
-> | Mapper | `request_mapper.py` (`PersonRegister`, `PriorRequest`, …) | same file: `MdmRequest` subclasses, `MdmUserRequest` for the ones that run `mdm useradd` first |
+> | Routing | `REQUEST_MAPPERS` in `request_mapper_context.py` | same |
+> | Mapper | `request_mapper.py` (`PersonRegister`, `PriorRequest`, …) | same file: `ChainMapper` subclasses (`request = Step.of(...)`, `steps` for the ones sent first) |
 > | Template | `GetRequestTemplate` → XML decorator chain | `GetRequestTemplate` → `JSON_TEMPLATES` → JSON decorator chain (`JsonTemplateBuilder`) |
 > | Sender | `SendX(template, live_data)` in `send_request.py` | `SendMdmX(template, live_data)` in `send_mdm_request.py`, base `SendRestRequest` (method, path, response profile) |
 > | Prerequisite check | `XMLAsserterContext(r).assert_no_errors()` | `JsonAsserterContext(r, profile).assert_no_errors()` |
@@ -790,8 +790,8 @@ The same steps as for a SOAP request:
 2. Add the name to `RequestsName` and the Precondition prefix to `RequestPrefix`.
 3. Add a sender: a `SendRestRequest` subclass with `name`, `path`, `method` and `response_profile`
    (`utils/request_sender/send_mdm_request.py` for MDM).
-4. Add a mapper in `request_mapper.py` (`MdmRequest` for a single request, `MdmUserRequest`-style for one with
-   prerequisites, listed in its `steps`) and its `elif` in `do_requests()`.
+4. Add a mapper in `request_mapper.py`: a `ChainMapper` subclass with `request = Step.of(<name>, <sender>)` and, for
+   one with prerequisites, `steps = (...)`; then its line in `REQUEST_MAPPERS` (`request_mapper_context.py`).
 
 A new service also needs `resources/rest/<service>.json` (`base_urls`, `auth`, `response_profiles`) and a sender
 base class with `service = "<service>"`.
@@ -818,7 +818,7 @@ base class with `service = "<service>"`.
 | `mdm reset removed user` / `revoked user` | `/users/credentials/reset` | `mdm_credentials` | useradd → userremove / userrevoke |
 | `mdm licenseremove removed license` | `/users/credentials/senders/licenseremove` | `mdm_credentials` | useradd → licenseremove (license_1) |
 
-The chained mappers set `steps` on `MdmUserRequest` (`MDM_USERADD_STEP`, `MDM_USERREMOVE_STEP`, ...). Each step must
+The chained mappers set `steps` (`MDM_USERADD`, `MDM_USERREMOVE`, ...; `ChainMapper` in `request_mapper.py`). Each step must
 succeed, passes its variables on, and takes Precondition entries with its own prefix (`MdmUserAdd.`,
 `MdmUserRemove.`, `MdmUserRevoke.`, `MdmLicenseRemove.`). They cover `USER_NOT_ACTIVE` and `SENDER_NOT_ACTIVE`.
 

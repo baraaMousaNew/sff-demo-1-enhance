@@ -2865,123 +2865,148 @@ class PayForQuality(AbstractRequestMapper):
         return SendRequestContext().send_request(system, SendPayForQuality(self.pay_for_quality_template, live_data)), self.pay_for_quality_template, list(self.template_flow)
 
 
-class MdmRequest(AbstractRequestMapper):
-    """One MDM REST transaction: GetRequestTemplate (json_templates/mdm/) + its Send class, like PersonRegister."""
-    request_name = None
-    prefix = None
-    sender = None
+@dataclass(frozen=True)
+class Step:
+    """One transaction of a chain: the template it is built from (request name), its Precondition prefix, its Send
+    class, and the live data it always gets. That live data goes before the test case's, so a test case can still
+    override it."""
+    request_name: str
+    prefix: str
+    sender: type
+    defaults: str = None
+    may_fail: bool = False          # sent, but its result does not stop the chain
 
-    def __init__(self, prerequisites):
-        super().__init__(prerequisites)
-        self.request_template = None
+    @classmethod
+    def of(cls, name, sender, defaults=None):
+        """The step of a name that RequestsName and RequestPrefix share, e.g. Step.of("mdm_useradd", SendMdmUserAdd)."""
+        return cls(RequestsName[name].value, RequestPrefix[name].value, sender, defaults)
+
+
+def _with_defaults(step: Step, live_data):
+    return _join_live_data(step.defaults, live_data) if step.defaults else live_data
+
+
+class ChainMapper(AbstractRequestMapper):
+    """A request mapper declared as data: `request` is the request under test and `steps` the transactions sent
+    before it, in order, in a full scenario. Each step must succeed (unless may_fail), takes the Precondition entries
+    with its own prefix (a repeated prefix takes its occurrence: CocResubmitted[2].) and passes its variables on to
+    the next step and to the request under test. Single API sends the request under test only.
+
+    With no steps to send, the Precondition column is not read. Override chain() for steps that depend on the
+    request (e.g. COC)."""
+    request: Step = None
+    steps = ()
+
+    def chain(self):
+        return self.steps
 
     def do_request(self, system: Systems, live_data=None):
-        if self.request_template is None:
-            with allure.step(f"Get {self.request_name} request"):
-                self.request_template, variables, live_data = GetRequestTemplate().get_template_request(
-                    request_name=self.request_name, live_data=live_data)
-                self._record_template(self.prefix, self.request_template)
-            self.live_data = live_data
-        return SendRequestContext().send_request(system, self.sender(self.request_template, self.live_data)), \
-            self.request_template, list(self.template_flow)
+        chain = () if self._should_use_single_request() else self.chain()
+        variables = self._send_chain(system, chain)
+        with allure.step(f"Get {self.request.request_name} request"):
+            template, variables, live_data = GetRequestTemplate().get_template_request(
+                request_name=self.request.request_name, variables=variables,
+                live_data=_with_defaults(self.request, live_data))
+            self._record_template(self.request.prefix, template)
+        return SendRequestContext().send_request(system, self.request.sender(template, live_data)), \
+            template, list(self.template_flow)
+
+    def _send_chain(self, system: Systems, chain):
+        """Sends the steps in order; returns the variables the last one passes on (None with no steps)."""
+        if not chain:
+            return None
+        variables = None
+        for step, step_data in zip(chain, self._split_step_live_data([step.prefix for step in chain])):
+            _, _, variables = self._send_step(system, step.request_name, step.prefix, step.sender,
+                                              _with_defaults(step, step_data), variables, check=not step.may_fail)
+        return variables
 
     def create_asserter(self, response, system_index=1):
-        return JsonAsserterContext(response, self.sender.profile(), system_index=system_index)
+        return asserter_for(self.request.sender, response, system_index=system_index)
+
+
+MDM_USERADD = Step.of("mdm_useradd", SendMdmUserAdd)
+MDM_USERREMOVE = Step.of("mdm_userremove", SendMdmUserRemove)
+MDM_USERREVOKE = Step.of("mdm_userrevoke", SendMdmUserRevoke)
+MDM_LICENSEADD = Step.of("mdm_licenseadd", SendMdmLicenseAdd)
+MDM_LICENSEREMOVE = Step.of("mdm_licenseremove", SendMdmLicenseRemove)
+MDM_LICENSEREVOKE = Step.of("mdm_licenserevoke", SendMdmLicenseRevoke)
+MDM_RESET = Step.of("mdm_reset", SendMdmReset)
+
+
+class MdmRequest(ChainMapper):
+    """An MDM REST transaction sent on its own (json_templates/mdm/, senders in send_mdm_request.py)."""
 
 
 class MdmBulkUsersInsert(MdmRequest):
-    request_name, prefix, sender = RequestsName.mdm_bulk_users_insert.value, RequestPrefix.mdm_bulk_users_insert.value, SendMdmBulkUsersInsert
+    request = Step.of("mdm_bulk_users_insert", SendMdmBulkUsersInsert)
 
 
 class MdmUserAdd(MdmRequest):
-    request_name, prefix, sender = RequestsName.mdm_useradd.value, RequestPrefix.mdm_useradd.value, SendMdmUserAdd
+    request = MDM_USERADD
 
 
 class MdmUserAddBatch(MdmRequest):
-    request_name, prefix, sender = RequestsName.mdm_useradd_batch.value, RequestPrefix.mdm_useradd_batch.value, SendMdmUserAdd
+    request = Step.of("mdm_useradd_batch", SendMdmUserAdd)
 
 
 class MdmUserAddPayer(MdmRequest):
-    request_name, prefix, sender = RequestsName.mdm_useradd_payer.value, RequestPrefix.mdm_useradd_payer.value, SendMdmUserAdd
+    request = Step.of("mdm_useradd_payer", SendMdmUserAdd)
 
 
 class MdmUserAddProvider(MdmRequest):
-    request_name, prefix, sender = RequestsName.mdm_useradd_provider.value, RequestPrefix.mdm_useradd_provider.value, SendMdmUserAdd
-
-
-MDM_USERADD_STEP = (RequestsName.mdm_useradd.value, RequestPrefix.mdm_useradd.value, SendMdmUserAdd)
-MDM_USERREMOVE_STEP = (RequestsName.mdm_userremove.value, RequestPrefix.mdm_userremove.value, SendMdmUserRemove)
-MDM_USERREVOKE_STEP = (RequestsName.mdm_userrevoke.value, RequestPrefix.mdm_userrevoke.value, SendMdmUserRevoke)
-MDM_LICENSEREMOVE_STEP = (RequestsName.mdm_licenseremove.value, RequestPrefix.mdm_licenseremove.value,
-                          SendMdmLicenseRemove)
+    request = Step.of("mdm_useradd_provider", SendMdmUserAdd)
 
 
 class MdmUserRequest(MdmRequest):
-    """An MDM transaction on an existing user: the `steps` run first, in order, and their variables (username,
-    license_1, ...) are passed on to the next step and to the request under test, like PriorRequest after
-    PersonRegister. Each step is (request name, Precondition prefix, sender) and must succeed. The default is just
-    'mdm useradd' (prefix MdmUserAdd); e.g. useradd + userremove sends the request under test as a removed user."""
-    steps = (MDM_USERADD_STEP,)
-
-    def do_request(self, system: Systems, live_data=None):
-        if self._should_use_single_request():
-            return super().do_request(system=system, live_data=live_data)
-        if self.request_template is None:
-            step_live_data = self._split_step_live_data([prefix for _, prefix, _ in self.steps])
-            variables = None
-            for (request_name, prefix, sender), step_data in zip(self.steps, step_live_data):
-                _, _, variables = self._send_step(system, request_name, prefix, sender, step_data, variables)
-            with allure.step(f"Get {self.request_name} request"):
-                self.request_template, variables, self.live_data = GetRequestTemplate().get_template_request(
-                    request_name=self.request_name, variables=variables, live_data=live_data)
-                self._record_template(self.prefix, self.request_template)
-        return SendRequestContext().send_request(system, self.sender(self.request_template, self.live_data)), \
-            self.request_template, list(self.template_flow)
+    """An MDM transaction on an existing user: 'mdm useradd' (prefix MdmUserAdd) runs first and passes on its
+    variables (username, license_1, ...), like PriorRequest after PersonRegister."""
+    steps = (MDM_USERADD,)
 
 
 class MdmLicenseAdd(MdmUserRequest):
-    request_name, prefix, sender = RequestsName.mdm_licenseadd.value, RequestPrefix.mdm_licenseadd.value, SendMdmLicenseAdd
+    request = MDM_LICENSEADD
 
 
 class MdmLicenseRemove(MdmUserRequest):
-    request_name, prefix, sender = RequestsName.mdm_licenseremove.value, RequestPrefix.mdm_licenseremove.value, SendMdmLicenseRemove
+    request = MDM_LICENSEREMOVE
 
 
 class MdmLicenseRevoke(MdmUserRequest):
-    request_name, prefix, sender = RequestsName.mdm_licenserevoke.value, RequestPrefix.mdm_licenserevoke.value, SendMdmLicenseRevoke
+    request = MDM_LICENSEREVOKE
 
 
 class MdmReset(MdmUserRequest):
-    request_name, prefix, sender = RequestsName.mdm_reset.value, RequestPrefix.mdm_reset.value, SendMdmReset
+    request = MDM_RESET
 
 
 class MdmUserRemove(MdmUserRequest):
-    request_name, prefix, sender = RequestsName.mdm_userremove.value, RequestPrefix.mdm_userremove.value, SendMdmUserRemove
+    request = MDM_USERREMOVE
 
 
 class MdmUserRevoke(MdmUserRequest):
-    request_name, prefix, sender = RequestsName.mdm_userrevoke.value, RequestPrefix.mdm_userrevoke.value, SendMdmUserRevoke
+    request = MDM_USERREVOKE
 
 
 # The same requests sent after the user or licence was taken away (USER_NOT_ACTIVE / SENDER_NOT_ACTIVE cases).
 class MdmLicenseAddRemovedUser(MdmLicenseAdd):
-    steps = (MDM_USERADD_STEP, MDM_USERREMOVE_STEP)
+    steps = (MDM_USERADD, MDM_USERREMOVE)
 
 
 class MdmLicenseAddRevokedUser(MdmLicenseAdd):
-    steps = (MDM_USERADD_STEP, MDM_USERREVOKE_STEP)
+    steps = (MDM_USERADD, MDM_USERREVOKE)
 
 
 class MdmResetRemovedUser(MdmReset):
-    steps = (MDM_USERADD_STEP, MDM_USERREMOVE_STEP)
+    steps = (MDM_USERADD, MDM_USERREMOVE)
 
 
 class MdmResetRevokedUser(MdmReset):
-    steps = (MDM_USERADD_STEP, MDM_USERREVOKE_STEP)
+    steps = (MDM_USERADD, MDM_USERREVOKE)
 
 
 class MdmLicenseRemoveRemovedLicense(MdmLicenseRemove):
-    steps = (MDM_USERADD_STEP, MDM_LICENSEREMOVE_STEP)
+    steps = (MDM_USERADD, MDM_LICENSEREMOVE)
 
 
 MDM_PAYER = "payer"
@@ -3079,19 +3104,8 @@ class MdmRemittanceAdvice(MdmSoapRequest, RemittanceAdvice):
              (RequestPrefix.remittance_advice.value, MDM_PAYER, MDM_PROVIDER))
 
 
-@dataclass(frozen=True)
-class CocStep:
-    """One COC transaction: its request name (template), Precondition prefix, sender, and the live data it always
-    gets. That live data goes before the row's, so a test case can still override it (e.g. ApplicationStatus=FOO)."""
-    request_name: str
-    prefix: str
-    sender: type
-    defaults: str = None
-    may_fail: bool = False          # 'submitted!' in brackets: sent, but its result does not stop the chain
-
-
 def _coc_step(name, sender, defaults=None):
-    return CocStep(RequestsName[name].value, RequestPrefix[name].value, sender, defaults)
+    return Step.of(name, sender, defaults)
 
 
 def _coc_actions(*actions):
@@ -3099,7 +3113,7 @@ def _coc_actions(*actions):
 
 
 # The default Person Register template, unchanged; a test case shapes it with PersonRegister. Precondition entries.
-COC_PERSON_REGISTER = CocStep(RequestsName.person_register.value, RequestPrefix.person_register.value,
+COC_PERSON_REGISTER = Step(RequestsName.person_register.value, RequestPrefix.person_register.value,
                               SendPersonRegister)
 REQUEST_COC = _coc_step("request_coc", SendRequestCoc)
 COC_DETAILS_ENQUIRY = _coc_step("coc_details_enquiry", SendCocDetailsEnquiry)
@@ -3216,7 +3230,7 @@ class CocRequest(AbstractRequestMapper):
     application for the whole chain), case_ref (manual actions) and payable_penalty (details enquiry). Single API
     sends only the request under test; give it the COC reference as test data."""
 
-    def __init__(self, prerequisites, request: CocStep, steps=()):
+    def __init__(self, prerequisites, request: Step, steps=()):
         super().__init__(prerequisites)
         self.request = request
         self.steps = steps

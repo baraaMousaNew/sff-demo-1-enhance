@@ -1195,9 +1195,10 @@ ADDING A TRANSACTION OR SERVICE
   2. Add the name to RequestsName (and a prefix to RequestPrefix).
   3. Add a Send class (name, path, method, response_profile), e.g. in
      utils/request_sender/send_mdm_request.py.
-  4. Add a mapper class in request_mapper.py (MdmRequest for a single
-     request, MdmUserRequest for one that needs mdm useradd first) and its
-     line in request_mapper_context.do_requests.
+  4. Add a mapper class in request_mapper.py: request = Step.of(name,
+     sender), plus steps = (...) for the requests sent before it (see
+     MdmLicenseAddRemovedUser), and its line in REQUEST_MAPPERS
+     (request_mapper_context.py).
 
   A new service is a new resources/rest/<service>.json with base_urls,
   auth (none / static_headers / oauth2_client_credentials) and
