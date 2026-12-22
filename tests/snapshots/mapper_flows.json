@@ -192,6 +192,28 @@
     "CostSubmission[2]",
     "PayForQuality",
     "PayForQuality[2]",
+    "MdmBulkInsert",
+    "MdmBulkInsert[2]",
+    "MdmUserAdd",
+    "MdmUserAdd[2]",
+    "MdmUserAddBatch",
+    "MdmUserAddBatch[2]",
+    "MdmUserAddPayer",
+    "MdmUserAddPayer[2]",
+    "MdmUserAddProvider",
+    "MdmUserAddProvider[2]",
+    "MdmLicenseAdd",
+    "MdmLicenseAdd[2]",
+    "MdmLicenseRemove",
+    "MdmLicenseRemove[2]",
+    "MdmLicenseRevoke",
+    "MdmLicenseRevoke[2]",
+    "MdmReset",
+    "MdmReset[2]",
+    "MdmUserRemove",
+    "MdmUserRemove[2]",
+    "MdmUserRevoke",
+    "MdmUserRevoke[2]",
     "Ghost"
    ],
    "full_scenario with every accepted prefix": {
@@ -245,6 +267,28 @@
     "CostSubmission[2]",
     "PayForQuality",
     "PayForQuality[2]",
+    "MdmBulkInsert",
+    "MdmBulkInsert[2]",
+    "MdmUserAdd",
+    "MdmUserAdd[2]",
+    "MdmUserAddBatch",
+    "MdmUserAddBatch[2]",
+    "MdmUserAddPayer",
+    "MdmUserAddPayer[2]",
+    "MdmUserAddProvider",
+    "MdmUserAddProvider[2]",
+    "MdmLicenseAdd",
+    "MdmLicenseAdd[2]",
+    "MdmLicenseRemove",
+    "MdmLicenseRemove[2]",
+    "MdmLicenseRevoke",
+    "MdmLicenseRevoke[2]",
+    "MdmReset",
+    "MdmReset[2]",
+    "MdmUserRemove",
+    "MdmUserRemove[2]",
+    "MdmUserRevoke",
+    "MdmUserRevoke[2]",
     "Ghost"
    ],
    "single_api with every accepted prefix": {
@@ -301,6 +345,28 @@
     "CostSubmission[2]",
     "PayForQuality",
     "PayForQuality[2]",
+    "MdmBulkInsert",
+    "MdmBulkInsert[2]",
+    "MdmUserAdd",
+    "MdmUserAdd[2]",
+    "MdmUserAddBatch",
+    "MdmUserAddBatch[2]",
+    "MdmUserAddPayer",
+    "MdmUserAddPayer[2]",
+    "MdmUserAddProvider",
+    "MdmUserAddProvider[2]",
+    "MdmLicenseAdd",
+    "MdmLicenseAdd[2]",
+    "MdmLicenseRemove",
+    "MdmLicenseRemove[2]",
+    "MdmLicenseRevoke",
+    "MdmLicenseRevoke[2]",
+    "MdmReset",
+    "MdmReset[2]",
+    "MdmUserRemove",
+    "MdmUserRemove[2]",
+    "MdmUserRevoke",
+    "MdmUserRevoke[2]",
     "Ghost"
    ],
    "full_scenario with every accepted prefix": {
@@ -354,6 +420,28 @@
     "CostSubmission[2]",
     "PayForQuality",
     "PayForQuality[2]",
+    "MdmBulkInsert",
+    "MdmBulkInsert[2]",
+    "MdmUserAdd",
+    "MdmUserAdd[2]",
+    "MdmUserAddBatch",
+    "MdmUserAddBatch[2]",
+    "MdmUserAddPayer",
+    "MdmUserAddPayer[2]",
+    "MdmUserAddProvider",
+    "MdmUserAddProvider[2]",
+    "MdmLicenseAdd",
+    "MdmLicenseAdd[2]",
+    "MdmLicenseRemove",
+    "MdmLicenseRemove[2]",
+    "MdmLicenseRevoke",
+    "MdmLicenseRevoke[2]",
+    "MdmReset",
+    "MdmReset[2]",
+    "MdmUserRemove",
+    "MdmUserRemove[2]",
+    "MdmUserRevoke",
+    "MdmUserRevoke[2]",
     "Ghost"
    ],
    "single_api with every accepted prefix": {
@@ -451,6 +539,28 @@
     "CostSubmission[2]",
     "PayForQuality",
     "PayForQuality[2]",
+    "MdmBulkInsert",
+    "MdmBulkInsert[2]",
+    "MdmUserAdd",
+    "MdmUserAdd[2]",
+    "MdmUserAddBatch",
+    "MdmUserAddBatch[2]",
+    "MdmUserAddPayer",
+    "MdmUserAddPayer[2]",
+    "MdmUserAddProvider",
+    "MdmUserAddProvider[2]",
+    "MdmLicenseAdd",
+    "MdmLicenseAdd[2]",
+    "MdmLicenseRemove",
+    "MdmLicenseRemove[2]",
+    "MdmLicenseRevoke",
+    "MdmLicenseRevoke[2]",
+    "MdmReset",
+    "MdmReset[2]",
+    "MdmUserRemove",
+    "MdmUserRemove[2]",
+    "MdmUserRevoke",
+    "MdmUserRevoke[2]",
     "Ghost"
    ],
    "single_api with every accepted prefix": {
@@ -548,6 +658,28 @@
     "CostSubmission[2]",
     "PayForQuality",
     "PayForQuality[2]",
+    "MdmBulkInsert",
+    "MdmBulkInsert[2]",
+    "MdmUserAdd",
+    "MdmUserAdd[2]",
+    "MdmUserAddBatch",
+    "MdmUserAddBatch[2]",
+    "MdmUserAddPayer",
+    "MdmUserAddPayer[2]",
+    "MdmUserAddProvider",
+    "MdmUserAddProvider[2]",
+    "MdmLicenseAdd",
+    "MdmLicenseAdd[2]",
+    "MdmLicenseRemove",
+    "MdmLicenseRemove[2]",
+    "MdmLicenseRevoke",
+    "MdmLicenseRevoke[2]",
+    "MdmReset",
+    "MdmReset[2]",
+    "MdmUserRemove",
+    "MdmUserRemove[2]",
+    "MdmUserRevoke",
+    "MdmUserRevoke[2]",
     "Ghost"
    ],
    "single_api with every accepted prefix": {
@@ -645,6 +777,28 @@
     "CostSubmission[2]",
     "PayForQuality",
     "PayForQuality[2]",
+    "MdmBulkInsert",
+    "MdmBulkInsert[2]",
+    "MdmUserAdd",
+    "MdmUserAdd[2]",
+    "MdmUserAddBatch",
+    "MdmUserAddBatch[2]",
+    "MdmUserAddPayer",
+    "MdmUserAddPayer[2]",
+    "MdmUserAddProvider",
+    "MdmUserAddProvider[2]",
+    "MdmLicenseAdd",
+    "MdmLicenseAdd[2]",
+    "MdmLicenseRemove",
+    "MdmLicenseRemove[2]",
+    "MdmLicenseRevoke",
+    "MdmLicenseRevoke[2]",
+    "MdmReset",
+    "MdmReset[2]",
+    "MdmUserRemove",
+    "MdmUserRemove[2]",
+    "MdmUserRevoke",
+    "MdmUserRevoke[2]",
     "Ghost"
    ],
    "single_api with every accepted prefix": {
@@ -764,6 +918,28 @@
     "CostSubmission[2]",
     "PayForQuality",
     "PayForQuality[2]",
+    "MdmBulkInsert",
+    "MdmBulkInsert[2]",
+    "MdmUserAdd",
+    "MdmUserAdd[2]",
+    "MdmUserAddBatch",
+    "MdmUserAddBatch[2]",
+    "MdmUserAddPayer",
+    "MdmUserAddPayer[2]",
+    "MdmUserAddProvider",
+    "MdmUserAddProvider[2]",
+    "MdmLicenseAdd",
+    "MdmLicenseAdd[2]",
+    "MdmLicenseRemove",
+    "MdmLicenseRemove[2]",
+    "MdmLicenseRevoke",
+    "MdmLicenseRevoke[2]",
+    "MdmReset",
+    "MdmReset[2]",
+    "MdmUserRemove",
+    "MdmUserRemove[2]",
+    "MdmUserRevoke",
+    "MdmUserRevoke[2]",
     "Ghost"
    ],
    "single_api with every accepted prefix": {
@@ -1036,6 +1212,28 @@
     "CostSubmission[2]",
     "PayForQuality",
     "PayForQuality[2]",
+    "MdmBulkInsert",
+    "MdmBulkInsert[2]",
+    "MdmUserAdd",
+    "MdmUserAdd[2]",
+    "MdmUserAddBatch",
+    "MdmUserAddBatch[2]",
+    "MdmUserAddPayer",
+    "MdmUserAddPayer[2]",
+    "MdmUserAddProvider",
+    "MdmUserAddProvider[2]",
+    "MdmLicenseAdd",
+    "MdmLicenseAdd[2]",
+    "MdmLicenseRemove",
+    "MdmLicenseRemove[2]",
+    "MdmLicenseRevoke",
+    "MdmLicenseRevoke[2]",
+    "MdmReset",
+    "MdmReset[2]",
+    "MdmUserRemove",
+    "MdmUserRemove[2]",
+    "MdmUserRevoke",
+    "MdmUserRevoke[2]",
     "Ghost"
    ],
    "single_api with every accepted prefix": {
@@ -1133,6 +1331,28 @@
     "CostSubmission[2]",
     "PayForQuality",
     "PayForQuality[2]",
+    "MdmBulkInsert",
+    "MdmBulkInsert[2]",
+    "MdmUserAdd",
+    "MdmUserAdd[2]",
+    "MdmUserAddBatch",
+    "MdmUserAddBatch[2]",
+    "MdmUserAddPayer",
+    "MdmUserAddPayer[2]",
+    "MdmUserAddProvider",
+    "MdmUserAddProvider[2]",
+    "MdmLicenseAdd",
+    "MdmLicenseAdd[2]",
+    "MdmLicenseRemove",
+    "MdmLicenseRemove[2]",
+    "MdmLicenseRevoke",
+    "MdmLicenseRevoke[2]",
+    "MdmReset",
+    "MdmReset[2]",
+    "MdmUserRemove",
+    "MdmUserRemove[2]",
+    "MdmUserRevoke",
+    "MdmUserRevoke[2]",
     "Ghost"
    ],
    "single_api with every accepted prefix": {
@@ -1241,6 +1461,28 @@
     "CostSubmission[2]",
     "PayForQuality",
     "PayForQuality[2]",
+    "MdmBulkInsert",
+    "MdmBulkInsert[2]",
+    "MdmUserAdd",
+    "MdmUserAdd[2]",
+    "MdmUserAddBatch",
+    "MdmUserAddBatch[2]",
+    "MdmUserAddPayer",
+    "MdmUserAddPayer[2]",
+    "MdmUserAddProvider",
+    "MdmUserAddProvider[2]",
+    "MdmLicenseAdd",
+    "MdmLicenseAdd[2]",
+    "MdmLicenseRemove",
+    "MdmLicenseRemove[2]",
+    "MdmLicenseRevoke",
+    "MdmLicenseRevoke[2]",
+    "MdmReset",
+    "MdmReset[2]",
+    "MdmUserRemove",
+    "MdmUserRemove[2]",
+    "MdmUserRevoke",
+    "MdmUserRevoke[2]",
     "Ghost"
    ],
    "single_api with every accepted prefix": {
@@ -1349,6 +1591,28 @@
     "CostSubmission[2]",
     "PayForQuality",
     "PayForQuality[2]",
+    "MdmBulkInsert",
+    "MdmBulkInsert[2]",
+    "MdmUserAdd",
+    "MdmUserAdd[2]",
+    "MdmUserAddBatch",
+    "MdmUserAddBatch[2]",
+    "MdmUserAddPayer",
+    "MdmUserAddPayer[2]",
+    "MdmUserAddProvider",
+    "MdmUserAddProvider[2]",
+    "MdmLicenseAdd",
+    "MdmLicenseAdd[2]",
+    "MdmLicenseRemove",
+    "MdmLicenseRemove[2]",
+    "MdmLicenseRevoke",
+    "MdmLicenseRevoke[2]",
+    "MdmReset",
+    "MdmReset[2]",
+    "MdmUserRemove",
+    "MdmUserRemove[2]",
+    "MdmUserRevoke",
+    "MdmUserRevoke[2]",
     "Ghost"
    ],
    "single_api with every accepted prefix": {
@@ -1457,6 +1721,28 @@
     "CostSubmission[2]",
     "PayForQuality",
     "PayForQuality[2]",
+    "MdmBulkInsert",
+    "MdmBulkInsert[2]",
+    "MdmUserAdd",
+    "MdmUserAdd[2]",
+    "MdmUserAddBatch",
+    "MdmUserAddBatch[2]",
+    "MdmUserAddPayer",
+    "MdmUserAddPayer[2]",
+    "MdmUserAddProvider",
+    "MdmUserAddProvider[2]",
+    "MdmLicenseAdd",
+    "MdmLicenseAdd[2]",
+    "MdmLicenseRemove",
+    "MdmLicenseRemove[2]",
+    "MdmLicenseRevoke",
+    "MdmLicenseRevoke[2]",
+    "MdmReset",
+    "MdmReset[2]",
+    "MdmUserRemove",
+    "MdmUserRemove[2]",
+    "MdmUserRevoke",
+    "MdmUserRevoke[2]",
     "Ghost"
    ],
    "single_api with every accepted prefix": {
@@ -1554,6 +1840,28 @@
     "CostSubmission[2]",
     "PayForQuality",
     "PayForQuality[2]",
+    "MdmBulkInsert",
+    "MdmBulkInsert[2]",
+    "MdmUserAdd",
+    "MdmUserAdd[2]",
+    "MdmUserAddBatch",
+    "MdmUserAddBatch[2]",
+    "MdmUserAddPayer",
+    "MdmUserAddPayer[2]",
+    "MdmUserAddProvider",
+    "MdmUserAddProvider[2]",
+    "MdmLicenseAdd",
+    "MdmLicenseAdd[2]",
+    "MdmLicenseRemove",
+    "MdmLicenseRemove[2]",
+    "MdmLicenseRevoke",
+    "MdmLicenseRevoke[2]",
+    "MdmReset",
+    "MdmReset[2]",
+    "MdmUserRemove",
+    "MdmUserRemove[2]",
+    "MdmUserRevoke",
+    "MdmUserRevoke[2]",
     "Ghost"
    ],
    "single_api with every accepted prefix": {
@@ -1662,6 +1970,28 @@
     "CostSubmission[2]",
     "PayForQuality",
     "PayForQuality[2]",
+    "MdmBulkInsert",
+    "MdmBulkInsert[2]",
+    "MdmUserAdd",
+    "MdmUserAdd[2]",
+    "MdmUserAddBatch",
+    "MdmUserAddBatch[2]",
+    "MdmUserAddPayer",
+    "MdmUserAddPayer[2]",
+    "MdmUserAddProvider",
+    "MdmUserAddProvider[2]",
+    "MdmLicenseAdd",
+    "MdmLicenseAdd[2]",
+    "MdmLicenseRemove",
+    "MdmLicenseRemove[2]",
+    "MdmLicenseRevoke",
+    "MdmLicenseRevoke[2]",
+    "MdmReset",
+    "MdmReset[2]",
+    "MdmUserRemove",
+    "MdmUserRemove[2]",
+    "MdmUserRevoke",
+    "MdmUserRevoke[2]",
     "Ghost"
    ],
    "single_api with every accepted prefix": {
@@ -1781,6 +2111,28 @@
     "CostSubmission[2]",
     "PayForQuality",
     "PayForQuality[2]",
+    "MdmBulkInsert",
+    "MdmBulkInsert[2]",
+    "MdmUserAdd",
+    "MdmUserAdd[2]",
+    "MdmUserAddBatch",
+    "MdmUserAddBatch[2]",
+    "MdmUserAddPayer",
+    "MdmUserAddPayer[2]",
+    "MdmUserAddProvider",
+    "MdmUserAddProvider[2]",
+    "MdmLicenseAdd",
+    "MdmLicenseAdd[2]",
+    "MdmLicenseRemove",
+    "MdmLicenseRemove[2]",
+    "MdmLicenseRevoke",
+    "MdmLicenseRevoke[2]",
+    "MdmReset",
+    "MdmReset[2]",
+    "MdmUserRemove",
+    "MdmUserRemove[2]",
+    "MdmUserRevoke",
+    "MdmUserRevoke[2]",
     "Ghost"
    ],
    "single_api with every accepted prefix": {
@@ -1889,6 +2241,28 @@
     "CostSubmission[2]",
     "PayForQuality",
     "PayForQuality[2]",
+    "MdmBulkInsert",
+    "MdmBulkInsert[2]",
+    "MdmUserAdd",
+    "MdmUserAdd[2]",
+    "MdmUserAddBatch",
+    "MdmUserAddBatch[2]",
+    "MdmUserAddPayer",
+    "MdmUserAddPayer[2]",
+    "MdmUserAddProvider",
+    "MdmUserAddProvider[2]",
+    "MdmLicenseAdd",
+    "MdmLicenseAdd[2]",
+    "MdmLicenseRemove",
+    "MdmLicenseRemove[2]",
+    "MdmLicenseRevoke",
+    "MdmLicenseRevoke[2]",
+    "MdmReset",
+    "MdmReset[2]",
+    "MdmUserRemove",
+    "MdmUserRemove[2]",
+    "MdmUserRevoke",
+    "MdmUserRevoke[2]",
     "Ghost"
    ],
    "single_api with every accepted prefix": {
@@ -2008,6 +2382,28 @@
     "CostSubmission[2]",
     "PayForQuality",
     "PayForQuality[2]",
+    "MdmBulkInsert",
+    "MdmBulkInsert[2]",
+    "MdmUserAdd",
+    "MdmUserAdd[2]",
+    "MdmUserAddBatch",
+    "MdmUserAddBatch[2]",
+    "MdmUserAddPayer",
+    "MdmUserAddPayer[2]",
+    "MdmUserAddProvider",
+    "MdmUserAddProvider[2]",
+    "MdmLicenseAdd",
+    "MdmLicenseAdd[2]",
+    "MdmLicenseRemove",
+    "MdmLicenseRemove[2]",
+    "MdmLicenseRevoke",
+    "MdmLicenseRevoke[2]",
+    "MdmReset",
+    "MdmReset[2]",
+    "MdmUserRemove",
+    "MdmUserRemove[2]",
+    "MdmUserRevoke",
+    "MdmUserRevoke[2]",
     "Ghost"
    ],
    "single_api with every accepted prefix": {
@@ -2127,6 +2523,28 @@
     "CostSubmission[2]",
     "PayForQuality",
     "PayForQuality[2]",
+    "MdmBulkInsert",
+    "MdmBulkInsert[2]",
+    "MdmUserAdd",
+    "MdmUserAdd[2]",
+    "MdmUserAddBatch",
+    "MdmUserAddBatch[2]",
+    "MdmUserAddPayer",
+    "MdmUserAddPayer[2]",
+    "MdmUserAddProvider",
+    "MdmUserAddProvider[2]",
+    "MdmLicenseAdd",
+    "MdmLicenseAdd[2]",
+    "MdmLicenseRemove",
+    "MdmLicenseRemove[2]",
+    "MdmLicenseRevoke",
+    "MdmLicenseRevoke[2]",
+    "MdmReset",
+    "MdmReset[2]",
+    "MdmUserRemove",
+    "MdmUserRemove[2]",
+    "MdmUserRevoke",
+    "MdmUserRevoke[2]",
     "Ghost"
    ],
    "single_api with every accepted prefix": {
@@ -2246,6 +2664,28 @@
     "CostSubmission[2]",
     "PayForQuality",
     "PayForQuality[2]",
+    "MdmBulkInsert",
+    "MdmBulkInsert[2]",
+    "MdmUserAdd",
+    "MdmUserAdd[2]",
+    "MdmUserAddBatch",
+    "MdmUserAddBatch[2]",
+    "MdmUserAddPayer",
+    "MdmUserAddPayer[2]",
+    "MdmUserAddProvider",
+    "MdmUserAddProvider[2]",
+    "MdmLicenseAdd",
+    "MdmLicenseAdd[2]",
+    "MdmLicenseRemove",
+    "MdmLicenseRemove[2]",
+    "MdmLicenseRevoke",
+    "MdmLicenseRevoke[2]",
+    "MdmReset",
+    "MdmReset[2]",
+    "MdmUserRemove",
+    "MdmUserRemove[2]",
+    "MdmUserRevoke",
+    "MdmUserRevoke[2]",
     "Ghost"
    ],
    "single_api with every accepted prefix": {
@@ -2354,6 +2794,28 @@
     "CostSubmission[2]",
     "PayForQuality",
     "PayForQuality[2]",
+    "MdmBulkInsert",
+    "MdmBulkInsert[2]",
+    "MdmUserAdd",
+    "MdmUserAdd[2]",
+    "MdmUserAddBatch",
+    "MdmUserAddBatch[2]",
+    "MdmUserAddPayer",
+    "MdmUserAddPayer[2]",
+    "MdmUserAddProvider",
+    "MdmUserAddProvider[2]",
+    "MdmLicenseAdd",
+    "MdmLicenseAdd[2]",
+    "MdmLicenseRemove",
+    "MdmLicenseRemove[2]",
+    "MdmLicenseRevoke",
+    "MdmLicenseRevoke[2]",
+    "MdmReset",
+    "MdmReset[2]",
+    "MdmUserRemove",
+    "MdmUserRemove[2]",
+    "MdmUserRevoke",
+    "MdmUserRevoke[2]",
     "Ghost"
    ],
    "single_api with every accepted prefix": {
@@ -2484,6 +2946,28 @@
     "CostSubmission[2]",
     "PayForQuality",
     "PayForQuality[2]",
+    "MdmBulkInsert",
+    "MdmBulkInsert[2]",
+    "MdmUserAdd",
+    "MdmUserAdd[2]",
+    "MdmUserAddBatch",
+    "MdmUserAddBatch[2]",
+    "MdmUserAddPayer",
+    "MdmUserAddPayer[2]",
+    "MdmUserAddProvider",
+    "MdmUserAddProvider[2]",
+    "MdmLicenseAdd",
+    "MdmLicenseAdd[2]",
+    "MdmLicenseRemove",
+    "MdmLicenseRemove[2]",
+    "MdmLicenseRevoke",
+    "MdmLicenseRevoke[2]",
+    "MdmReset",
+    "MdmReset[2]",
+    "MdmUserRemove",
+    "MdmUserRemove[2]",
+    "MdmUserRevoke",
+    "MdmUserRevoke[2]",
     "Ghost"
    ],
    "single_api with every accepted prefix": {
@@ -2603,6 +3087,28 @@
     "CostSubmission[2]",
     "PayForQuality",
     "PayForQuality[2]",
+    "MdmBulkInsert",
+    "MdmBulkInsert[2]",
+    "MdmUserAdd",
+    "MdmUserAdd[2]",
+    "MdmUserAddBatch",
+    "MdmUserAddBatch[2]",
+    "MdmUserAddPayer",
+    "MdmUserAddPayer[2]",
+    "MdmUserAddProvider",
+    "MdmUserAddProvider[2]",
+    "MdmLicenseAdd",
+    "MdmLicenseAdd[2]",
+    "MdmLicenseRemove",
+    "MdmLicenseRemove[2]",
+    "MdmLicenseRevoke",
+    "MdmLicenseRevoke[2]",
+    "MdmReset",
+    "MdmReset[2]",
+    "MdmUserRemove",
+    "MdmUserRemove[2]",
+    "MdmUserRevoke",
+    "MdmUserRevoke[2]",
     "Ghost"
    ],
    "single_api with every accepted prefix": {
@@ -2722,6 +3228,28 @@
     "CostSubmission[2]",
     "PayForQuality",
     "PayForQuality[2]",
+    "MdmBulkInsert",
+    "MdmBulkInsert[2]",
+    "MdmUserAdd",
+    "MdmUserAdd[2]",
+    "MdmUserAddBatch",
+    "MdmUserAddBatch[2]",
+    "MdmUserAddPayer",
+    "MdmUserAddPayer[2]",
+    "MdmUserAddProvider",
+    "MdmUserAddProvider[2]",
+    "MdmLicenseAdd",
+    "MdmLicenseAdd[2]",
+    "MdmLicenseRemove",
+    "MdmLicenseRemove[2]",
+    "MdmLicenseRevoke",
+    "MdmLicenseRevoke[2]",
+    "MdmReset",
+    "MdmReset[2]",
+    "MdmUserRemove",
+    "MdmUserRemove[2]",
+    "MdmUserRevoke",
+    "MdmUserRevoke[2]",
     "Ghost"
    ],
    "single_api with every accepted prefix": {
@@ -2819,6 +3347,28 @@
     "CostSubmission[2]",
     "PayForQuality",
     "PayForQuality[2]",
+    "MdmBulkInsert",
+    "MdmBulkInsert[2]",
+    "MdmUserAdd",
+    "MdmUserAdd[2]",
+    "MdmUserAddBatch",
+    "MdmUserAddBatch[2]",
+    "MdmUserAddPayer",
+    "MdmUserAddPayer[2]",
+    "MdmUserAddProvider",
+    "MdmUserAddProvider[2]",
+    "MdmLicenseAdd",
+    "MdmLicenseAdd[2]",
+    "MdmLicenseRemove",
+    "MdmLicenseRemove[2]",
+    "MdmLicenseRevoke",
+    "MdmLicenseRevoke[2]",
+    "MdmReset",
+    "MdmReset[2]",
+    "MdmUserRemove",
+    "MdmUserRemove[2]",
+    "MdmUserRevoke",
+    "MdmUserRevoke[2]",
     "Ghost"
    ],
    "single_api with every accepted prefix": {
@@ -2938,6 +3488,28 @@
     "CostSubmission[2]",
     "PayForQuality",
     "PayForQuality[2]",
+    "MdmBulkInsert",
+    "MdmBulkInsert[2]",
+    "MdmUserAdd",
+    "MdmUserAdd[2]",
+    "MdmUserAddBatch",
+    "MdmUserAddBatch[2]",
+    "MdmUserAddPayer",
+    "MdmUserAddPayer[2]",
+    "MdmUserAddProvider",
+    "MdmUserAddProvider[2]",
+    "MdmLicenseAdd",
+    "MdmLicenseAdd[2]",
+    "MdmLicenseRemove",
+    "MdmLicenseRemove[2]",
+    "MdmLicenseRevoke",
+    "MdmLicenseRevoke[2]",
+    "MdmReset",
+    "MdmReset[2]",
+    "MdmUserRemove",
+    "MdmUserRemove[2]",
+    "MdmUserRevoke",
+    "MdmUserRevoke[2]",
     "Ghost"
    ],
    "single_api with every accepted prefix": {
@@ -3254,6 +3826,28 @@
     "CostSubmission[2]",
     "PayForQuality",
     "PayForQuality[2]",
+    "MdmBulkInsert",
+    "MdmBulkInsert[2]",
+    "MdmUserAdd",
+    "MdmUserAdd[2]",
+    "MdmUserAddBatch",
+    "MdmUserAddBatch[2]",
+    "MdmUserAddPayer",
+    "MdmUserAddPayer[2]",
+    "MdmUserAddProvider",
+    "MdmUserAddProvider[2]",
+    "MdmLicenseAdd",
+    "MdmLicenseAdd[2]",
+    "MdmLicenseRemove",
+    "MdmLicenseRemove[2]",
+    "MdmLicenseRevoke",
+    "MdmLicenseRevoke[2]",
+    "MdmReset",
+    "MdmReset[2]",
+    "MdmUserRemove",
+    "MdmUserRemove[2]",
+    "MdmUserRevoke",
+    "MdmUserRevoke[2]",
     "Ghost"
    ],
    "single_api with every accepted prefix": {
@@ -3608,6 +4202,28 @@
     "CostSubmission[2]",
     "PayForQuality",
     "PayForQuality[2]",
+    "MdmBulkInsert",
+    "MdmBulkInsert[2]",
+    "MdmUserAdd",
+    "MdmUserAdd[2]",
+    "MdmUserAddBatch",
+    "MdmUserAddBatch[2]",
+    "MdmUserAddPayer",
+    "MdmUserAddPayer[2]",
+    "MdmUserAddProvider",
+    "MdmUserAddProvider[2]",
+    "MdmLicenseAdd",
+    "MdmLicenseAdd[2]",
+    "MdmLicenseRemove",
+    "MdmLicenseRemove[2]",
+    "MdmLicenseRevoke",
+    "MdmLicenseRevoke[2]",
+    "MdmReset",
+    "MdmReset[2]",
+    "MdmUserRemove",
+    "MdmUserRemove[2]",
+    "MdmUserRevoke",
+    "MdmUserRevoke[2]",
     "Ghost"
    ],
    "single_api with every accepted prefix": {
@@ -3727,6 +4343,28 @@
     "CostSubmission[2]",
     "PayForQuality",
     "PayForQuality[2]",
+    "MdmBulkInsert",
+    "MdmBulkInsert[2]",
+    "MdmUserAdd",
+    "MdmUserAdd[2]",
+    "MdmUserAddBatch",
+    "MdmUserAddBatch[2]",
+    "MdmUserAddPayer",
+    "MdmUserAddPayer[2]",
+    "MdmUserAddProvider",
+    "MdmUserAddProvider[2]",
+    "MdmLicenseAdd",
+    "MdmLicenseAdd[2]",
+    "MdmLicenseRemove",
+    "MdmLicenseRemove[2]",
+    "MdmLicenseRevoke",
+    "MdmLicenseRevoke[2]",
+    "MdmReset",
+    "MdmReset[2]",
+    "MdmUserRemove",
+    "MdmUserRemove[2]",
+    "MdmUserRevoke",
+    "MdmUserRevoke[2]",
     "Ghost"
    ],
    "single_api with every accepted prefix": {
@@ -4217,6 +4855,28 @@
     "CostSubmission[2]",
     "PayForQuality",
     "PayForQuality[2]",
+    "MdmBulkInsert",
+    "MdmBulkInsert[2]",
+    "MdmUserAdd",
+    "MdmUserAdd[2]",
+    "MdmUserAddBatch",
+    "MdmUserAddBatch[2]",
+    "MdmUserAddPayer",
+    "MdmUserAddPayer[2]",
+    "MdmUserAddProvider",
+    "MdmUserAddProvider[2]",
+    "MdmLicenseAdd",
+    "MdmLicenseAdd[2]",
+    "MdmLicenseRemove",
+    "MdmLicenseRemove[2]",
+    "MdmLicenseRevoke",
+    "MdmLicenseRevoke[2]",
+    "MdmReset",
+    "MdmReset[2]",
+    "MdmUserRemove",
+    "MdmUserRemove[2]",
+    "MdmUserRevoke",
+    "MdmUserRevoke[2]",
     "Ghost"
    ],
    "single_api with every accepted prefix": {
@@ -5117,6 +5777,28 @@
     "CostSubmission[2]",
     "PayForQuality",
     "PayForQuality[2]",
+    "MdmBulkInsert",
+    "MdmBulkInsert[2]",
+    "MdmUserAdd",
+    "MdmUserAdd[2]",
+    "MdmUserAddBatch",
+    "MdmUserAddBatch[2]",
+    "MdmUserAddPayer",
+    "MdmUserAddPayer[2]",
+    "MdmUserAddProvider",
+    "MdmUserAddProvider[2]",
+    "MdmLicenseAdd",
+    "MdmLicenseAdd[2]",
+    "MdmLicenseRemove",
+    "MdmLicenseRemove[2]",
+    "MdmLicenseRevoke",
+    "MdmLicenseRevoke[2]",
+    "MdmReset",
+    "MdmReset[2]",
+    "MdmUserRemove",
+    "MdmUserRemove[2]",
+    "MdmUserRevoke",
+    "MdmUserRevoke[2]",
     "Ghost"
    ],
    "single_api with every accepted prefix": {
@@ -5225,6 +5907,28 @@
     "CostSubmission[2]",
     "PayForQuality",
     "PayForQuality[2]",
+    "MdmBulkInsert",
+    "MdmBulkInsert[2]",
+    "MdmUserAdd",
+    "MdmUserAdd[2]",
+    "MdmUserAddBatch",
+    "MdmUserAddBatch[2]",
+    "MdmUserAddPayer",
+    "MdmUserAddPayer[2]",
+    "MdmUserAddProvider",
+    "MdmUserAddProvider[2]",
+    "MdmLicenseAdd",
+    "MdmLicenseAdd[2]",
+    "MdmLicenseRemove",
+    "MdmLicenseRemove[2]",
+    "MdmLicenseRevoke",
+    "MdmLicenseRevoke[2]",
+    "MdmReset",
+    "MdmReset[2]",
+    "MdmUserRemove",
+    "MdmUserRemove[2]",
+    "MdmUserRevoke",
+    "MdmUserRevoke[2]",
     "Ghost"
    ],
    "single_api with every accepted prefix": {
@@ -5333,6 +6037,28 @@
     "CostSubmission[2]",
     "PayForQuality",
     "PayForQuality[2]",
+    "MdmBulkInsert",
+    "MdmBulkInsert[2]",
+    "MdmUserAdd",
+    "MdmUserAdd[2]",
+    "MdmUserAddBatch",
+    "MdmUserAddBatch[2]",
+    "MdmUserAddPayer",
+    "MdmUserAddPayer[2]",
+    "MdmUserAddProvider",
+    "MdmUserAddProvider[2]",
+    "MdmLicenseAdd",
+    "MdmLicenseAdd[2]",
+    "MdmLicenseRemove",
+    "MdmLicenseRemove[2]",
+    "MdmLicenseRevoke",
+    "MdmLicenseRevoke[2]",
+    "MdmReset",
+    "MdmReset[2]",
+    "MdmUserRemove",
+    "MdmUserRemove[2]",
+    "MdmUserRevoke",
+    "MdmUserRevoke[2]",
     "Ghost"
    ],
    "single_api with every accepted prefix": {
@@ -5441,6 +6167,28 @@
     "CostSubmission[2]",
     "PayForQuality",
     "PayForQuality[2]",
+    "MdmBulkInsert",
+    "MdmBulkInsert[2]",
+    "MdmUserAdd",
+    "MdmUserAdd[2]",
+    "MdmUserAddBatch",
+    "MdmUserAddBatch[2]",
+    "MdmUserAddPayer",
+    "MdmUserAddPayer[2]",
+    "MdmUserAddProvider",
+    "MdmUserAddProvider[2]",
+    "MdmLicenseAdd",
+    "MdmLicenseAdd[2]",
+    "MdmLicenseRemove",
+    "MdmLicenseRemove[2]",
+    "MdmLicenseRevoke",
+    "MdmLicenseRevoke[2]",
+    "MdmReset",
+    "MdmReset[2]",
+    "MdmUserRemove",
+    "MdmUserRemove[2]",
+    "MdmUserRevoke",
+    "MdmUserRevoke[2]",
     "Ghost"
    ],
    "single_api with every accepted prefix": {
@@ -5549,6 +6297,28 @@
     "CostSubmission[2]",
     "PayForQuality",
     "PayForQuality[2]",
+    "MdmBulkInsert",
+    "MdmBulkInsert[2]",
+    "MdmUserAdd",
+    "MdmUserAdd[2]",
+    "MdmUserAddBatch",
+    "MdmUserAddBatch[2]",
+    "MdmUserAddPayer",
+    "MdmUserAddPayer[2]",
+    "MdmUserAddProvider",
+    "MdmUserAddProvider[2]",
+    "MdmLicenseAdd",
+    "MdmLicenseAdd[2]",
+    "MdmLicenseRemove",
+    "MdmLicenseRemove[2]",
+    "MdmLicenseRevoke",
+    "MdmLicenseRevoke[2]",
+    "MdmReset",
+    "MdmReset[2]",
+    "MdmUserRemove",
+    "MdmUserRemove[2]",
+    "MdmUserRevoke",
+    "MdmUserRevoke[2]",
     "Ghost"
    ],
    "single_api with every accepted prefix": {
@@ -5657,6 +6427,28 @@
     "CostSubmission[2]",
     "PayForQuality",
     "PayForQuality[2]",
+    "MdmBulkInsert",
+    "MdmBulkInsert[2]",
+    "MdmUserAdd",
+    "MdmUserAdd[2]",
+    "MdmUserAddBatch",
+    "MdmUserAddBatch[2]",
+    "MdmUserAddPayer",
+    "MdmUserAddPayer[2]",
+    "MdmUserAddProvider",
+    "MdmUserAddProvider[2]",
+    "MdmLicenseAdd",
+    "MdmLicenseAdd[2]",
+    "MdmLicenseRemove",
+    "MdmLicenseRemove[2]",
+    "MdmLicenseRevoke",
+    "MdmLicenseRevoke[2]",
+    "MdmReset",
+    "MdmReset[2]",
+    "MdmUserRemove",
+    "MdmUserRemove[2]",
+    "MdmUserRevoke",
+    "MdmUserRevoke[2]",
     "Ghost"
    ],
    "single_api with every accepted prefix": {
@@ -5959,6 +6751,28 @@
     "CostSubmission[2]",
     "PayForQuality",
     "PayForQuality[2]",
+    "MdmBulkInsert",
+    "MdmBulkInsert[2]",
+    "MdmUserAdd",
+    "MdmUserAdd[2]",
+    "MdmUserAddBatch",
+    "MdmUserAddBatch[2]",
+    "MdmUserAddPayer",
+    "MdmUserAddPayer[2]",
+    "MdmUserAddProvider",
+    "MdmUserAddProvider[2]",
+    "MdmLicenseAdd",
+    "MdmLicenseAdd[2]",
+    "MdmLicenseRemove",
+    "MdmLicenseRemove[2]",
+    "MdmLicenseRevoke",
+    "MdmLicenseRevoke[2]",
+    "MdmReset",
+    "MdmReset[2]",
+    "MdmUserRemove",
+    "MdmUserRemove[2]",
+    "MdmUserRevoke",
+    "MdmUserRevoke[2]",
     "Ghost"
    ],
    "single_api with every accepted prefix": {
@@ -6078,6 +6892,28 @@
     "CostSubmission[2]",
     "PayForQuality",
     "PayForQuality[2]",
+    "MdmBulkInsert",
+    "MdmBulkInsert[2]",
+    "MdmUserAdd",
+    "MdmUserAdd[2]",
+    "MdmUserAddBatch",
+    "MdmUserAddBatch[2]",
+    "MdmUserAddPayer",
+    "MdmUserAddPayer[2]",
+    "MdmUserAddProvider",
+    "MdmUserAddProvider[2]",
+    "MdmLicenseAdd",
+    "MdmLicenseAdd[2]",
+    "MdmLicenseRemove",
+    "MdmLicenseRemove[2]",
+    "MdmLicenseRevoke",
+    "MdmLicenseRevoke[2]",
+    "MdmReset",
+    "MdmReset[2]",
+    "MdmUserRemove",
+    "MdmUserRemove[2]",
+    "MdmUserRevoke",
+    "MdmUserRevoke[2]",
     "Ghost"
    ],
    "single_api with every accepted prefix": {
@@ -6197,6 +7033,28 @@
     "CostSubmission[2]",
     "PayForQuality",
     "PayForQuality[2]",
+    "MdmBulkInsert",
+    "MdmBulkInsert[2]",
+    "MdmUserAdd",
+    "MdmUserAdd[2]",
+    "MdmUserAddBatch",
+    "MdmUserAddBatch[2]",
+    "MdmUserAddPayer",
+    "MdmUserAddPayer[2]",
+    "MdmUserAddProvider",
+    "MdmUserAddProvider[2]",
+    "MdmLicenseAdd",
+    "MdmLicenseAdd[2]",
+    "MdmLicenseRemove",
+    "MdmLicenseRemove[2]",
+    "MdmLicenseRevoke",
+    "MdmLicenseRevoke[2]",
+    "MdmReset",
+    "MdmReset[2]",
+    "MdmUserRemove",
+    "MdmUserRemove[2]",
+    "MdmUserRevoke",
+    "MdmUserRevoke[2]",
     "Ghost"
    ],
    "single_api with every accepted prefix": {
@@ -6327,6 +7185,28 @@
     "CostSubmission[2]",
     "PayForQuality",
     "PayForQuality[2]",
+    "MdmBulkInsert",
+    "MdmBulkInsert[2]",
+    "MdmUserAdd",
+    "MdmUserAdd[2]",
+    "MdmUserAddBatch",
+    "MdmUserAddBatch[2]",
+    "MdmUserAddPayer",
+    "MdmUserAddPayer[2]",
+    "MdmUserAddProvider",
+    "MdmUserAddProvider[2]",
+    "MdmLicenseAdd",
+    "MdmLicenseAdd[2]",
+    "MdmLicenseRemove",
+    "MdmLicenseRemove[2]",
+    "MdmLicenseRevoke",
+    "MdmLicenseRevoke[2]",
+    "MdmReset",
+    "MdmReset[2]",
+    "MdmUserRemove",
+    "MdmUserRemove[2]",
+    "MdmUserRevoke",
+    "MdmUserRevoke[2]",
     "Ghost"
    ],
    "single_api with every accepted prefix": {
@@ -6749,6 +7629,28 @@
     "CostSubmission[2]",
     "PayForQuality",
     "PayForQuality[2]",
+    "MdmBulkInsert",
+    "MdmBulkInsert[2]",
+    "MdmUserAdd",
+    "MdmUserAdd[2]",
+    "MdmUserAddBatch",
+    "MdmUserAddBatch[2]",
+    "MdmUserAddPayer",
+    "MdmUserAddPayer[2]",
+    "MdmUserAddProvider",
+    "MdmUserAddProvider[2]",
+    "MdmLicenseAdd",
+    "MdmLicenseAdd[2]",
+    "MdmLicenseRemove",
+    "MdmLicenseRemove[2]",
+    "MdmLicenseRevoke",
+    "MdmLicenseRevoke[2]",
+    "MdmReset",
+    "MdmReset[2]",
+    "MdmUserRemove",
+    "MdmUserRemove[2]",
+    "MdmUserRevoke",
+    "MdmUserRevoke[2]",
     "Ghost"
    ],
    "full_scenario with every accepted prefix": {
@@ -6802,6 +7704,28 @@
     "CostSubmission[2]",
     "PayForQuality",
     "PayForQuality[2]",
+    "MdmBulkInsert",
+    "MdmBulkInsert[2]",
+    "MdmUserAdd",
+    "MdmUserAdd[2]",
+    "MdmUserAddBatch",
+    "MdmUserAddBatch[2]",
+    "MdmUserAddPayer",
+    "MdmUserAddPayer[2]",
+    "MdmUserAddProvider",
+    "MdmUserAddProvider[2]",
+    "MdmLicenseAdd",
+    "MdmLicenseAdd[2]",
+    "MdmLicenseRemove",
+    "MdmLicenseRemove[2]",
+    "MdmLicenseRevoke",
+    "MdmLicenseRevoke[2]",
+    "MdmReset",
+    "MdmReset[2]",
+    "MdmUserRemove",
+    "MdmUserRemove[2]",
+    "MdmUserRevoke",
+    "MdmUserRevoke[2]",
     "Ghost"
    ],
    "single_api with every accepted prefix": {
@@ -6815,6 +7739,2135 @@
      "template": "T1",
      "template_flow": [
       "PayForQuality=T1"
+     ]
+    }
+   }
+  },
+  "mdm bulk users insert": {
+   "class": "MdmBulkUsersInsert",
+   "full_scenario": {
+    "events": [
+     "step 'Get mdm bulk users insert request'",
+     "template 'mdm bulk users insert' variables=None live_data='Row.value=1' => T1",
+     "send SendMdmBulkUsersInsert template=T1 live_data='L1' system=NEW_SYSTEM => R1"
+    ],
+    "returns": {
+     "response": "R1",
+     "template": "T1",
+     "template_flow": [
+      "MdmBulkInsert=T1"
+     ]
+    }
+   },
+   "full_scenario accepted precondition prefixes": [
+    "PersonRegister",
+    "PersonRegister[2]",
+    "PriorRequest",
+    "PriorRequest[2]",
+    "PriorAuthorization",
+    "PriorAuthorization[2]",
+    "ClaimSubmission",
+    "ClaimSubmission[2]",
+    "RemittanceAdvice",
+    "RemittanceAdvice[2]",
+    "ClaimChecker",
+    "ClaimChecker[2]",
+    "ClaimCheckerNoRemittance",
+    "ClaimCheckerNoRemittance[2]",
+    "ClaimCheckerSelfPay",
+    "ClaimCheckerSelfPay[2]",
+    "RemittanceAdviceTkbk",
+    "RemittanceAdviceTkbk[2]",
+    "CostSubmission",
+    "CostSubmission[2]",
+    "PayForQuality",
+    "PayForQuality[2]",
+    "MdmBulkInsert",
+    "MdmBulkInsert[2]",
+    "MdmUserAdd",
+    "MdmUserAdd[2]",
+    "MdmUserAddBatch",
+    "MdmUserAddBatch[2]",
+    "MdmUserAddPayer",
+    "MdmUserAddPayer[2]",
+    "MdmUserAddProvider",
+    "MdmUserAddProvider[2]",
+    "MdmLicenseAdd",
+    "MdmLicenseAdd[2]",
+    "MdmLicenseRemove",
+    "MdmLicenseRemove[2]",
+    "MdmLicenseRevoke",
+    "MdmLicenseRevoke[2]",
+    "MdmReset",
+    "MdmReset[2]",
+    "MdmUserRemove",
+    "MdmUserRemove[2]",
+    "MdmUserRevoke",
+    "MdmUserRevoke[2]",
+    "Ghost"
+   ],
+   "full_scenario with every accepted prefix": {
+    "events": [
+     "step 'Get mdm bulk users insert request'",
+     "template 'mdm bulk users insert' variables=None live_data='Row.value=1' => T1",
+     "send SendMdmBulkUsersInsert template=T1 live_data='L1' system=NEW_SYSTEM => R1"
+    ],
+    "returns": {
+     "response": "R1",
+     "template": "T1",
+     "template_flow": [
+      "MdmBulkInsert=T1"
+     ]
+    }
+   },
+   "single_api": {
+    "events": [
+     "step 'Get mdm bulk users insert request'",
+     "template 'mdm bulk users insert' variables=None live_data='Row.value=1' => T1",
+     "send SendMdmBulkUsersInsert template=T1 live_data='L1' system=NEW_SYSTEM => R1"
+    ],
+    "returns": {
+     "response": "R1",
+     "template": "T1",
+     "template_flow": [
+      "MdmBulkInsert=T1"
+     ]
+    }
+   },
+   "single_api accepted precondition prefixes": [
+    "PersonRegister",
+    "PersonRegister[2]",
+    "PriorRequest",
+    "PriorRequest[2]",
+    "PriorAuthorization",
+    "PriorAuthorization[2]",
+    "ClaimSubmission",
+    "ClaimSubmission[2]",
+    "RemittanceAdvice",
+    "RemittanceAdvice[2]",
+    "ClaimChecker",
+    "ClaimChecker[2]",
+    "ClaimCheckerNoRemittance",
+    "ClaimCheckerNoRemittance[2]",
+    "ClaimCheckerSelfPay",
+    "ClaimCheckerSelfPay[2]",
+    "RemittanceAdviceTkbk",
+    "RemittanceAdviceTkbk[2]",
+    "CostSubmission",
+    "CostSubmission[2]",
+    "PayForQuality",
+    "PayForQuality[2]",
+    "MdmBulkInsert",
+    "MdmBulkInsert[2]",
+    "MdmUserAdd",
+    "MdmUserAdd[2]",
+    "MdmUserAddBatch",
+    "MdmUserAddBatch[2]",
+    "MdmUserAddPayer",
+    "MdmUserAddPayer[2]",
+    "MdmUserAddProvider",
+    "MdmUserAddProvider[2]",
+    "MdmLicenseAdd",
+    "MdmLicenseAdd[2]",
+    "MdmLicenseRemove",
+    "MdmLicenseRemove[2]",
+    "MdmLicenseRevoke",
+    "MdmLicenseRevoke[2]",
+    "MdmReset",
+    "MdmReset[2]",
+    "MdmUserRemove",
+    "MdmUserRemove[2]",
+    "MdmUserRevoke",
+    "MdmUserRevoke[2]",
+    "Ghost"
+   ],
+   "single_api with every accepted prefix": {
+    "events": [
+     "step 'Get mdm bulk users insert request'",
+     "template 'mdm bulk users insert' variables=None live_data='Row.value=1' => T1",
+     "send SendMdmBulkUsersInsert template=T1 live_data='L1' system=NEW_SYSTEM => R1"
+    ],
+    "returns": {
+     "response": "R1",
+     "template": "T1",
+     "template_flow": [
+      "MdmBulkInsert=T1"
+     ]
+    }
+   }
+  },
+  "mdm useradd": {
+   "class": "MdmUserAdd",
+   "full_scenario": {
+    "events": [
+     "step 'Get mdm useradd request'",
+     "template 'mdm useradd' variables=None live_data='Row.value=1' => T1",
+     "send SendMdmUserAdd template=T1 live_data='L1' system=NEW_SYSTEM => R1"
+    ],
+    "returns": {
+     "response": "R1",
+     "template": "T1",
+     "template_flow": [
+      "MdmUserAdd=T1"
+     ]
+    }
+   },
+   "full_scenario accepted precondition prefixes": [
+    "PersonRegister",
+    "PersonRegister[2]",
+    "PriorRequest",
+    "PriorRequest[2]",
+    "PriorAuthorization",
+    "PriorAuthorization[2]",
+    "ClaimSubmission",
+    "ClaimSubmission[2]",
+    "RemittanceAdvice",
+    "RemittanceAdvice[2]",
+    "ClaimChecker",
+    "ClaimChecker[2]",
+    "ClaimCheckerNoRemittance",
+    "ClaimCheckerNoRemittance[2]",
+    "ClaimCheckerSelfPay",
+    "ClaimCheckerSelfPay[2]",
+    "RemittanceAdviceTkbk",
+    "RemittanceAdviceTkbk[2]",
+    "CostSubmission",
+    "CostSubmission[2]",
+    "PayForQuality",
+    "PayForQuality[2]",
+    "MdmBulkInsert",
+    "MdmBulkInsert[2]",
+    "MdmUserAdd",
+    "MdmUserAdd[2]",
+    "MdmUserAddBatch",
+    "MdmUserAddBatch[2]",
+    "MdmUserAddPayer",
+    "MdmUserAddPayer[2]",
+    "MdmUserAddProvider",
+    "MdmUserAddProvider[2]",
+    "MdmLicenseAdd",
+    "MdmLicenseAdd[2]",
+    "MdmLicenseRemove",
+    "MdmLicenseRemove[2]",
+    "MdmLicenseRevoke",
+    "MdmLicenseRevoke[2]",
+    "MdmReset",
+    "MdmReset[2]",
+    "MdmUserRemove",
+    "MdmUserRemove[2]",
+    "MdmUserRevoke",
+    "MdmUserRevoke[2]",
+    "Ghost"
+   ],
+   "full_scenario with every accepted prefix": {
+    "events": [
+     "step 'Get mdm useradd request'",
+     "template 'mdm useradd' variables=None live_data='Row.value=1' => T1",
+     "send SendMdmUserAdd template=T1 live_data='L1' system=NEW_SYSTEM => R1"
+    ],
+    "returns": {
+     "response": "R1",
+     "template": "T1",
+     "template_flow": [
+      "MdmUserAdd=T1"
+     ]
+    }
+   },
+   "single_api": {
+    "events": [
+     "step 'Get mdm useradd request'",
+     "template 'mdm useradd' variables=None live_data='Row.value=1' => T1",
+     "send SendMdmUserAdd template=T1 live_data='L1' system=NEW_SYSTEM => R1"
+    ],
+    "returns": {
+     "response": "R1",
+     "template": "T1",
+     "template_flow": [
+      "MdmUserAdd=T1"
+     ]
+    }
+   },
+   "single_api accepted precondition prefixes": [
+    "PersonRegister",
+    "PersonRegister[2]",
+    "PriorRequest",
+    "PriorRequest[2]",
+    "PriorAuthorization",
+    "PriorAuthorization[2]",
+    "ClaimSubmission",
+    "ClaimSubmission[2]",
+    "RemittanceAdvice",
+    "RemittanceAdvice[2]",
+    "ClaimChecker",
+    "ClaimChecker[2]",
+    "ClaimCheckerNoRemittance",
+    "ClaimCheckerNoRemittance[2]",
+    "ClaimCheckerSelfPay",
+    "ClaimCheckerSelfPay[2]",
+    "RemittanceAdviceTkbk",
+    "RemittanceAdviceTkbk[2]",
+    "CostSubmission",
+    "CostSubmission[2]",
+    "PayForQuality",
+    "PayForQuality[2]",
+    "MdmBulkInsert",
+    "MdmBulkInsert[2]",
+    "MdmUserAdd",
+    "MdmUserAdd[2]",
+    "MdmUserAddBatch",
+    "MdmUserAddBatch[2]",
+    "MdmUserAddPayer",
+    "MdmUserAddPayer[2]",
+    "MdmUserAddProvider",
+    "MdmUserAddProvider[2]",
+    "MdmLicenseAdd",
+    "MdmLicenseAdd[2]",
+    "MdmLicenseRemove",
+    "MdmLicenseRemove[2]",
+    "MdmLicenseRevoke",
+    "MdmLicenseRevoke[2]",
+    "MdmReset",
+    "MdmReset[2]",
+    "MdmUserRemove",
+    "MdmUserRemove[2]",
+    "MdmUserRevoke",
+    "MdmUserRevoke[2]",
+    "Ghost"
+   ],
+   "single_api with every accepted prefix": {
+    "events": [
+     "step 'Get mdm useradd request'",
+     "template 'mdm useradd' variables=None live_data='Row.value=1' => T1",
+     "send SendMdmUserAdd template=T1 live_data='L1' system=NEW_SYSTEM => R1"
+    ],
+    "returns": {
+     "response": "R1",
+     "template": "T1",
+     "template_flow": [
+      "MdmUserAdd=T1"
+     ]
+    }
+   }
+  },
+  "mdm useradd batch": {
+   "class": "MdmUserAddBatch",
+   "full_scenario": {
+    "events": [
+     "step 'Get mdm useradd batch request'",
+     "template 'mdm useradd batch' variables=None live_data='Row.value=1' => T1",
+     "send SendMdmUserAdd template=T1 live_data='L1' system=NEW_SYSTEM => R1"
+    ],
+    "returns": {
+     "response": "R1",
+     "template": "T1",
+     "template_flow": [
+      "MdmUserAddBatch=T1"
+     ]
+    }
+   },
+   "full_scenario accepted precondition prefixes": [
+    "PersonRegister",
+    "PersonRegister[2]",
+    "PriorRequest",
+    "PriorRequest[2]",
+    "PriorAuthorization",
+    "PriorAuthorization[2]",
+    "ClaimSubmission",
+    "ClaimSubmission[2]",
+    "RemittanceAdvice",
+    "RemittanceAdvice[2]",
+    "ClaimChecker",
+    "ClaimChecker[2]",
+    "ClaimCheckerNoRemittance",
+    "ClaimCheckerNoRemittance[2]",
+    "ClaimCheckerSelfPay",
+    "ClaimCheckerSelfPay[2]",
+    "RemittanceAdviceTkbk",
+    "RemittanceAdviceTkbk[2]",
+    "CostSubmission",
+    "CostSubmission[2]",
+    "PayForQuality",
+    "PayForQuality[2]",
+    "MdmBulkInsert",
+    "MdmBulkInsert[2]",
+    "MdmUserAdd",
+    "MdmUserAdd[2]",
+    "MdmUserAddBatch",
+    "MdmUserAddBatch[2]",
+    "MdmUserAddPayer",
+    "MdmUserAddPayer[2]",
+    "MdmUserAddProvider",
+    "MdmUserAddProvider[2]",
+    "MdmLicenseAdd",
+    "MdmLicenseAdd[2]",
+    "MdmLicenseRemove",
+    "MdmLicenseRemove[2]",
+    "MdmLicenseRevoke",
+    "MdmLicenseRevoke[2]",
+    "MdmReset",
+    "MdmReset[2]",
+    "MdmUserRemove",
+    "MdmUserRemove[2]",
+    "MdmUserRevoke",
+    "MdmUserRevoke[2]",
+    "Ghost"
+   ],
+   "full_scenario with every accepted prefix": {
+    "events": [
+     "step 'Get mdm useradd batch request'",
+     "template 'mdm useradd batch' variables=None live_data='Row.value=1' => T1",
+     "send SendMdmUserAdd template=T1 live_data='L1' system=NEW_SYSTEM => R1"
+    ],
+    "returns": {
+     "response": "R1",
+     "template": "T1",
+     "template_flow": [
+      "MdmUserAddBatch=T1"
+     ]
+    }
+   },
+   "single_api": {
+    "events": [
+     "step 'Get mdm useradd batch request'",
+     "template 'mdm useradd batch' variables=None live_data='Row.value=1' => T1",
+     "send SendMdmUserAdd template=T1 live_data='L1' system=NEW_SYSTEM => R1"
+    ],
+    "returns": {
+     "response": "R1",
+     "template": "T1",
+     "template_flow": [
+      "MdmUserAddBatch=T1"
+     ]
+    }
+   },
+   "single_api accepted precondition prefixes": [
+    "PersonRegister",
+    "PersonRegister[2]",
+    "PriorRequest",
+    "PriorRequest[2]",
+    "PriorAuthorization",
+    "PriorAuthorization[2]",
+    "ClaimSubmission",
+    "ClaimSubmission[2]",
+    "RemittanceAdvice",
+    "RemittanceAdvice[2]",
+    "ClaimChecker",
+    "ClaimChecker[2]",
+    "ClaimCheckerNoRemittance",
+    "ClaimCheckerNoRemittance[2]",
+    "ClaimCheckerSelfPay",
+    "ClaimCheckerSelfPay[2]",
+    "RemittanceAdviceTkbk",
+    "RemittanceAdviceTkbk[2]",
+    "CostSubmission",
+    "CostSubmission[2]",
+    "PayForQuality",
+    "PayForQuality[2]",
+    "MdmBulkInsert",
+    "MdmBulkInsert[2]",
+    "MdmUserAdd",
+    "MdmUserAdd[2]",
+    "MdmUserAddBatch",
+    "MdmUserAddBatch[2]",
+    "MdmUserAddPayer",
+    "MdmUserAddPayer[2]",
+    "MdmUserAddProvider",
+    "MdmUserAddProvider[2]",
+    "MdmLicenseAdd",
+    "MdmLicenseAdd[2]",
+    "MdmLicenseRemove",
+    "MdmLicenseRemove[2]",
+    "MdmLicenseRevoke",
+    "MdmLicenseRevoke[2]",
+    "MdmReset",
+    "MdmReset[2]",
+    "MdmUserRemove",
+    "MdmUserRemove[2]",
+    "MdmUserRevoke",
+    "MdmUserRevoke[2]",
+    "Ghost"
+   ],
+   "single_api with every accepted prefix": {
+    "events": [
+     "step 'Get mdm useradd batch request'",
+     "template 'mdm useradd batch' variables=None live_data='Row.value=1' => T1",
+     "send SendMdmUserAdd template=T1 live_data='L1' system=NEW_SYSTEM => R1"
+    ],
+    "returns": {
+     "response": "R1",
+     "template": "T1",
+     "template_flow": [
+      "MdmUserAddBatch=T1"
+     ]
+    }
+   }
+  },
+  "mdm useradd payer": {
+   "class": "MdmUserAddPayer",
+   "full_scenario": {
+    "events": [
+     "step 'Get mdm useradd payer request'",
+     "template 'mdm useradd payer' variables=None live_data='Row.value=1' => T1",
+     "send SendMdmUserAdd template=T1 live_data='L1' system=NEW_SYSTEM => R1"
+    ],
+    "returns": {
+     "response": "R1",
+     "template": "T1",
+     "template_flow": [
+      "MdmUserAddPayer=T1"
+     ]
+    }
+   },
+   "full_scenario accepted precondition prefixes": [
+    "PersonRegister",
+    "PersonRegister[2]",
+    "PriorRequest",
+    "PriorRequest[2]",
+    "PriorAuthorization",
+    "PriorAuthorization[2]",
+    "ClaimSubmission",
+    "ClaimSubmission[2]",
+    "RemittanceAdvice",
+    "RemittanceAdvice[2]",
+    "ClaimChecker",
+    "ClaimChecker[2]",
+    "ClaimCheckerNoRemittance",
+    "ClaimCheckerNoRemittance[2]",
+    "ClaimCheckerSelfPay",
+    "ClaimCheckerSelfPay[2]",
+    "RemittanceAdviceTkbk",
+    "RemittanceAdviceTkbk[2]",
+    "CostSubmission",
+    "CostSubmission[2]",
+    "PayForQuality",
+    "PayForQuality[2]",
+    "MdmBulkInsert",
+    "MdmBulkInsert[2]",
+    "MdmUserAdd",
+    "MdmUserAdd[2]",
+    "MdmUserAddBatch",
+    "MdmUserAddBatch[2]",
+    "MdmUserAddPayer",
+    "MdmUserAddPayer[2]",
+    "MdmUserAddProvider",
+    "MdmUserAddProvider[2]",
+    "MdmLicenseAdd",
+    "MdmLicenseAdd[2]",
+    "MdmLicenseRemove",
+    "MdmLicenseRemove[2]",
+    "MdmLicenseRevoke",
+    "MdmLicenseRevoke[2]",
+    "MdmReset",
+    "MdmReset[2]",
+    "MdmUserRemove",
+    "MdmUserRemove[2]",
+    "MdmUserRevoke",
+    "MdmUserRevoke[2]",
+    "Ghost"
+   ],
+   "full_scenario with every accepted prefix": {
+    "events": [
+     "step 'Get mdm useradd payer request'",
+     "template 'mdm useradd payer' variables=None live_data='Row.value=1' => T1",
+     "send SendMdmUserAdd template=T1 live_data='L1' system=NEW_SYSTEM => R1"
+    ],
+    "returns": {
+     "response": "R1",
+     "template": "T1",
+     "template_flow": [
+      "MdmUserAddPayer=T1"
+     ]
+    }
+   },
+   "single_api": {
+    "events": [
+     "step 'Get mdm useradd payer request'",
+     "template 'mdm useradd payer' variables=None live_data='Row.value=1' => T1",
+     "send SendMdmUserAdd template=T1 live_data='L1' system=NEW_SYSTEM => R1"
+    ],
+    "returns": {
+     "response": "R1",
+     "template": "T1",
+     "template_flow": [
+      "MdmUserAddPayer=T1"
+     ]
+    }
+   },
+   "single_api accepted precondition prefixes": [
+    "PersonRegister",
+    "PersonRegister[2]",
+    "PriorRequest",
+    "PriorRequest[2]",
+    "PriorAuthorization",
+    "PriorAuthorization[2]",
+    "ClaimSubmission",
+    "ClaimSubmission[2]",
+    "RemittanceAdvice",
+    "RemittanceAdvice[2]",
+    "ClaimChecker",
+    "ClaimChecker[2]",
+    "ClaimCheckerNoRemittance",
+    "ClaimCheckerNoRemittance[2]",
+    "ClaimCheckerSelfPay",
+    "ClaimCheckerSelfPay[2]",
+    "RemittanceAdviceTkbk",
+    "RemittanceAdviceTkbk[2]",
+    "CostSubmission",
+    "CostSubmission[2]",
+    "PayForQuality",
+    "PayForQuality[2]",
+    "MdmBulkInsert",
+    "MdmBulkInsert[2]",
+    "MdmUserAdd",
+    "MdmUserAdd[2]",
+    "MdmUserAddBatch",
+    "MdmUserAddBatch[2]",
+    "MdmUserAddPayer",
+    "MdmUserAddPayer[2]",
+    "MdmUserAddProvider",
+    "MdmUserAddProvider[2]",
+    "MdmLicenseAdd",
+    "MdmLicenseAdd[2]",
+    "MdmLicenseRemove",
+    "MdmLicenseRemove[2]",
+    "MdmLicenseRevoke",
+    "MdmLicenseRevoke[2]",
+    "MdmReset",
+    "MdmReset[2]",
+    "MdmUserRemove",
+    "MdmUserRemove[2]",
+    "MdmUserRevoke",
+    "MdmUserRevoke[2]",
+    "Ghost"
+   ],
+   "single_api with every accepted prefix": {
+    "events": [
+     "step 'Get mdm useradd payer request'",
+     "template 'mdm useradd payer' variables=None live_data='Row.value=1' => T1",
+     "send SendMdmUserAdd template=T1 live_data='L1' system=NEW_SYSTEM => R1"
+    ],
+    "returns": {
+     "response": "R1",
+     "template": "T1",
+     "template_flow": [
+      "MdmUserAddPayer=T1"
+     ]
+    }
+   }
+  },
+  "mdm useradd provider": {
+   "class": "MdmUserAddProvider",
+   "full_scenario": {
+    "events": [
+     "step 'Get mdm useradd provider request'",
+     "template 'mdm useradd provider' variables=None live_data='Row.value=1' => T1",
+     "send SendMdmUserAdd template=T1 live_data='L1' system=NEW_SYSTEM => R1"
+    ],
+    "returns": {
+     "response": "R1",
+     "template": "T1",
+     "template_flow": [
+      "MdmUserAddProvider=T1"
+     ]
+    }
+   },
+   "full_scenario accepted precondition prefixes": [
+    "PersonRegister",
+    "PersonRegister[2]",
+    "PriorRequest",
+    "PriorRequest[2]",
+    "PriorAuthorization",
+    "PriorAuthorization[2]",
+    "ClaimSubmission",
+    "ClaimSubmission[2]",
+    "RemittanceAdvice",
+    "RemittanceAdvice[2]",
+    "ClaimChecker",
+    "ClaimChecker[2]",
+    "ClaimCheckerNoRemittance",
+    "ClaimCheckerNoRemittance[2]",
+    "ClaimCheckerSelfPay",
+    "ClaimCheckerSelfPay[2]",
+    "RemittanceAdviceTkbk",
+    "RemittanceAdviceTkbk[2]",
+    "CostSubmission",
+    "CostSubmission[2]",
+    "PayForQuality",
+    "PayForQuality[2]",
+    "MdmBulkInsert",
+    "MdmBulkInsert[2]",
+    "MdmUserAdd",
+    "MdmUserAdd[2]",
+    "MdmUserAddBatch",
+    "MdmUserAddBatch[2]",
+    "MdmUserAddPayer",
+    "MdmUserAddPayer[2]",
+    "MdmUserAddProvider",
+    "MdmUserAddProvider[2]",
+    "MdmLicenseAdd",
+    "MdmLicenseAdd[2]",
+    "MdmLicenseRemove",
+    "MdmLicenseRemove[2]",
+    "MdmLicenseRevoke",
+    "MdmLicenseRevoke[2]",
+    "MdmReset",
+    "MdmReset[2]",
+    "MdmUserRemove",
+    "MdmUserRemove[2]",
+    "MdmUserRevoke",
+    "MdmUserRevoke[2]",
+    "Ghost"
+   ],
+   "full_scenario with every accepted prefix": {
+    "events": [
+     "step 'Get mdm useradd provider request'",
+     "template 'mdm useradd provider' variables=None live_data='Row.value=1' => T1",
+     "send SendMdmUserAdd template=T1 live_data='L1' system=NEW_SYSTEM => R1"
+    ],
+    "returns": {
+     "response": "R1",
+     "template": "T1",
+     "template_flow": [
+      "MdmUserAddProvider=T1"
+     ]
+    }
+   },
+   "single_api": {
+    "events": [
+     "step 'Get mdm useradd provider request'",
+     "template 'mdm useradd provider' variables=None live_data='Row.value=1' => T1",
+     "send SendMdmUserAdd template=T1 live_data='L1' system=NEW_SYSTEM => R1"
+    ],
+    "returns": {
+     "response": "R1",
+     "template": "T1",
+     "template_flow": [
+      "MdmUserAddProvider=T1"
+     ]
+    }
+   },
+   "single_api accepted precondition prefixes": [
+    "PersonRegister",
+    "PersonRegister[2]",
+    "PriorRequest",
+    "PriorRequest[2]",
+    "PriorAuthorization",
+    "PriorAuthorization[2]",
+    "ClaimSubmission",
+    "ClaimSubmission[2]",
+    "RemittanceAdvice",
+    "RemittanceAdvice[2]",
+    "ClaimChecker",
+    "ClaimChecker[2]",
+    "ClaimCheckerNoRemittance",
+    "ClaimCheckerNoRemittance[2]",
+    "ClaimCheckerSelfPay",
+    "ClaimCheckerSelfPay[2]",
+    "RemittanceAdviceTkbk",
+    "RemittanceAdviceTkbk[2]",
+    "CostSubmission",
+    "CostSubmission[2]",
+    "PayForQuality",
+    "PayForQuality[2]",
+    "MdmBulkInsert",
+    "MdmBulkInsert[2]",
+    "MdmUserAdd",
+    "MdmUserAdd[2]",
+    "MdmUserAddBatch",
+    "MdmUserAddBatch[2]",
+    "MdmUserAddPayer",
+    "MdmUserAddPayer[2]",
+    "MdmUserAddProvider",
+    "MdmUserAddProvider[2]",
+    "MdmLicenseAdd",
+    "MdmLicenseAdd[2]",
+    "MdmLicenseRemove",
+    "MdmLicenseRemove[2]",
+    "MdmLicenseRevoke",
+    "MdmLicenseRevoke[2]",
+    "MdmReset",
+    "MdmReset[2]",
+    "MdmUserRemove",
+    "MdmUserRemove[2]",
+    "MdmUserRevoke",
+    "MdmUserRevoke[2]",
+    "Ghost"
+   ],
+   "single_api with every accepted prefix": {
+    "events": [
+     "step 'Get mdm useradd provider request'",
+     "template 'mdm useradd provider' variables=None live_data='Row.value=1' => T1",
+     "send SendMdmUserAdd template=T1 live_data='L1' system=NEW_SYSTEM => R1"
+    ],
+    "returns": {
+     "response": "R1",
+     "template": "T1",
+     "template_flow": [
+      "MdmUserAddProvider=T1"
+     ]
+    }
+   }
+  },
+  "mdm licenseadd": {
+   "class": "MdmLicenseAdd",
+   "full_scenario": {
+    "events": [
+     "step 'Get mdm useradd request'",
+     "template 'mdm useradd' variables=None live_data=None => T1",
+     "send SendMdmUserAdd template=T1 live_data='L1' system=NEW_SYSTEM => R1",
+     "check json R1",
+     "step 'Get mdm licenseadd request'",
+     "template 'mdm licenseadd' variables=V1 live_data='Row.value=1' => T2",
+     "send SendMdmLicenseAdd template=T2 live_data='L2' system=NEW_SYSTEM => R2"
+    ],
+    "returns": {
+     "response": "R2",
+     "template": "T2",
+     "template_flow": [
+      "MdmUserAdd=T1",
+      "MdmLicenseAdd=T2"
+     ]
+    }
+   },
+   "full_scenario accepted precondition prefixes": [
+    "MdmUserAdd"
+   ],
+   "full_scenario with every accepted prefix": {
+    "events": [
+     "step 'Get mdm useradd request'",
+     "template 'mdm useradd' variables=None live_data='probe=MdmUserAdd' => T1",
+     "send SendMdmUserAdd template=T1 live_data='L1' system=NEW_SYSTEM => R1",
+     "check json R1",
+     "step 'Get mdm licenseadd request'",
+     "template 'mdm licenseadd' variables=V1 live_data='Row.value=1' => T2",
+     "send SendMdmLicenseAdd template=T2 live_data='L2' system=NEW_SYSTEM => R2"
+    ],
+    "returns": {
+     "response": "R2",
+     "template": "T2",
+     "template_flow": [
+      "MdmUserAdd=T1",
+      "MdmLicenseAdd=T2"
+     ]
+    }
+   },
+   "single_api": {
+    "events": [
+     "step 'Get mdm licenseadd request'",
+     "template 'mdm licenseadd' variables=None live_data='Row.value=1' => T1",
+     "send SendMdmLicenseAdd template=T1 live_data='L1' system=NEW_SYSTEM => R1"
+    ],
+    "returns": {
+     "response": "R1",
+     "template": "T1",
+     "template_flow": [
+      "MdmLicenseAdd=T1"
+     ]
+    }
+   },
+   "single_api accepted precondition prefixes": [
+    "PersonRegister",
+    "PersonRegister[2]",
+    "PriorRequest",
+    "PriorRequest[2]",
+    "PriorAuthorization",
+    "PriorAuthorization[2]",
+    "ClaimSubmission",
+    "ClaimSubmission[2]",
+    "RemittanceAdvice",
+    "RemittanceAdvice[2]",
+    "ClaimChecker",
+    "ClaimChecker[2]",
+    "ClaimCheckerNoRemittance",
+    "ClaimCheckerNoRemittance[2]",
+    "ClaimCheckerSelfPay",
+    "ClaimCheckerSelfPay[2]",
+    "RemittanceAdviceTkbk",
+    "RemittanceAdviceTkbk[2]",
+    "CostSubmission",
+    "CostSubmission[2]",
+    "PayForQuality",
+    "PayForQuality[2]",
+    "MdmBulkInsert",
+    "MdmBulkInsert[2]",
+    "MdmUserAdd",
+    "MdmUserAdd[2]",
+    "MdmUserAddBatch",
+    "MdmUserAddBatch[2]",
+    "MdmUserAddPayer",
+    "MdmUserAddPayer[2]",
+    "MdmUserAddProvider",
+    "MdmUserAddProvider[2]",
+    "MdmLicenseAdd",
+    "MdmLicenseAdd[2]",
+    "MdmLicenseRemove",
+    "MdmLicenseRemove[2]",
+    "MdmLicenseRevoke",
+    "MdmLicenseRevoke[2]",
+    "MdmReset",
+    "MdmReset[2]",
+    "MdmUserRemove",
+    "MdmUserRemove[2]",
+    "MdmUserRevoke",
+    "MdmUserRevoke[2]",
+    "Ghost"
+   ],
+   "single_api with every accepted prefix": {
+    "events": [
+     "step 'Get mdm licenseadd request'",
+     "template 'mdm licenseadd' variables=None live_data='Row.value=1' => T1",
+     "send SendMdmLicenseAdd template=T1 live_data='L1' system=NEW_SYSTEM => R1"
+    ],
+    "returns": {
+     "response": "R1",
+     "template": "T1",
+     "template_flow": [
+      "MdmLicenseAdd=T1"
+     ]
+    }
+   }
+  },
+  "mdm licenseremove": {
+   "class": "MdmLicenseRemove",
+   "full_scenario": {
+    "events": [
+     "step 'Get mdm useradd request'",
+     "template 'mdm useradd' variables=None live_data=None => T1",
+     "send SendMdmUserAdd template=T1 live_data='L1' system=NEW_SYSTEM => R1",
+     "check json R1",
+     "step 'Get mdm licenseremove request'",
+     "template 'mdm licenseremove' variables=V1 live_data='Row.value=1' => T2",
+     "send SendMdmLicenseRemove template=T2 live_data='L2' system=NEW_SYSTEM => R2"
+    ],
+    "returns": {
+     "response": "R2",
+     "template": "T2",
+     "template_flow": [
+      "MdmUserAdd=T1",
+      "MdmLicenseRemove=T2"
+     ]
+    }
+   },
+   "full_scenario accepted precondition prefixes": [
+    "MdmUserAdd"
+   ],
+   "full_scenario with every accepted prefix": {
+    "events": [
+     "step 'Get mdm useradd request'",
+     "template 'mdm useradd' variables=None live_data='probe=MdmUserAdd' => T1",
+     "send SendMdmUserAdd template=T1 live_data='L1' system=NEW_SYSTEM => R1",
+     "check json R1",
+     "step 'Get mdm licenseremove request'",
+     "template 'mdm licenseremove' variables=V1 live_data='Row.value=1' => T2",
+     "send SendMdmLicenseRemove template=T2 live_data='L2' system=NEW_SYSTEM => R2"
+    ],
+    "returns": {
+     "response": "R2",
+     "template": "T2",
+     "template_flow": [
+      "MdmUserAdd=T1",
+      "MdmLicenseRemove=T2"
+     ]
+    }
+   },
+   "single_api": {
+    "events": [
+     "step 'Get mdm licenseremove request'",
+     "template 'mdm licenseremove' variables=None live_data='Row.value=1' => T1",
+     "send SendMdmLicenseRemove template=T1 live_data='L1' system=NEW_SYSTEM => R1"
+    ],
+    "returns": {
+     "response": "R1",
+     "template": "T1",
+     "template_flow": [
+      "MdmLicenseRemove=T1"
+     ]
+    }
+   },
+   "single_api accepted precondition prefixes": [
+    "PersonRegister",
+    "PersonRegister[2]",
+    "PriorRequest",
+    "PriorRequest[2]",
+    "PriorAuthorization",
+    "PriorAuthorization[2]",
+    "ClaimSubmission",
+    "ClaimSubmission[2]",
+    "RemittanceAdvice",
+    "RemittanceAdvice[2]",
+    "ClaimChecker",
+    "ClaimChecker[2]",
+    "ClaimCheckerNoRemittance",
+    "ClaimCheckerNoRemittance[2]",
+    "ClaimCheckerSelfPay",
+    "ClaimCheckerSelfPay[2]",
+    "RemittanceAdviceTkbk",
+    "RemittanceAdviceTkbk[2]",
+    "CostSubmission",
+    "CostSubmission[2]",
+    "PayForQuality",
+    "PayForQuality[2]",
+    "MdmBulkInsert",
+    "MdmBulkInsert[2]",
+    "MdmUserAdd",
+    "MdmUserAdd[2]",
+    "MdmUserAddBatch",
+    "MdmUserAddBatch[2]",
+    "MdmUserAddPayer",
+    "MdmUserAddPayer[2]",
+    "MdmUserAddProvider",
+    "MdmUserAddProvider[2]",
+    "MdmLicenseAdd",
+    "MdmLicenseAdd[2]",
+    "MdmLicenseRemove",
+    "MdmLicenseRemove[2]",
+    "MdmLicenseRevoke",
+    "MdmLicenseRevoke[2]",
+    "MdmReset",
+    "MdmReset[2]",
+    "MdmUserRemove",
+    "MdmUserRemove[2]",
+    "MdmUserRevoke",
+    "MdmUserRevoke[2]",
+    "Ghost"
+   ],
+   "single_api with every accepted prefix": {
+    "events": [
+     "step 'Get mdm licenseremove request'",
+     "template 'mdm licenseremove' variables=None live_data='Row.value=1' => T1",
+     "send SendMdmLicenseRemove template=T1 live_data='L1' system=NEW_SYSTEM => R1"
+    ],
+    "returns": {
+     "response": "R1",
+     "template": "T1",
+     "template_flow": [
+      "MdmLicenseRemove=T1"
+     ]
+    }
+   }
+  },
+  "mdm licenserevoke": {
+   "class": "MdmLicenseRevoke",
+   "full_scenario": {
+    "events": [
+     "step 'Get mdm useradd request'",
+     "template 'mdm useradd' variables=None live_data=None => T1",
+     "send SendMdmUserAdd template=T1 live_data='L1' system=NEW_SYSTEM => R1",
+     "check json R1",
+     "step 'Get mdm licenserevoke request'",
+     "template 'mdm licenserevoke' variables=V1 live_data='Row.value=1' => T2",
+     "send SendMdmLicenseRevoke template=T2 live_data='L2' system=NEW_SYSTEM => R2"
+    ],
+    "returns": {
+     "response": "R2",
+     "template": "T2",
+     "template_flow": [
+      "MdmUserAdd=T1",
+      "MdmLicenseRevoke=T2"
+     ]
+    }
+   },
+   "full_scenario accepted precondition prefixes": [
+    "MdmUserAdd"
+   ],
+   "full_scenario with every accepted prefix": {
+    "events": [
+     "step 'Get mdm useradd request'",
+     "template 'mdm useradd' variables=None live_data='probe=MdmUserAdd' => T1",
+     "send SendMdmUserAdd template=T1 live_data='L1' system=NEW_SYSTEM => R1",
+     "check json R1",
+     "step 'Get mdm licenserevoke request'",
+     "template 'mdm licenserevoke' variables=V1 live_data='Row.value=1' => T2",
+     "send SendMdmLicenseRevoke template=T2 live_data='L2' system=NEW_SYSTEM => R2"
+    ],
+    "returns": {
+     "response": "R2",
+     "template": "T2",
+     "template_flow": [
+      "MdmUserAdd=T1",
+      "MdmLicenseRevoke=T2"
+     ]
+    }
+   },
+   "single_api": {
+    "events": [
+     "step 'Get mdm licenserevoke request'",
+     "template 'mdm licenserevoke' variables=None live_data='Row.value=1' => T1",
+     "send SendMdmLicenseRevoke template=T1 live_data='L1' system=NEW_SYSTEM => R1"
+    ],
+    "returns": {
+     "response": "R1",
+     "template": "T1",
+     "template_flow": [
+      "MdmLicenseRevoke=T1"
+     ]
+    }
+   },
+   "single_api accepted precondition prefixes": [
+    "PersonRegister",
+    "PersonRegister[2]",
+    "PriorRequest",
+    "PriorRequest[2]",
+    "PriorAuthorization",
+    "PriorAuthorization[2]",
+    "ClaimSubmission",
+    "ClaimSubmission[2]",
+    "RemittanceAdvice",
+    "RemittanceAdvice[2]",
+    "ClaimChecker",
+    "ClaimChecker[2]",
+    "ClaimCheckerNoRemittance",
+    "ClaimCheckerNoRemittance[2]",
+    "ClaimCheckerSelfPay",
+    "ClaimCheckerSelfPay[2]",
+    "RemittanceAdviceTkbk",
+    "RemittanceAdviceTkbk[2]",
+    "CostSubmission",
+    "CostSubmission[2]",
+    "PayForQuality",
+    "PayForQuality[2]",
+    "MdmBulkInsert",
+    "MdmBulkInsert[2]",
+    "MdmUserAdd",
+    "MdmUserAdd[2]",
+    "MdmUserAddBatch",
+    "MdmUserAddBatch[2]",
+    "MdmUserAddPayer",
+    "MdmUserAddPayer[2]",
+    "MdmUserAddProvider",
+    "MdmUserAddProvider[2]",
+    "MdmLicenseAdd",
+    "MdmLicenseAdd[2]",
+    "MdmLicenseRemove",
+    "MdmLicenseRemove[2]",
+    "MdmLicenseRevoke",
+    "MdmLicenseRevoke[2]",
+    "MdmReset",
+    "MdmReset[2]",
+    "MdmUserRemove",
+    "MdmUserRemove[2]",
+    "MdmUserRevoke",
+    "MdmUserRevoke[2]",
+    "Ghost"
+   ],
+   "single_api with every accepted prefix": {
+    "events": [
+     "step 'Get mdm licenserevoke request'",
+     "template 'mdm licenserevoke' variables=None live_data='Row.value=1' => T1",
+     "send SendMdmLicenseRevoke template=T1 live_data='L1' system=NEW_SYSTEM => R1"
+    ],
+    "returns": {
+     "response": "R1",
+     "template": "T1",
+     "template_flow": [
+      "MdmLicenseRevoke=T1"
+     ]
+    }
+   }
+  },
+  "mdm reset": {
+   "class": "MdmReset",
+   "full_scenario": {
+    "events": [
+     "step 'Get mdm useradd request'",
+     "template 'mdm useradd' variables=None live_data=None => T1",
+     "send SendMdmUserAdd template=T1 live_data='L1' system=NEW_SYSTEM => R1",
+     "check json R1",
+     "step 'Get mdm reset request'",
+     "template 'mdm reset' variables=V1 live_data='Row.value=1' => T2",
+     "send SendMdmReset template=T2 live_data='L2' system=NEW_SYSTEM => R2"
+    ],
+    "returns": {
+     "response": "R2",
+     "template": "T2",
+     "template_flow": [
+      "MdmUserAdd=T1",
+      "MdmReset=T2"
+     ]
+    }
+   },
+   "full_scenario accepted precondition prefixes": [
+    "MdmUserAdd"
+   ],
+   "full_scenario with every accepted prefix": {
+    "events": [
+     "step 'Get mdm useradd request'",
+     "template 'mdm useradd' variables=None live_data='probe=MdmUserAdd' => T1",
+     "send SendMdmUserAdd template=T1 live_data='L1' system=NEW_SYSTEM => R1",
+     "check json R1",
+     "step 'Get mdm reset request'",
+     "template 'mdm reset' variables=V1 live_data='Row.value=1' => T2",
+     "send SendMdmReset template=T2 live_data='L2' system=NEW_SYSTEM => R2"
+    ],
+    "returns": {
+     "response": "R2",
+     "template": "T2",
+     "template_flow": [
+      "MdmUserAdd=T1",
+      "MdmReset=T2"
+     ]
+    }
+   },
+   "single_api": {
+    "events": [
+     "step 'Get mdm reset request'",
+     "template 'mdm reset' variables=None live_data='Row.value=1' => T1",
+     "send SendMdmReset template=T1 live_data='L1' system=NEW_SYSTEM => R1"
+    ],
+    "returns": {
+     "response": "R1",
+     "template": "T1",
+     "template_flow": [
+      "MdmReset=T1"
+     ]
+    }
+   },
+   "single_api accepted precondition prefixes": [
+    "PersonRegister",
+    "PersonRegister[2]",
+    "PriorRequest",
+    "PriorRequest[2]",
+    "PriorAuthorization",
+    "PriorAuthorization[2]",
+    "ClaimSubmission",
+    "ClaimSubmission[2]",
+    "RemittanceAdvice",
+    "RemittanceAdvice[2]",
+    "ClaimChecker",
+    "ClaimChecker[2]",
+    "ClaimCheckerNoRemittance",
+    "ClaimCheckerNoRemittance[2]",
+    "ClaimCheckerSelfPay",
+    "ClaimCheckerSelfPay[2]",
+    "RemittanceAdviceTkbk",
+    "RemittanceAdviceTkbk[2]",
+    "CostSubmission",
+    "CostSubmission[2]",
+    "PayForQuality",
+    "PayForQuality[2]",
+    "MdmBulkInsert",
+    "MdmBulkInsert[2]",
+    "MdmUserAdd",
+    "MdmUserAdd[2]",
+    "MdmUserAddBatch",
+    "MdmUserAddBatch[2]",
+    "MdmUserAddPayer",
+    "MdmUserAddPayer[2]",
+    "MdmUserAddProvider",
+    "MdmUserAddProvider[2]",
+    "MdmLicenseAdd",
+    "MdmLicenseAdd[2]",
+    "MdmLicenseRemove",
+    "MdmLicenseRemove[2]",
+    "MdmLicenseRevoke",
+    "MdmLicenseRevoke[2]",
+    "MdmReset",
+    "MdmReset[2]",
+    "MdmUserRemove",
+    "MdmUserRemove[2]",
+    "MdmUserRevoke",
+    "MdmUserRevoke[2]",
+    "Ghost"
+   ],
+   "single_api with every accepted prefix": {
+    "events": [
+     "step 'Get mdm reset request'",
+     "template 'mdm reset' variables=None live_data='Row.value=1' => T1",
+     "send SendMdmReset template=T1 live_data='L1' system=NEW_SYSTEM => R1"
+    ],
+    "returns": {
+     "response": "R1",
+     "template": "T1",
+     "template_flow": [
+      "MdmReset=T1"
+     ]
+    }
+   }
+  },
+  "mdm userremove": {
+   "class": "MdmUserRemove",
+   "full_scenario": {
+    "events": [
+     "step 'Get mdm useradd request'",
+     "template 'mdm useradd' variables=None live_data=None => T1",
+     "send SendMdmUserAdd template=T1 live_data='L1' system=NEW_SYSTEM => R1",
+     "check json R1",
+     "step 'Get mdm userremove request'",
+     "template 'mdm userremove' variables=V1 live_data='Row.value=1' => T2",
+     "send SendMdmUserRemove template=T2 live_data='L2' system=NEW_SYSTEM => R2"
+    ],
+    "returns": {
+     "response": "R2",
+     "template": "T2",
+     "template_flow": [
+      "MdmUserAdd=T1",
+      "MdmUserRemove=T2"
+     ]
+    }
+   },
+   "full_scenario accepted precondition prefixes": [
+    "MdmUserAdd"
+   ],
+   "full_scenario with every accepted prefix": {
+    "events": [
+     "step 'Get mdm useradd request'",
+     "template 'mdm useradd' variables=None live_data='probe=MdmUserAdd' => T1",
+     "send SendMdmUserAdd template=T1 live_data='L1' system=NEW_SYSTEM => R1",
+     "check json R1",
+     "step 'Get mdm userremove request'",
+     "template 'mdm userremove' variables=V1 live_data='Row.value=1' => T2",
+     "send SendMdmUserRemove template=T2 live_data='L2' system=NEW_SYSTEM => R2"
+    ],
+    "returns": {
+     "response": "R2",
+     "template": "T2",
+     "template_flow": [
+      "MdmUserAdd=T1",
+      "MdmUserRemove=T2"
+     ]
+    }
+   },
+   "single_api": {
+    "events": [
+     "step 'Get mdm userremove request'",
+     "template 'mdm userremove' variables=None live_data='Row.value=1' => T1",
+     "send SendMdmUserRemove template=T1 live_data='L1' system=NEW_SYSTEM => R1"
+    ],
+    "returns": {
+     "response": "R1",
+     "template": "T1",
+     "template_flow": [
+      "MdmUserRemove=T1"
+     ]
+    }
+   },
+   "single_api accepted precondition prefixes": [
+    "PersonRegister",
+    "PersonRegister[2]",
+    "PriorRequest",
+    "PriorRequest[2]",
+    "PriorAuthorization",
+    "PriorAuthorization[2]",
+    "ClaimSubmission",
+    "ClaimSubmission[2]",
+    "RemittanceAdvice",
+    "RemittanceAdvice[2]",
+    "ClaimChecker",
+    "ClaimChecker[2]",
+    "ClaimCheckerNoRemittance",
+    "ClaimCheckerNoRemittance[2]",
+    "ClaimCheckerSelfPay",
+    "ClaimCheckerSelfPay[2]",
+    "RemittanceAdviceTkbk",
+    "RemittanceAdviceTkbk[2]",
+    "CostSubmission",
+    "CostSubmission[2]",
+    "PayForQuality",
+    "PayForQuality[2]",
+    "MdmBulkInsert",
+    "MdmBulkInsert[2]",
+    "MdmUserAdd",
+    "MdmUserAdd[2]",
+    "MdmUserAddBatch",
+    "MdmUserAddBatch[2]",
+    "MdmUserAddPayer",
+    "MdmUserAddPayer[2]",
+    "MdmUserAddProvider",
+    "MdmUserAddProvider[2]",
+    "MdmLicenseAdd",
+    "MdmLicenseAdd[2]",
+    "MdmLicenseRemove",
+    "MdmLicenseRemove[2]",
+    "MdmLicenseRevoke",
+    "MdmLicenseRevoke[2]",
+    "MdmReset",
+    "MdmReset[2]",
+    "MdmUserRemove",
+    "MdmUserRemove[2]",
+    "MdmUserRevoke",
+    "MdmUserRevoke[2]",
+    "Ghost"
+   ],
+   "single_api with every accepted prefix": {
+    "events": [
+     "step 'Get mdm userremove request'",
+     "template 'mdm userremove' variables=None live_data='Row.value=1' => T1",
+     "send SendMdmUserRemove template=T1 live_data='L1' system=NEW_SYSTEM => R1"
+    ],
+    "returns": {
+     "response": "R1",
+     "template": "T1",
+     "template_flow": [
+      "MdmUserRemove=T1"
+     ]
+    }
+   }
+  },
+  "mdm userrevoke": {
+   "class": "MdmUserRevoke",
+   "full_scenario": {
+    "events": [
+     "step 'Get mdm useradd request'",
+     "template 'mdm useradd' variables=None live_data=None => T1",
+     "send SendMdmUserAdd template=T1 live_data='L1' system=NEW_SYSTEM => R1",
+     "check json R1",
+     "step 'Get mdm userrevoke request'",
+     "template 'mdm userrevoke' variables=V1 live_data='Row.value=1' => T2",
+     "send SendMdmUserRevoke template=T2 live_data='L2' system=NEW_SYSTEM => R2"
+    ],
+    "returns": {
+     "response": "R2",
+     "template": "T2",
+     "template_flow": [
+      "MdmUserAdd=T1",
+      "MdmUserRevoke=T2"
+     ]
+    }
+   },
+   "full_scenario accepted precondition prefixes": [
+    "MdmUserAdd"
+   ],
+   "full_scenario with every accepted prefix": {
+    "events": [
+     "step 'Get mdm useradd request'",
+     "template 'mdm useradd' variables=None live_data='probe=MdmUserAdd' => T1",
+     "send SendMdmUserAdd template=T1 live_data='L1' system=NEW_SYSTEM => R1",
+     "check json R1",
+     "step 'Get mdm userrevoke request'",
+     "template 'mdm userrevoke' variables=V1 live_data='Row.value=1' => T2",
+     "send SendMdmUserRevoke template=T2 live_data='L2' system=NEW_SYSTEM => R2"
+    ],
+    "returns": {
+     "response": "R2",
+     "template": "T2",
+     "template_flow": [
+      "MdmUserAdd=T1",
+      "MdmUserRevoke=T2"
+     ]
+    }
+   },
+   "single_api": {
+    "events": [
+     "step 'Get mdm userrevoke request'",
+     "template 'mdm userrevoke' variables=None live_data='Row.value=1' => T1",
+     "send SendMdmUserRevoke template=T1 live_data='L1' system=NEW_SYSTEM => R1"
+    ],
+    "returns": {
+     "response": "R1",
+     "template": "T1",
+     "template_flow": [
+      "MdmUserRevoke=T1"
+     ]
+    }
+   },
+   "single_api accepted precondition prefixes": [
+    "PersonRegister",
+    "PersonRegister[2]",
+    "PriorRequest",
+    "PriorRequest[2]",
+    "PriorAuthorization",
+    "PriorAuthorization[2]",
+    "ClaimSubmission",
+    "ClaimSubmission[2]",
+    "RemittanceAdvice",
+    "RemittanceAdvice[2]",
+    "ClaimChecker",
+    "ClaimChecker[2]",
+    "ClaimCheckerNoRemittance",
+    "ClaimCheckerNoRemittance[2]",
+    "ClaimCheckerSelfPay",
+    "ClaimCheckerSelfPay[2]",
+    "RemittanceAdviceTkbk",
+    "RemittanceAdviceTkbk[2]",
+    "CostSubmission",
+    "CostSubmission[2]",
+    "PayForQuality",
+    "PayForQuality[2]",
+    "MdmBulkInsert",
+    "MdmBulkInsert[2]",
+    "MdmUserAdd",
+    "MdmUserAdd[2]",
+    "MdmUserAddBatch",
+    "MdmUserAddBatch[2]",
+    "MdmUserAddPayer",
+    "MdmUserAddPayer[2]",
+    "MdmUserAddProvider",
+    "MdmUserAddProvider[2]",
+    "MdmLicenseAdd",
+    "MdmLicenseAdd[2]",
+    "MdmLicenseRemove",
+    "MdmLicenseRemove[2]",
+    "MdmLicenseRevoke",
+    "MdmLicenseRevoke[2]",
+    "MdmReset",
+    "MdmReset[2]",
+    "MdmUserRemove",
+    "MdmUserRemove[2]",
+    "MdmUserRevoke",
+    "MdmUserRevoke[2]",
+    "Ghost"
+   ],
+   "single_api with every accepted prefix": {
+    "events": [
+     "step 'Get mdm userrevoke request'",
+     "template 'mdm userrevoke' variables=None live_data='Row.value=1' => T1",
+     "send SendMdmUserRevoke template=T1 live_data='L1' system=NEW_SYSTEM => R1"
+    ],
+    "returns": {
+     "response": "R1",
+     "template": "T1",
+     "template_flow": [
+      "MdmUserRevoke=T1"
+     ]
+    }
+   }
+  },
+  "mdm licenseadd removed user": {
+   "class": "MdmLicenseAddRemovedUser",
+   "full_scenario": {
+    "events": [
+     "step 'Get mdm useradd request'",
+     "template 'mdm useradd' variables=None live_data=None => T1",
+     "send SendMdmUserAdd template=T1 live_data='L1' system=NEW_SYSTEM => R1",
+     "check json R1",
+     "step 'Get mdm userremove request'",
+     "template 'mdm userremove' variables=V1 live_data=None => T2",
+     "send SendMdmUserRemove template=T2 live_data='L2' system=NEW_SYSTEM => R2",
+     "check json R2",
+     "step 'Get mdm licenseadd request'",
+     "template 'mdm licenseadd' variables=V2 live_data='Row.value=1' => T3",
+     "send SendMdmLicenseAdd template=T3 live_data='L3' system=NEW_SYSTEM => R3"
+    ],
+    "returns": {
+     "response": "R3",
+     "template": "T3",
+     "template_flow": [
+      "MdmUserAdd=T1",
+      "MdmUserRemove=T2",
+      "MdmLicenseAdd=T3"
+     ]
+    }
+   },
+   "full_scenario accepted precondition prefixes": [
+    "MdmUserAdd",
+    "MdmUserRemove"
+   ],
+   "full_scenario with every accepted prefix": {
+    "events": [
+     "step 'Get mdm useradd request'",
+     "template 'mdm useradd' variables=None live_data='probe=MdmUserAdd' => T1",
+     "send SendMdmUserAdd template=T1 live_data='L1' system=NEW_SYSTEM => R1",
+     "check json R1",
+     "step 'Get mdm userremove request'",
+     "template 'mdm userremove' variables=V1 live_data='probe=MdmUserRemove' => T2",
+     "send SendMdmUserRemove template=T2 live_data='L2' system=NEW_SYSTEM => R2",
+     "check json R2",
+     "step 'Get mdm licenseadd request'",
+     "template 'mdm licenseadd' variables=V2 live_data='Row.value=1' => T3",
+     "send SendMdmLicenseAdd template=T3 live_data='L3' system=NEW_SYSTEM => R3"
+    ],
+    "returns": {
+     "response": "R3",
+     "template": "T3",
+     "template_flow": [
+      "MdmUserAdd=T1",
+      "MdmUserRemove=T2",
+      "MdmLicenseAdd=T3"
+     ]
+    }
+   },
+   "single_api": {
+    "events": [
+     "step 'Get mdm licenseadd request'",
+     "template 'mdm licenseadd' variables=None live_data='Row.value=1' => T1",
+     "send SendMdmLicenseAdd template=T1 live_data='L1' system=NEW_SYSTEM => R1"
+    ],
+    "returns": {
+     "response": "R1",
+     "template": "T1",
+     "template_flow": [
+      "MdmLicenseAdd=T1"
+     ]
+    }
+   },
+   "single_api accepted precondition prefixes": [
+    "PersonRegister",
+    "PersonRegister[2]",
+    "PriorRequest",
+    "PriorRequest[2]",
+    "PriorAuthorization",
+    "PriorAuthorization[2]",
+    "ClaimSubmission",
+    "ClaimSubmission[2]",
+    "RemittanceAdvice",
+    "RemittanceAdvice[2]",
+    "ClaimChecker",
+    "ClaimChecker[2]",
+    "ClaimCheckerNoRemittance",
+    "ClaimCheckerNoRemittance[2]",
+    "ClaimCheckerSelfPay",
+    "ClaimCheckerSelfPay[2]",
+    "RemittanceAdviceTkbk",
+    "RemittanceAdviceTkbk[2]",
+    "CostSubmission",
+    "CostSubmission[2]",
+    "PayForQuality",
+    "PayForQuality[2]",
+    "MdmBulkInsert",
+    "MdmBulkInsert[2]",
+    "MdmUserAdd",
+    "MdmUserAdd[2]",
+    "MdmUserAddBatch",
+    "MdmUserAddBatch[2]",
+    "MdmUserAddPayer",
+    "MdmUserAddPayer[2]",
+    "MdmUserAddProvider",
+    "MdmUserAddProvider[2]",
+    "MdmLicenseAdd",
+    "MdmLicenseAdd[2]",
+    "MdmLicenseRemove",
+    "MdmLicenseRemove[2]",
+    "MdmLicenseRevoke",
+    "MdmLicenseRevoke[2]",
+    "MdmReset",
+    "MdmReset[2]",
+    "MdmUserRemove",
+    "MdmUserRemove[2]",
+    "MdmUserRevoke",
+    "MdmUserRevoke[2]",
+    "Ghost"
+   ],
+   "single_api with every accepted prefix": {
+    "events": [
+     "step 'Get mdm licenseadd request'",
+     "template 'mdm licenseadd' variables=None live_data='Row.value=1' => T1",
+     "send SendMdmLicenseAdd template=T1 live_data='L1' system=NEW_SYSTEM => R1"
+    ],
+    "returns": {
+     "response": "R1",
+     "template": "T1",
+     "template_flow": [
+      "MdmLicenseAdd=T1"
+     ]
+    }
+   }
+  },
+  "mdm licenseadd revoked user": {
+   "class": "MdmLicenseAddRevokedUser",
+   "full_scenario": {
+    "events": [
+     "step 'Get mdm useradd request'",
+     "template 'mdm useradd' variables=None live_data=None => T1",
+     "send SendMdmUserAdd template=T1 live_data='L1' system=NEW_SYSTEM => R1",
+     "check json R1",
+     "step 'Get mdm userrevoke request'",
+     "template 'mdm userrevoke' variables=V1 live_data=None => T2",
+     "send SendMdmUserRevoke template=T2 live_data='L2' system=NEW_SYSTEM => R2",
+     "check json R2",
+     "step 'Get mdm licenseadd request'",
+     "template 'mdm licenseadd' variables=V2 live_data='Row.value=1' => T3",
+     "send SendMdmLicenseAdd template=T3 live_data='L3' system=NEW_SYSTEM => R3"
+    ],
+    "returns": {
+     "response": "R3",
+     "template": "T3",
+     "template_flow": [
+      "MdmUserAdd=T1",
+      "MdmUserRevoke=T2",
+      "MdmLicenseAdd=T3"
+     ]
+    }
+   },
+   "full_scenario accepted precondition prefixes": [
+    "MdmUserAdd",
+    "MdmUserRevoke"
+   ],
+   "full_scenario with every accepted prefix": {
+    "events": [
+     "step 'Get mdm useradd request'",
+     "template 'mdm useradd' variables=None live_data='probe=MdmUserAdd' => T1",
+     "send SendMdmUserAdd template=T1 live_data='L1' system=NEW_SYSTEM => R1",
+     "check json R1",
+     "step 'Get mdm userrevoke request'",
+     "template 'mdm userrevoke' variables=V1 live_data='probe=MdmUserRevoke' => T2",
+     "send SendMdmUserRevoke template=T2 live_data='L2' system=NEW_SYSTEM => R2",
+     "check json R2",
+     "step 'Get mdm licenseadd request'",
+     "template 'mdm licenseadd' variables=V2 live_data='Row.value=1' => T3",
+     "send SendMdmLicenseAdd template=T3 live_data='L3' system=NEW_SYSTEM => R3"
+    ],
+    "returns": {
+     "response": "R3",
+     "template": "T3",
+     "template_flow": [
+      "MdmUserAdd=T1",
+      "MdmUserRevoke=T2",
+      "MdmLicenseAdd=T3"
+     ]
+    }
+   },
+   "single_api": {
+    "events": [
+     "step 'Get mdm licenseadd request'",
+     "template 'mdm licenseadd' variables=None live_data='Row.value=1' => T1",
+     "send SendMdmLicenseAdd template=T1 live_data='L1' system=NEW_SYSTEM => R1"
+    ],
+    "returns": {
+     "response": "R1",
+     "template": "T1",
+     "template_flow": [
+      "MdmLicenseAdd=T1"
+     ]
+    }
+   },
+   "single_api accepted precondition prefixes": [
+    "PersonRegister",
+    "PersonRegister[2]",
+    "PriorRequest",
+    "PriorRequest[2]",
+    "PriorAuthorization",
+    "PriorAuthorization[2]",
+    "ClaimSubmission",
+    "ClaimSubmission[2]",
+    "RemittanceAdvice",
+    "RemittanceAdvice[2]",
+    "ClaimChecker",
+    "ClaimChecker[2]",
+    "ClaimCheckerNoRemittance",
+    "ClaimCheckerNoRemittance[2]",
+    "ClaimCheckerSelfPay",
+    "ClaimCheckerSelfPay[2]",
+    "RemittanceAdviceTkbk",
+    "RemittanceAdviceTkbk[2]",
+    "CostSubmission",
+    "CostSubmission[2]",
+    "PayForQuality",
+    "PayForQuality[2]",
+    "MdmBulkInsert",
+    "MdmBulkInsert[2]",
+    "MdmUserAdd",
+    "MdmUserAdd[2]",
+    "MdmUserAddBatch",
+    "MdmUserAddBatch[2]",
+    "MdmUserAddPayer",
+    "MdmUserAddPayer[2]",
+    "MdmUserAddProvider",
+    "MdmUserAddProvider[2]",
+    "MdmLicenseAdd",
+    "MdmLicenseAdd[2]",
+    "MdmLicenseRemove",
+    "MdmLicenseRemove[2]",
+    "MdmLicenseRevoke",
+    "MdmLicenseRevoke[2]",
+    "MdmReset",
+    "MdmReset[2]",
+    "MdmUserRemove",
+    "MdmUserRemove[2]",
+    "MdmUserRevoke",
+    "MdmUserRevoke[2]",
+    "Ghost"
+   ],
+   "single_api with every accepted prefix": {
+    "events": [
+     "step 'Get mdm licenseadd request'",
+     "template 'mdm licenseadd' variables=None live_data='Row.value=1' => T1",
+     "send SendMdmLicenseAdd template=T1 live_data='L1' system=NEW_SYSTEM => R1"
+    ],
+    "returns": {
+     "response": "R1",
+     "template": "T1",
+     "template_flow": [
+      "MdmLicenseAdd=T1"
+     ]
+    }
+   }
+  },
+  "mdm reset removed user": {
+   "class": "MdmResetRemovedUser",
+   "full_scenario": {
+    "events": [
+     "step 'Get mdm useradd request'",
+     "template 'mdm useradd' variables=None live_data=None => T1",
+     "send SendMdmUserAdd template=T1 live_data='L1' system=NEW_SYSTEM => R1",
+     "check json R1",
+     "step 'Get mdm userremove request'",
+     "template 'mdm userremove' variables=V1 live_data=None => T2",
+     "send SendMdmUserRemove template=T2 live_data='L2' system=NEW_SYSTEM => R2",
+     "check json R2",
+     "step 'Get mdm reset request'",
+     "template 'mdm reset' variables=V2 live_data='Row.value=1' => T3",
+     "send SendMdmReset template=T3 live_data='L3' system=NEW_SYSTEM => R3"
+    ],
+    "returns": {
+     "response": "R3",
+     "template": "T3",
+     "template_flow": [
+      "MdmUserAdd=T1",
+      "MdmUserRemove=T2",
+      "MdmReset=T3"
+     ]
+    }
+   },
+   "full_scenario accepted precondition prefixes": [
+    "MdmUserAdd",
+    "MdmUserRemove"
+   ],
+   "full_scenario with every accepted prefix": {
+    "events": [
+     "step 'Get mdm useradd request'",
+     "template 'mdm useradd' variables=None live_data='probe=MdmUserAdd' => T1",
+     "send SendMdmUserAdd template=T1 live_data='L1' system=NEW_SYSTEM => R1",
+     "check json R1",
+     "step 'Get mdm userremove request'",
+     "template 'mdm userremove' variables=V1 live_data='probe=MdmUserRemove' => T2",
+     "send SendMdmUserRemove template=T2 live_data='L2' system=NEW_SYSTEM => R2",
+     "check json R2",
+     "step 'Get mdm reset request'",
+     "template 'mdm reset' variables=V2 live_data='Row.value=1' => T3",
+     "send SendMdmReset template=T3 live_data='L3' system=NEW_SYSTEM => R3"
+    ],
+    "returns": {
+     "response": "R3",
+     "template": "T3",
+     "template_flow": [
+      "MdmUserAdd=T1",
+      "MdmUserRemove=T2",
+      "MdmReset=T3"
+     ]
+    }
+   },
+   "single_api": {
+    "events": [
+     "step 'Get mdm reset request'",
+     "template 'mdm reset' variables=None live_data='Row.value=1' => T1",
+     "send SendMdmReset template=T1 live_data='L1' system=NEW_SYSTEM => R1"
+    ],
+    "returns": {
+     "response": "R1",
+     "template": "T1",
+     "template_flow": [
+      "MdmReset=T1"
+     ]
+    }
+   },
+   "single_api accepted precondition prefixes": [
+    "PersonRegister",
+    "PersonRegister[2]",
+    "PriorRequest",
+    "PriorRequest[2]",
+    "PriorAuthorization",
+    "PriorAuthorization[2]",
+    "ClaimSubmission",
+    "ClaimSubmission[2]",
+    "RemittanceAdvice",
+    "RemittanceAdvice[2]",
+    "ClaimChecker",
+    "ClaimChecker[2]",
+    "ClaimCheckerNoRemittance",
+    "ClaimCheckerNoRemittance[2]",
+    "ClaimCheckerSelfPay",
+    "ClaimCheckerSelfPay[2]",
+    "RemittanceAdviceTkbk",
+    "RemittanceAdviceTkbk[2]",
+    "CostSubmission",
+    "CostSubmission[2]",
+    "PayForQuality",
+    "PayForQuality[2]",
+    "MdmBulkInsert",
+    "MdmBulkInsert[2]",
+    "MdmUserAdd",
+    "MdmUserAdd[2]",
+    "MdmUserAddBatch",
+    "MdmUserAddBatch[2]",
+    "MdmUserAddPayer",
+    "MdmUserAddPayer[2]",
+    "MdmUserAddProvider",
+    "MdmUserAddProvider[2]",
+    "MdmLicenseAdd",
+    "MdmLicenseAdd[2]",
+    "MdmLicenseRemove",
+    "MdmLicenseRemove[2]",
+    "MdmLicenseRevoke",
+    "MdmLicenseRevoke[2]",
+    "MdmReset",
+    "MdmReset[2]",
+    "MdmUserRemove",
+    "MdmUserRemove[2]",
+    "MdmUserRevoke",
+    "MdmUserRevoke[2]",
+    "Ghost"
+   ],
+   "single_api with every accepted prefix": {
+    "events": [
+     "step 'Get mdm reset request'",
+     "template 'mdm reset' variables=None live_data='Row.value=1' => T1",
+     "send SendMdmReset template=T1 live_data='L1' system=NEW_SYSTEM => R1"
+    ],
+    "returns": {
+     "response": "R1",
+     "template": "T1",
+     "template_flow": [
+      "MdmReset=T1"
+     ]
+    }
+   }
+  },
+  "mdm reset revoked user": {
+   "class": "MdmResetRevokedUser",
+   "full_scenario": {
+    "events": [
+     "step 'Get mdm useradd request'",
+     "template 'mdm useradd' variables=None live_data=None => T1",
+     "send SendMdmUserAdd template=T1 live_data='L1' system=NEW_SYSTEM => R1",
+     "check json R1",
+     "step 'Get mdm userrevoke request'",
+     "template 'mdm userrevoke' variables=V1 live_data=None => T2",
+     "send SendMdmUserRevoke template=T2 live_data='L2' system=NEW_SYSTEM => R2",
+     "check json R2",
+     "step 'Get mdm reset request'",
+     "template 'mdm reset' variables=V2 live_data='Row.value=1' => T3",
+     "send SendMdmReset template=T3 live_data='L3' system=NEW_SYSTEM => R3"
+    ],
+    "returns": {
+     "response": "R3",
+     "template": "T3",
+     "template_flow": [
+      "MdmUserAdd=T1",
+      "MdmUserRevoke=T2",
+      "MdmReset=T3"
+     ]
+    }
+   },
+   "full_scenario accepted precondition prefixes": [
+    "MdmUserAdd",
+    "MdmUserRevoke"
+   ],
+   "full_scenario with every accepted prefix": {
+    "events": [
+     "step 'Get mdm useradd request'",
+     "template 'mdm useradd' variables=None live_data='probe=MdmUserAdd' => T1",
+     "send SendMdmUserAdd template=T1 live_data='L1' system=NEW_SYSTEM => R1",
+     "check json R1",
+     "step 'Get mdm userrevoke request'",
+     "template 'mdm userrevoke' variables=V1 live_data='probe=MdmUserRevoke' => T2",
+     "send SendMdmUserRevoke template=T2 live_data='L2' system=NEW_SYSTEM => R2",
+     "check json R2",
+     "step 'Get mdm reset request'",
+     "template 'mdm reset' variables=V2 live_data='Row.value=1' => T3",
+     "send SendMdmReset template=T3 live_data='L3' system=NEW_SYSTEM => R3"
+    ],
+    "returns": {
+     "response": "R3",
+     "template": "T3",
+     "template_flow": [
+      "MdmUserAdd=T1",
+      "MdmUserRevoke=T2",
+      "MdmReset=T3"
+     ]
+    }
+   },
+   "single_api": {
+    "events": [
+     "step 'Get mdm reset request'",
+     "template 'mdm reset' variables=None live_data='Row.value=1' => T1",
+     "send SendMdmReset template=T1 live_data='L1' system=NEW_SYSTEM => R1"
+    ],
+    "returns": {
+     "response": "R1",
+     "template": "T1",
+     "template_flow": [
+      "MdmReset=T1"
+     ]
+    }
+   },
+   "single_api accepted precondition prefixes": [
+    "PersonRegister",
+    "PersonRegister[2]",
+    "PriorRequest",
+    "PriorRequest[2]",
+    "PriorAuthorization",
+    "PriorAuthorization[2]",
+    "ClaimSubmission",
+    "ClaimSubmission[2]",
+    "RemittanceAdvice",
+    "RemittanceAdvice[2]",
+    "ClaimChecker",
+    "ClaimChecker[2]",
+    "ClaimCheckerNoRemittance",
+    "ClaimCheckerNoRemittance[2]",
+    "ClaimCheckerSelfPay",
+    "ClaimCheckerSelfPay[2]",
+    "RemittanceAdviceTkbk",
+    "RemittanceAdviceTkbk[2]",
+    "CostSubmission",
+    "CostSubmission[2]",
+    "PayForQuality",
+    "PayForQuality[2]",
+    "MdmBulkInsert",
+    "MdmBulkInsert[2]",
+    "MdmUserAdd",
+    "MdmUserAdd[2]",
+    "MdmUserAddBatch",
+    "MdmUserAddBatch[2]",
+    "MdmUserAddPayer",
+    "MdmUserAddPayer[2]",
+    "MdmUserAddProvider",
+    "MdmUserAddProvider[2]",
+    "MdmLicenseAdd",
+    "MdmLicenseAdd[2]",
+    "MdmLicenseRemove",
+    "MdmLicenseRemove[2]",
+    "MdmLicenseRevoke",
+    "MdmLicenseRevoke[2]",
+    "MdmReset",
+    "MdmReset[2]",
+    "MdmUserRemove",
+    "MdmUserRemove[2]",
+    "MdmUserRevoke",
+    "MdmUserRevoke[2]",
+    "Ghost"
+   ],
+   "single_api with every accepted prefix": {
+    "events": [
+     "step 'Get mdm reset request'",
+     "template 'mdm reset' variables=None live_data='Row.value=1' => T1",
+     "send SendMdmReset template=T1 live_data='L1' system=NEW_SYSTEM => R1"
+    ],
+    "returns": {
+     "response": "R1",
+     "template": "T1",
+     "template_flow": [
+      "MdmReset=T1"
+     ]
+    }
+   }
+  },
+  "mdm licenseremove removed license": {
+   "class": "MdmLicenseRemoveRemovedLicense",
+   "full_scenario": {
+    "events": [
+     "step 'Get mdm useradd request'",
+     "template 'mdm useradd' variables=None live_data=None => T1",
+     "send SendMdmUserAdd template=T1 live_data='L1' system=NEW_SYSTEM => R1",
+     "check json R1",
+     "step 'Get mdm licenseremove request'",
+     "template 'mdm licenseremove' variables=V1 live_data=None => T2",
+     "send SendMdmLicenseRemove template=T2 live_data='L2' system=NEW_SYSTEM => R2",
+     "check json R2",
+     "step 'Get mdm licenseremove request'",
+     "template 'mdm licenseremove' variables=V2 live_data='Row.value=1' => T3",
+     "send SendMdmLicenseRemove template=T3 live_data='L3' system=NEW_SYSTEM => R3"
+    ],
+    "returns": {
+     "response": "R3",
+     "template": "T3",
+     "template_flow": [
+      "MdmUserAdd=T1",
+      "MdmLicenseRemove=T2",
+      "MdmLicenseRemove[2]=T3"
+     ]
+    }
+   },
+   "full_scenario accepted precondition prefixes": [
+    "MdmUserAdd",
+    "MdmLicenseRemove"
+   ],
+   "full_scenario with every accepted prefix": {
+    "events": [
+     "step 'Get mdm useradd request'",
+     "template 'mdm useradd' variables=None live_data='probe=MdmUserAdd' => T1",
+     "send SendMdmUserAdd template=T1 live_data='L1' system=NEW_SYSTEM => R1",
+     "check json R1",
+     "step 'Get mdm licenseremove request'",
+     "template 'mdm licenseremove' variables=V1 live_data='probe=MdmLicenseRemove' => T2",
+     "send SendMdmLicenseRemove template=T2 live_data='L2' system=NEW_SYSTEM => R2",
+     "check json R2",
+     "step 'Get mdm licenseremove request'",
+     "template 'mdm licenseremove' variables=V2 live_data='Row.value=1' => T3",
+     "send SendMdmLicenseRemove template=T3 live_data='L3' system=NEW_SYSTEM => R3"
+    ],
+    "returns": {
+     "response": "R3",
+     "template": "T3",
+     "template_flow": [
+      "MdmUserAdd=T1",
+      "MdmLicenseRemove=T2",
+      "MdmLicenseRemove[2]=T3"
+     ]
+    }
+   },
+   "single_api": {
+    "events": [
+     "step 'Get mdm licenseremove request'",
+     "template 'mdm licenseremove' variables=None live_data='Row.value=1' => T1",
+     "send SendMdmLicenseRemove template=T1 live_data='L1' system=NEW_SYSTEM => R1"
+    ],
+    "returns": {
+     "response": "R1",
+     "template": "T1",
+     "template_flow": [
+      "MdmLicenseRemove=T1"
+     ]
+    }
+   },
+   "single_api accepted precondition prefixes": [
+    "PersonRegister",
+    "PersonRegister[2]",
+    "PriorRequest",
+    "PriorRequest[2]",
+    "PriorAuthorization",
+    "PriorAuthorization[2]",
+    "ClaimSubmission",
+    "ClaimSubmission[2]",
+    "RemittanceAdvice",
+    "RemittanceAdvice[2]",
+    "ClaimChecker",
+    "ClaimChecker[2]",
+    "ClaimCheckerNoRemittance",
+    "ClaimCheckerNoRemittance[2]",
+    "ClaimCheckerSelfPay",
+    "ClaimCheckerSelfPay[2]",
+    "RemittanceAdviceTkbk",
+    "RemittanceAdviceTkbk[2]",
+    "CostSubmission",
+    "CostSubmission[2]",
+    "PayForQuality",
+    "PayForQuality[2]",
+    "MdmBulkInsert",
+    "MdmBulkInsert[2]",
+    "MdmUserAdd",
+    "MdmUserAdd[2]",
+    "MdmUserAddBatch",
+    "MdmUserAddBatch[2]",
+    "MdmUserAddPayer",
+    "MdmUserAddPayer[2]",
+    "MdmUserAddProvider",
+    "MdmUserAddProvider[2]",
+    "MdmLicenseAdd",
+    "MdmLicenseAdd[2]",
+    "MdmLicenseRemove",
+    "MdmLicenseRemove[2]",
+    "MdmLicenseRevoke",
+    "MdmLicenseRevoke[2]",
+    "MdmReset",
+    "MdmReset[2]",
+    "MdmUserRemove",
+    "MdmUserRemove[2]",
+    "MdmUserRevoke",
+    "MdmUserRevoke[2]",
+    "Ghost"
+   ],
+   "single_api with every accepted prefix": {
+    "events": [
+     "step 'Get mdm licenseremove request'",
+     "template 'mdm licenseremove' variables=None live_data='Row.value=1' => T1",
+     "send SendMdmLicenseRemove template=T1 live_data='L1' system=NEW_SYSTEM => R1"
+    ],
+    "returns": {
+     "response": "R1",
+     "template": "T1",
+     "template_flow": [
+      "MdmLicenseRemove=T1"
      ]
     }
    }
@@ -6868,6 +9921,28 @@
     "CostSubmission[2]",
     "PayForQuality",
     "PayForQuality[2]",
+    "MdmBulkInsert",
+    "MdmBulkInsert[2]",
+    "MdmUserAdd",
+    "MdmUserAdd[2]",
+    "MdmUserAddBatch",
+    "MdmUserAddBatch[2]",
+    "MdmUserAddPayer",
+    "MdmUserAddPayer[2]",
+    "MdmUserAddProvider",
+    "MdmUserAddProvider[2]",
+    "MdmLicenseAdd",
+    "MdmLicenseAdd[2]",
+    "MdmLicenseRemove",
+    "MdmLicenseRemove[2]",
+    "MdmLicenseRevoke",
+    "MdmLicenseRevoke[2]",
+    "MdmReset",
+    "MdmReset[2]",
+    "MdmUserRemove",
+    "MdmUserRemove[2]",
+    "MdmUserRevoke",
+    "MdmUserRevoke[2]",
     "Ghost"
    ],
    "full_scenario with every accepted prefix": {
@@ -6931,6 +10006,28 @@
     "CostSubmission[2]",
     "PayForQuality",
     "PayForQuality[2]",
+    "MdmBulkInsert",
+    "MdmBulkInsert[2]",
+    "MdmUserAdd",
+    "MdmUserAdd[2]",
+    "MdmUserAddBatch",
+    "MdmUserAddBatch[2]",
+    "MdmUserAddPayer",
+    "MdmUserAddPayer[2]",
+    "MdmUserAddProvider",
+    "MdmUserAddProvider[2]",
+    "MdmLicenseAdd",
+    "MdmLicenseAdd[2]",
+    "MdmLicenseRemove",
+    "MdmLicenseRemove[2]",
+    "MdmLicenseRevoke",
+    "MdmLicenseRevoke[2]",
+    "MdmReset",
+    "MdmReset[2]",
+    "MdmUserRemove",
+    "MdmUserRemove[2]",
+    "MdmUserRevoke",
+    "MdmUserRevoke[2]",
     "Ghost"
    ],
    "single_api with every accepted prefix": {
@@ -7028,6 +10125,28 @@
     "CostSubmission[2]",
     "PayForQuality",
     "PayForQuality[2]",
+    "MdmBulkInsert",
+    "MdmBulkInsert[2]",
+    "MdmUserAdd",
+    "MdmUserAdd[2]",
+    "MdmUserAddBatch",
+    "MdmUserAddBatch[2]",
+    "MdmUserAddPayer",
+    "MdmUserAddPayer[2]",
+    "MdmUserAddProvider",
+    "MdmUserAddProvider[2]",
+    "MdmLicenseAdd",
+    "MdmLicenseAdd[2]",
+    "MdmLicenseRemove",
+    "MdmLicenseRemove[2]",
+    "MdmLicenseRevoke",
+    "MdmLicenseRevoke[2]",
+    "MdmReset",
+    "MdmReset[2]",
+    "MdmUserRemove",
+    "MdmUserRemove[2]",
+    "MdmUserRevoke",
+    "MdmUserRevoke[2]",
     "Ghost"
    ],
    "single_api with every accepted prefix": {

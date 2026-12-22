@@ -1,7 +1,7 @@
-"""Snapshot of what every SOAP request mapper does today (no network, no real templates).
+"""Snapshot of what every SOAP and MDM REST request mapper does today (no network, no real templates).
 
 Each request name is run through do_requests / do_assertion_requests with template building, sending and the
-prerequisite success check replaced by recorders. The recorded flow is compared with tests/snapshots/soap_flows.json:
+prerequisite success check replaced by recorders. The recorded flow is compared with tests/snapshots/mapper_flows.json:
 
   - which mapper class a request name routes to
   - every template built: request name, the variables and live data it gets, the prerequisite mappings it gets
@@ -15,12 +15,12 @@ All in both execution sequences (full_scenario and single API).
 Tokens: T<n> is the n-th template built, V<n> its variables, L<n> the live data it left over; R<n> is the n-th
 response. A refactor of the mappers must leave this file unchanged. When a change of behaviour is intended, rebuild it:
 
-    UPDATE_SOAP_SNAPSHOT=1 python -m pytest tests/test_soap_flows_snapshot.py
+    UPDATE_MAPPER_SNAPSHOT=1 python -m pytest tests/test_mapper_flows_snapshot.py
 
-and review the diff of tests/snapshots/soap_flows.json before committing it.
+and review the diff of tests/snapshots/mapper_flows.json before committing it.
 
-MDM and COC mappers are covered by test_mdm_*.py and test_coc_transactions.py, so they are listed here (routing
-only) but not run.
+The COC mappers and the SOAP-as-MDM-user mappers (MdmSoapRequest) need real response and template content, so
+they are covered by test_coc_transactions.py and test_mdm_request_mapper.py and listed here for routing only.
 """
 import contextlib
 import json
@@ -33,21 +33,21 @@ import pytest
 import utils.request_mapper.request_mapper as request_mapper
 from utils.env_vars import EnvVar
 from utils.request_mapper.request_mapper import (AbstractAssertionRequestMapper, CocRequest, DefaultAbstractRequest,
-                                                 MdmRequest, MdmSoapRequest)
+                                                 MdmSoapRequest)
 from utils.request_mapper.request_mapper_context import do_assertion_requests, do_requests
 from utils.request_sender.send_request_context import SendRequestContext
 from utils.request_sender.system_enums import Systems
 from utils.template_generator.requests_name_enums import RequestPrefix, RequestsName
 from utils.template_generator.template_generator import GetRequestTemplate
 
-SNAPSHOT = os.path.join(os.path.dirname(__file__), "snapshots", "soap_flows.json")
-UPDATE = os.environ.get("UPDATE_SOAP_SNAPSHOT") == "1"
+SNAPSHOT = os.path.join(os.path.dirname(__file__), "snapshots", "mapper_flows.json")
+UPDATE = os.environ.get("UPDATE_MAPPER_SNAPSHOT") == "1"
 
 FULL, SINGLE = "full_scenario", "single_api"
 ROW_LIVE_DATA = "Row.value=1"
-# Precondition prefixes a SOAP flow could take; each is probed as <prefix>.probe=1 and <prefix>[2].probe=1.
-SOAP_PREFIXES = [p.value for p in RequestPrefix if not p.name.startswith(("mdm_", "coc_", "request_coc"))]
-PROBES = [p for prefix in SOAP_PREFIXES for p in (prefix, f"{prefix}[2]")] + ["Ghost"]
+# Precondition prefixes a flow could take; each is probed as <prefix>.probe=1 and <prefix>[2].probe=1.
+PREFIXES = [p.value for p in RequestPrefix if not p.name.startswith(("coc_", "request_coc"))]
+PROBES = [p for prefix in PREFIXES for p in (prefix, f"{prefix}[2]")] + ["Ghost"]
 
 # Request names routed by a pattern rather than an exact name.
 EXTRA_NAMES = ["claim submission (Claim.ID=CLAIM-1)", "PRIOR REQUEST"]
@@ -136,7 +136,7 @@ def recorder(monkeypatch):
 
 # --- running a flow ----------------------------------------------------------------------------------------------
 
-def _soap_names():
+def _flow_names():
     names = [n.value for n in RequestsName] + EXTRA_NAMES
     return [n for n in names if _kind(n) in ("upload", "assertion")]
 
@@ -152,8 +152,8 @@ def _kind(name):
     mapper = _route(name)
     if isinstance(mapper, DefaultAbstractRequest):
         return "unrouted"
-    if isinstance(mapper, (MdmRequest, MdmSoapRequest, CocRequest)):
-        return "rest"
+    if isinstance(mapper, (MdmSoapRequest, CocRequest)):
+        return "routing only"
     if isinstance(mapper, AbstractAssertionRequestMapper):
         return "assertion"
     return "upload"
@@ -215,11 +215,11 @@ def _load():
 
 
 def test_build_snapshot(recorder, monkeypatch):
-    """Only with UPDATE_SOAP_SNAPSHOT=1: writes the snapshot from the current code."""
+    """Only with UPDATE_MAPPER_SNAPSHOT=1: writes the snapshot from the current code."""
     if not UPDATE:
-        pytest.skip("set UPDATE_SOAP_SNAPSHOT=1 to rebuild tests/snapshots/soap_flows.json")
+        pytest.skip("set UPDATE_MAPPER_SNAPSHOT=1 to rebuild tests/snapshots/mapper_flows.json")
     snapshot = {"routing": _routing_table(),
-                "flows": {name: _describe(recorder, monkeypatch, name) for name in _soap_names()}}
+                "flows": {name: _describe(recorder, monkeypatch, name) for name in _flow_names()}}
     os.makedirs(os.path.dirname(SNAPSHOT), exist_ok=True)
     with open(SNAPSHOT, "w", encoding="utf-8", newline="\n") as f:
         json.dump(snapshot, f, indent=1, ensure_ascii=False)
@@ -228,21 +228,21 @@ def test_build_snapshot(recorder, monkeypatch):
 
 def test_routing_is_unchanged():
     snapshot = _load()
-    assert snapshot is not None, "no snapshot: run with UPDATE_SOAP_SNAPSHOT=1"
+    assert snapshot is not None, "no snapshot: run with UPDATE_MAPPER_SNAPSHOT=1"
     assert _routing_table() == snapshot["routing"]
 
 
-def test_every_soap_flow_is_in_the_snapshot():
+def test_every_flow_is_in_the_snapshot():
     snapshot = _load()
-    assert snapshot is not None, "no snapshot: run with UPDATE_SOAP_SNAPSHOT=1"
-    assert sorted(_soap_names()) == sorted(snapshot["flows"])
+    assert snapshot is not None, "no snapshot: run with UPDATE_MAPPER_SNAPSHOT=1"
+    assert sorted(_flow_names()) == sorted(snapshot["flows"])
 
 
 @pytest.mark.skipif(UPDATE, reason="rebuilding the snapshot")
-@pytest.mark.parametrize("name", _soap_names())
-def test_soap_flow_is_unchanged(name, recorder, monkeypatch):
+@pytest.mark.parametrize("name", _flow_names())
+def test_flow_is_unchanged(name, recorder, monkeypatch):
     snapshot = _load()
-    assert snapshot is not None, "no snapshot: run with UPDATE_SOAP_SNAPSHOT=1"
+    assert snapshot is not None, "no snapshot: run with UPDATE_MAPPER_SNAPSHOT=1"
     assert name in snapshot["flows"], f"'{name}' is not in the snapshot: rebuild it and review the diff"
     expected = snapshot["flows"][name]
     actual = _describe(recorder, monkeypatch, name)
