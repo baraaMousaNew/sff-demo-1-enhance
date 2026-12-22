@@ -152,7 +152,7 @@ class AbstractRequestMapper(ABC):
         return response, template, variables
 
     def _record_rest_response(self, sender, prefix, response):
-        if not (isinstance(sender, type) and issubclass(sender, SendRestRequest)):
+        if not _is_rest(sender):
             return
         last = response[-1] if isinstance(response, list) else response
         try:
@@ -165,7 +165,7 @@ class AbstractRequestMapper(ABC):
 
 def asserter_for(sender, response, system_index=1):
     """The asserter of a sender's responses: JSON (with the sender's response profile) for REST, XML for SOAP."""
-    if isinstance(sender, type) and issubclass(sender, SendRestRequest):
+    if _is_rest(sender):
         return JsonAsserterContext(response, sender.profile(), system_index=system_index)
     return XMLAsserterContext(response, system_index=system_index)
 
@@ -2886,6 +2886,36 @@ def _with_defaults(step: Step, live_data):
     return _join_live_data(step.defaults, live_data) if step.defaults else live_data
 
 
+REST_VARIANT = "variant"
+REST_RAW_BODY = "rawbody"
+_REST_OPTION = re.compile(r'^\s*rest\.(\w+)\s*=(.*)$', re.IGNORECASE | re.DOTALL)
+
+
+def _pop_rest_options(live_data):
+    """Take the 'Rest.<option>=value' entries (Variant, RawBody) out of the request under test's Test Data. They
+    change how it is sent, not its body. Returns ({option: value}, the remaining live data); with no option the
+    live data is returned as it is."""
+    if not live_data:
+        return {}, live_data
+    options, remaining = {}, []
+    for entry in live_data.split(';'):
+        match = _REST_OPTION.match(entry)
+        if not match:
+            remaining.append(entry)
+            continue
+        option, value = match.group(1).lower(), match.group(2).strip()
+        if option not in (REST_VARIANT, REST_RAW_BODY):
+            raise Exception(f"Unknown Test Data option 'Rest.{match.group(1)}'. Known: Rest.Variant, Rest.RawBody")
+        options[option] = value
+    if not options:
+        return options, live_data
+    return options, _join_live_data(*remaining)
+
+
+def _is_rest(sender):
+    return isinstance(sender, type) and issubclass(sender, SendRestRequest)
+
+
 class ChainMapper(AbstractRequestMapper):
     """A request mapper declared as data: `request` is the request under test and `steps` the transactions sent
     before it, in order, in a full scenario. Each step must succeed (unless may_fail), takes the Precondition entries
@@ -2893,35 +2923,62 @@ class ChainMapper(AbstractRequestMapper):
     the next step and to the request under test. Single API sends the request under test only.
 
     A Precondition entry whose prefix is not a step of the chain is an error, in both execution sequences (in single
-    API the steps' entries are accepted but not sent). Override chain() for steps that depend on the request
-    (e.g. COC)."""
+    API the steps' entries are accepted but not sent).
+
+    Test Data entries for a REST request under test only (not sent in the body):
+      Rest.Variant=<name>   send it as a variant of its resources/rest/<service>.json (another token scope, no token)
+      Rest.RawBody=<text>   send <text> as the body, as is (e.g. invalid JSON); the template is not used
+
+    Hooks for chains that need more than data: chain() for steps that depend on the request (COC),
+    initial_variables() for values every step can read, live_data_for(step, live_data) for live data computed during
+    the chain, after_step(step, response, variables) to read a step's response into the variables."""
     request: Step = None
     steps = ()
 
     def chain(self):
         return self.steps
 
+    def initial_variables(self):
+        return None
+
+    def live_data_for(self, step: Step, live_data):
+        return _with_defaults(step, live_data)
+
+    def after_step(self, step: Step, response, variables):
+        return variables
+
     def do_request(self, system: Systems, live_data=None):
         chain = self.chain()
         step_live_data = self._split_step_live_data([step.prefix for step in chain])
         if self._should_use_single_request():
             chain, step_live_data = (), []
-        variables = self._send_chain(system, chain, step_live_data)
+        variables = self.initial_variables()
+        for step, step_data in zip(chain, step_live_data):
+            response, _, variables = self._send_step(system, step.request_name, step.prefix, step.sender,
+                                                     self.live_data_for(step, step_data), variables,
+                                                     check=not step.may_fail)
+            variables = self.after_step(step, response, variables)
+        options, live_data = _pop_rest_options(live_data)
+        if options and not _is_rest(self.request.sender):
+            raise Exception(f"Rest.Variant and Rest.RawBody apply to REST requests only, not to "
+                            f"{self.request.request_name}")
         with allure.step(f"Get {self.request.request_name} request"):
             template, variables, live_data = GetRequestTemplate().get_template_request(
                 request_name=self.request.request_name, variables=variables,
-                live_data=_with_defaults(self.request, live_data))
+                live_data=self.live_data_for(self.request, live_data))
+            if REST_RAW_BODY in options:
+                template, live_data = RawBody(options[REST_RAW_BODY]), None   # the template is not sent
             self._record_template(self.request.prefix, template)
-        return SendRequestContext().send_request(system, self.request.sender(template, live_data)), \
+        return SendRequestContext().send_request(system, self._sender(template, live_data, options.get(REST_VARIANT))), \
             template, list(self.template_flow)
 
-    def _send_chain(self, system: Systems, chain, step_live_data):
-        """Sends the steps in order; returns the variables the last one passes on (None with no steps)."""
-        variables = None
-        for step, step_data in zip(chain, step_live_data):
-            _, _, variables = self._send_step(system, step.request_name, step.prefix, step.sender,
-                                              _with_defaults(step, step_data), variables, check=not step.may_fail)
-        return variables
+    def _sender(self, template, live_data, variant=None):
+        if not variant:
+            return self.request.sender(template, live_data)
+        service = rest_registry().get_service(self.request.sender.service).variant(variant)
+        allure.attach(f"{service.name} variant '{service.variant_name}'", name="REST service variant",
+                      attachment_type=allure.attachment_type.TEXT)
+        return self.request.sender(template, live_data, service=service)
 
     def create_asserter(self, response, system_index=1):
         return asserter_for(self.request.sender, response, system_index=system_index)
@@ -3193,30 +3250,7 @@ def _is(step, known):
     return step.request_name == known.request_name
 
 
-REST_VARIANT = "variant"
-REST_RAW_BODY = "rawbody"
-_REST_OPTION = re.compile(r'^\s*rest\.(\w+)\s*=(.*)$', re.IGNORECASE | re.DOTALL)
-
-
-def _pop_rest_options(live_data):
-    """Take the 'Rest.<option>=value' entries (Variant, RawBody) out of the request under test's Test Data. They
-    change how it is sent, not its body. Returns ({option: value}, the remaining live data)."""
-    if not live_data:
-        return {}, live_data
-    options, remaining = {}, []
-    for entry in live_data.split(';'):
-        match = _REST_OPTION.match(entry)
-        if not match:
-            remaining.append(entry)
-            continue
-        option, value = match.group(1).lower(), match.group(2).strip()
-        if option not in (REST_VARIANT, REST_RAW_BODY):
-            raise Exception(f"Unknown Test Data option 'Rest.{match.group(1)}'. Known: Rest.Variant, Rest.RawBody")
-        options[option] = value
-    return options, _join_live_data(*remaining)
-
-
-class CocRequest(AbstractRequestMapper):
+class CocRequest(ChainMapper):
     """COC Reconciliation (Accela via Kong). Full scenario: Person Register (lapsed policy) -> Request COC -> the
     bracketed steps -> the request under test. Every step must succeed and takes Precondition entries with its own
     prefix (PersonRegister., RequestCoc., CocSubmitted., CocResubmitted[2]., ...). A bracketed step written with '!'
@@ -3224,88 +3258,52 @@ class CocRequest(AbstractRequestMapper):
     details enquiry right before it (prefix CocDetailsEnquiry), and every paid step pays the last enquiry's
     PayablePenalty (an enquiry on a paid COC answers -103, so a second paid step gets none).
 
-    Test Data entries for the request under test only (not sent in the body):
-      Rest.Variant=<name>   send it as a variant of resources/rest/coc.json (another token scope, no token, ...)
-      Rest.RawBody=<text>   send <text> as the body, as is (e.g. invalid JSON); the template is not used
-
     Variables for the templates: emirates_id (Person Register), coc_ref (Request COC response), app_ref (one Accela
     application for the whole chain), case_ref (manual actions) and payable_penalty (details enquiry). Single API
-    sends only the request under test; give it the COC reference as test data."""
+    sends only the request under test; give it the COC reference as test data. Rest.Variant / Rest.RawBody: see
+    ChainMapper."""
 
     def __init__(self, prerequisites, request: Step, steps=()):
         super().__init__(prerequisites)
         self.request = request
-        self.steps = steps
-        self.request_template = None
-        self.live_data = None
-        self.rest_options = {}
+        self.bracketed = steps
+        self.payable_penalty = None
 
-    def _chain(self):
+    def chain(self):
         """The steps sent before the request under test. Every paid step, in brackets or under test, follows a
         details enquiry, so it pays the current PayablePenalty."""
         if self.request is REQUEST_COC:
             return (COC_PERSON_REGISTER,)
         chain = [COC_PERSON_REGISTER, REQUEST_COC]
         paid = False
-        for step in self.steps + (self.request,):
+        for step in self.bracketed + (self.request,):
             if _is(step, COC_PAID) and not paid and not _is(chain[-1], COC_DETAILS_ENQUIRY):
                 chain.append(COC_DETAILS_ENQUIRY)
             paid = paid or _is(step, COC_PAID)
             chain.append(step)
         return tuple(chain[:-1])
 
-    @staticmethod
-    def _defaults(step, payable_penalty):
-        if _is(step, COC_PAID) and payable_penalty is not None:
-            return _join_live_data(step.defaults,
-                                   f"COCs[1].Payment.PaidAmount={{json:{json.dumps(payable_penalty)}}}")
-        return step.defaults
+    def initial_variables(self):
+        year = datetime.now().year
+        return [_coc_variable("app_ref", generate_numbers_id(f"HSREC-{year}", "6")),
+                _coc_variable("case_ref", generate_numbers_id("DOHCASE", "6"))]
 
-    def do_request(self, system: Systems, live_data=None):
-        if self.request_template is None:
-            year = datetime.now().year
-            variables = [_coc_variable("app_ref", generate_numbers_id(f"HSREC-{year}", "6")),
-                         _coc_variable("case_ref", generate_numbers_id("DOHCASE", "6"))]
-            chain = () if self._should_use_single_request() else self._chain()
-            step_live_data = self._split_step_live_data([step.prefix for step in chain])
-            payable_penalty = None
-            for step, step_data in zip(chain, step_live_data):
-                response, _, variables = self._send_step(system, step.request_name, step.prefix, step.sender,
-                                                         _join_live_data(self._defaults(step, payable_penalty),
-                                                                         step_data), variables,
-                                                         check=not step.may_fail)
-                if step is REQUEST_COC:
-                    variables.append(_coc_variable("coc_ref", self._coc_reference(response)))
-                elif _is(step, COC_DETAILS_ENQUIRY):
-                    penalty = self._payable_penalty(response)
-                    if penalty is not None:
-                        payable_penalty = penalty
-                        variables.append(_coc_variable("payable_penalty", payable_penalty))
-            self.rest_options, live_data = _pop_rest_options(live_data)
-            with allure.step(f"Get {self.request.request_name} request"):
-                self.request_template, variables, self.live_data = GetRequestTemplate().get_template_request(
-                    request_name=self.request.request_name, variables=variables,
-                    live_data=_join_live_data(self._defaults(self.request, payable_penalty), live_data))
-                if REST_RAW_BODY in self.rest_options:
-                    self.request_template = RawBody(self.rest_options[REST_RAW_BODY])
-                    self.live_data = None       # the template, and so its live data, is not sent
-                self._record_template(self.request.prefix, self.request_template)
-        return SendRequestContext().send_request(system, self._sender()), \
-            self.request_template, list(self.template_flow)
+    def live_data_for(self, step: Step, live_data):
+        defaults = step.defaults
+        if _is(step, COC_PAID) and self.payable_penalty is not None:
+            defaults = _join_live_data(defaults,
+                                       f"COCs[1].Payment.PaidAmount={{json:{json.dumps(self.payable_penalty)}}}")
+        return _join_live_data(defaults, live_data)
 
-    def _sender(self):
-        variant = self.rest_options.get(REST_VARIANT)
-        if not variant:
-            return self.request.sender(self.request_template, self.live_data)
-        if not issubclass(self.request.sender, SendRestRequest):
-            raise Exception(f"Rest.Variant applies to the COC REST services only, not to {self.request.request_name}")
-        service = rest_registry().get_service(self.request.sender.service).variant(variant)
-        allure.attach(f"{service.name} variant '{service.variant_name}'", name="REST service variant",
-                      attachment_type=allure.attachment_type.TEXT)
-        return self.request.sender(self.request_template, self.live_data, service=service)
-
-    def create_asserter(self, response, system_index=1):
-        return asserter_for(self.request.sender, response, system_index=system_index)
+    def after_step(self, step: Step, response, variables):
+        if step is REQUEST_COC:
+            variables.append(_coc_variable("coc_ref", self._coc_reference(response)))
+        elif _is(step, COC_DETAILS_ENQUIRY):
+            penalty = self._payable_penalty(response)
+            if penalty is not None:
+                self.payable_penalty = penalty
+                variables.append(_coc_variable("payable_penalty", penalty))
+        return variables
 
     @staticmethod
     def _coc_reference(response):

@@ -241,8 +241,8 @@ that needs REST steps before it. A flow whose last step is REST is the same as a
 ### 4.1 Service variants (one test case, another token or headers)
 
 A service can list `variants`: the same service (same URLs and response profiles) with other auth settings or extra
-headers. A test case picks one for its request under test with the Test Data entry `Rest.Variant=<name>` (COC
-transactions, §13 / `docs/request_mapper_transaction_flows.md`); the chain steps before it keep the normal token.
+headers. A test case picks one for its request under test with the Test Data entry `Rest.Variant=<name>` (any REST
+request under test: `ChainMapper` in `request_mapper.py`; COC in `docs/request_mapper_transaction_flows.md`); the chain steps before it keep the normal token.
 `RestService.variant(name)` builds it, and `required_secrets()` lists the secrets variants read too, so the Secrets tab
 shows them.
 
@@ -371,7 +371,7 @@ class AuthProvider(ABC):
 - A token endpoint error raises `TokenRequestError` (an `AuthError`) carrying the response in `RestClient`'s shape;
   `SendRestRequest` returns it as the response under test when the service variant says `token_errors_as_response`.
 - A body can be a `RawBody` (a `str` subclass, `utils/rest/rest_client.py`): it is sent exactly as written, e.g. a
-  body that is not valid JSON (COC Test Data `Rest.RawBody=...`).
+  body that is not valid JSON (Test Data `Rest.RawBody=...` on any REST request under test).
 - `AuthProviderFactory` maps `auth.type` to a class through a registration dict. **A new scheme means a new class plus
   one line in that dict.**
 - The client ID comes from either `client_id` (the value, in the file) or `client_id_env` (a secret name, see

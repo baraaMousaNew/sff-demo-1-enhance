@@ -343,3 +343,18 @@ def test_emirates_id_without_dashes(monkeypatch):
                         live_data="References[1].ReferenceValue={{CUSTOM.remove_text(VAR.emirates_id, -)}}")
     value = body["References"][0]["ReferenceValue"]
     assert re.fullmatch(r"784\d{12}", value), value
+
+
+def test_rest_options_are_refused_for_the_soap_request_coc(monkeypatch):
+    for option in ("Rest.Variant=read_only", "Rest.RawBody=abc"):
+        with pytest.raises(Exception, match="apply to REST requests only, not to request coc"):
+            run("request coc", monkeypatch, live_data=option)
+
+
+def test_single_api_accepts_entries_for_steps_of_the_chain(monkeypatch):
+    _, sent, _, _ = run("coc approved (submitted)", monkeypatch, sequence="single_api",
+                        preconditions="PersonRegister.Header.SenderID=S1;CocSubmitted.ApplicationType=X",
+                        live_data="COCReferenceNumbers[1]=1111111")
+    assert len(sent) == 1
+    with pytest.raises(Exception, match="Unconsumed precondition entries"):
+        run("coc approved (submitted)", monkeypatch, sequence="single_api", preconditions="CocRejected.x=1")

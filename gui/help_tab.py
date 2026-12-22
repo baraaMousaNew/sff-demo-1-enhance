@@ -797,6 +797,8 @@ PRECONDITION → PER-STEP LIVE DATA (all chained full-scenario flows)
     * On a cached re-run (same mapper object reused), prerequisite steps resend
       their already-built templates with no new live data.
     * Single API mode sends only the isolated template; prefixes are ignored.
+      MDM and COC: in both modes a prefix that is not a step of the flow is
+      an error; in Single API the steps' own entries are accepted, not sent.
 
 ───────────────────────────────────────────────────────────────────────────────
 SYSTEMS
@@ -973,6 +975,7 @@ BATCH TAB SETTINGS
     production (legacy). Nothing to switch in the Secrets tab.
   • Sequence: Full scenario runs the mapper's prerequisite steps first (e.g.
     mdm useradd before mdm reset); Single API sends only the request under test.
+    A Precondition prefix that is not a step of the request is an error.
 
 ───────────────────────────────────────────────────────────────────────────────
 TEMPLATES
@@ -1160,8 +1163,10 @@ COC RECONCILIATION TRANSACTIONS (Accela via Kong)
   Credentials: REST_COC_CLIENT_ID and REST_COC_CLIENT_SECRET, read from
   the environment (or the Secrets tab). Hosts: resources/rest/coc.json.
 
-  Test Data options for the request under test (not sent in the body):
-    Rest.Variant=<name>   send it with a variant of resources/rest/coc.json:
+  Test Data options for a REST request under test, COC or MDM (not sent in
+  the body):
+    Rest.Variant=<name>   send it with a variant of resources/rest/<service>.json;
+                          coc.json has:
                           read_only, write_only (one scope), no_token,
                           malformed_token, invalid_signature,
                           expired_token (secret REST_COC_EXPIRED_TOKEN holds

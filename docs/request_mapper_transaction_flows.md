@@ -344,6 +344,9 @@ case, so one class covers every application-status path instead of one class per
   with a variant of `resources/rest/coc.json` (another scope, no token, a bad token, spoofed headers, wrong
   credentials; see `docs/rest_transactions_design.md` §4.1), and `Rest.RawBody=<text>` sends `<text>` as the body as is
   (e.g. invalid JSON; it cannot contain `;`).
+- **Mapper**: `CocRequest` is a `ChainMapper` (shared with MDM) that overrides its hooks: `chain()` (Person Register,
+  Request COC, the bracketed steps, an inserted details enquiry), `initial_variables()` (`app_ref`, `case_ref`),
+  `live_data_for()` (the paid amount) and `after_step()` (`coc_ref`, `payable_penalty`).
 - **Steps**: each is a `Step(request name, prefix, sender, defaults, may_fail)`. `defaults` is live data placed before the
   row's, so a test case can override it: the six statuses share `json_templates/coc/reconciliation_status.json` and
   differ only by `ApplicationStatus=...`; the manual actions share `actions_manual.json` and differ by
@@ -354,7 +357,8 @@ case, so one class covers every application-status path instead of one class per
 - **Shared code**: the chain uses `AbstractRequestMapper._split_step_live_data` (per-step Precondition entries; a
   repeated step gets `[n]`, e.g. `CocResubmitted[2].`) and `_send_step` (build, record, send, assert with
   `asserter_for(sender)`), which `ChainMapper` (the MDM mappers) uses too.
-- **Single API**: only the request under test is sent; the COC reference comes from test data.
+- **Single API**: only the request under test is sent; the COC reference comes from test data. Precondition entries
+  for the chain's steps are accepted but not sent; any other prefix is an error (as in full scenario).
 - **Service settings**: `resources/rest/coc.json` (base URL `/api/doh`, Kong OAuth2 client credentials from
   `REST_COC_CLIENT_ID` / `REST_COC_CLIENT_SECRET`, response profile `coc_results`: `ResultCode` must be 0, every
   `COCResults` item `COCResultCode` 0).
