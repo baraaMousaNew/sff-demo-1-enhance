@@ -1,3 +1,0 @@
-Test ID: TC_COC_status_017
-Description: COC Reconciliation Status | 0 | REJECTED from RETURNED_INCOMPLETE is allowed
-Timestamp: 2026-12-22 11:05:05.321798

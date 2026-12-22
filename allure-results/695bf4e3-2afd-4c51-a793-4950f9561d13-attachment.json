@@ -1,8 +1,0 @@
-{
-  "ApplicationType": "RECONCILIATION",
-  "ApplicationReferenceNumber": "{{VAR.app_ref}}",
-  "ApplicationStatus": "SUBMITTED",
-  "COCReferenceNumbers": [
-    "{{VAR.coc_ref}}"
-  ]
-}

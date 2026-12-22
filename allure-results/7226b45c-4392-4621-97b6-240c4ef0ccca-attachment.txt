@@ -1,7 +1,0 @@
-Worker gw6: Executing test TC_COC_status_015
-Current time: 2026-12-22
-Current time: 2026-12-22
-Current time: 2026-12-22
-Current time: 2026-12-22
-Current time: 2026-12-22
-Worker gw6: Completed test TC_COC_status_015 - PASSED

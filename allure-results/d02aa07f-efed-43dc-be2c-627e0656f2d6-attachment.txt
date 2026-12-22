@@ -1,1 +1,0 @@
-[{'tag_location': 'COCs[1].COCReferenceNumber', 'tag_name': 'COCs[1].COCReferenceNumber', 'tag_functions': ['VAR.coc_ref'], 'tag_values': [], 'tag_variables': []}]

@@ -1,3 +1,0 @@
-Test ID: TC_COC_status_044
-Description: COC Reconciliation Status | 0 | SUBMITTED under a new application after WITHDRAWN
-Timestamp: 2026-12-22 11:05:07.026913

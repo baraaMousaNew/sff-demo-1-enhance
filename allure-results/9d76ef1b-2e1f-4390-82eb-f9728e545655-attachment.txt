@@ -1,6 +1,0 @@
-curl -X POST 'https://shafafiyapte.doh.gov.ae/api/doh/accela/coc/reconciliation-status' \
-  -k \
-  -H 'Content-Type: application/json' \
-  -H 'Accept: application/json' \
-  -H 'Authorization: ***' \
-  --data-raw '{"ApplicationType": "RECONCILIATION", "ApplicationReferenceNumber": "HSREC-2026-219596", "ApplicationStatus": "SUBMITTED", "COCReferenceNumbers": ["429214"]}'

@@ -1,3 +1,0 @@
-Test ID: TC_COC_status_024
-Description: COC Reconciliation Status | 0 | WITHDRAWN from RESUBMITTED is allowed
-Timestamp: 2026-12-22 11:04:56.816131

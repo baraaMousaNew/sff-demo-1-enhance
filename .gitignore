@@ -2,3 +2,6 @@
 build/
 dist.zip
 __pycache__/
+
+# Allure test run output
+allure-results/

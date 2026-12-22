@@ -1,3 +1,0 @@
-Test ID: TC_COC_status_071
-Description: COC Reconciliation Status | 0 | WITHDRAWN after APPROVED: FullPenalty is the kept value
-Timestamp: 2026-12-22 11:05:09.743243
