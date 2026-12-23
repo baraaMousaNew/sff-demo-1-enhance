@@ -3,11 +3,15 @@ functions in functions/custom_functions.py, with their real argument names."""
 import ast
 import pathlib
 
-from gui.help_pages import rest, test_data
+import re
+
+from gui.help_pages import (assertions, batch_vs_assertion, cicd, custom_report, dependency, failure_reasons, qa_bugs,
+                            rest, test_data)
 from gui.help_pages.functions_catalog import FUNCTIONS, GROUPS
 from gui.help_tab import GROUPS as SIDEBAR
 
-PAGES = (rest.PAGE, test_data.PAGE)
+PAGES = (rest.PAGE, test_data.PAGE, assertions.PAGE, batch_vs_assertion.PAGE, failure_reasons.PAGE, custom_report.PAGE,
+         qa_bugs.PAGE, cicd.PAGE, dependency.PAGE)
 PAGE_IDS = {page_id for _, pages in SIDEBAR for page_id, *_ in pages}
 BLOCK_TYPES = {"text", "cards", "table", "note", "steps", "pairs", "chips", "code", "choice", "link"}
 
@@ -54,3 +58,17 @@ def test_structured_pages_are_well_formed():
                     width = len(block["headers"])
                     assert len(block["weights"]) == width
                     assert all(len(row) == width for row in block["rows"]), block["headers"]
+
+
+def test_every_page_is_in_the_sidebar():
+    assert {page["id"] for page in PAGES} | {"flows", "functions"} == PAGE_IDS
+
+
+def test_cicd_page_lists_every_run_tests_option():
+    source = pathlib.Path("run_tests.py").read_text(encoding="utf-8")
+    in_script = re.findall(r'add_argument\("(--[a-z-]+)"', source)
+    on_page = [option.split()[0] for option, _, _ in cicd.OPTIONS]
+    assert on_page == in_script
+    for option, _, variable in cicd.OPTIONS:
+        if variable:
+            assert f"EnvVar.{variable}]" in source, option

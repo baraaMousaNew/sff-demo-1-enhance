@@ -280,8 +280,8 @@ MATCH_CASES = [
         ALL_IDENT_PLUS_TAG_FIELDS,
         "close", "TC-A",
     ),
-    # Mirrors the 5-row "EXAMPLE SCENARIOS" table in the Update QA Bugs help tab
-    # (gui/help_tab.py) — keeps the shipped documentation and the real behaviour in sync.
+    # Mirrors the 5-row example table on the Help tab's Update QA bugs page
+    # (gui/help_pages/qa_bugs.py) — keeps the shipped documentation and the real behaviour in sync.
     _match_case(
         "doc example TC-1: failed with no failure tag -> no match (unsafe to touch the bug)",
         make_bug("Example Bug", *IDENT_TAGS, HARD1),
