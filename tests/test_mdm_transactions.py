@@ -143,3 +143,25 @@ def test_bulk_insert(monkeypatch):
 def test_single_api_mode_sends_only_request_under_test(monkeypatch):
     sent, body, _ = run("mdm reset", monkeypatch, sequence="single_api", live_data="username=HCP.EXISTING.1")
     assert len(sent) == 1 and body["username"] == "HCP.EXISTING.1"
+
+
+# --- Precondition rule and Test Data options (shared with every ChainMapper) -------------------------------------
+@pytest.mark.parametrize("sequence", ["full_scenario", "single_api"])
+def test_precondition_without_a_step_is_rejected_even_with_no_steps(monkeypatch, sequence):
+    with pytest.raises(Exception, match="Unconsumed precondition entries"):
+        run("mdm useradd", monkeypatch, sequence=sequence, preconditions="MdmUserAdd.username=x")
+
+
+def test_single_api_accepts_a_step_entry_without_sending_the_step(monkeypatch):
+    sent, _, template_flow = run("mdm licenseadd removed user", monkeypatch, sequence="single_api",
+                                 preconditions="MdmUserAdd.username=x;MdmUserRemove.username=x")
+    assert len(sent) == 1 and [label for label, _ in template_flow] == ["MdmLicenseAdd"]
+    with pytest.raises(Exception, match="Unconsumed precondition entries"):
+        run("mdm licenseadd removed user", monkeypatch, sequence="single_api", preconditions="MdmReset.username=x")
+
+
+def test_raw_body_works_for_mdm(monkeypatch):
+    from utils.rest.rest_client import RawBody
+    sent, body, _ = run("mdm reset", monkeypatch, live_data="Rest.RawBody={not json")
+    assert isinstance(body, RawBody) and sent[-1].template == body
+    assert len(sent) == 2                                    # useradd still runs first

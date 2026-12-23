@@ -145,3 +145,11 @@ def test_single_request_creates_no_users(sent, monkeypatch):
     assert len(sent) == 1 and type(sent[0]).__name__ == "SendPriorRequest"
     assert [label for label, _ in template_flow] == ["PriorRequest"]
     assert envelope(sent[0]) == ("MalaffiProvidertest", "Haad@2016")
+
+
+def test_single_request_accepts_useradd_entries_without_sending_them(sent, monkeypatch):
+    monkeypatch.setenv(EnvVar.SOAP_EXECUTION_SEQUENCE, "single_api")
+    run("mdm prior request", preconditions="MdmUserAddProvider.username=HCP.FIXED;PersonRegister.Header.SenderID=S1")
+    assert [type(s).__name__ for s in sent] == ["SendPriorRequest"]
+    with pytest.raises(Exception, match="Unconsumed precondition"):
+        run("mdm person register", preconditions="MdmUserAddProvider.username=HCP.FIXED")   # no provider here

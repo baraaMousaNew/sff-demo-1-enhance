@@ -732,9 +732,10 @@ WHICH COLUMNS SUPPORT WHAT
 
 Every transaction type in the Excel sheet (one sheet = one transaction type,
 e.g. "ClaimSubmission", "PriorAuthorization") maps to a request-mapper class
-in utils/request_mapper/. Each class implements do_request(system, live_data)
-and knows its own prerequisite chain — the sequence of upstream requests that
-must be built and sent before the "request under test" itself.
+in utils/request_mapper/request_mapper.py (the name → class table is
+REQUEST_MAPPERS in request_mapper_context.py). A mapper lists its chain as
+data: `steps`, the upstream requests sent first, then `request`, the
+"request under test" itself (ChainMapper).
 
 Full technical detail lives in docs/request_mapper_transaction_flows.md — this
 tab summarizes the parts a test writer actually needs.
@@ -748,23 +749,20 @@ SINGLE API vs FULL SCENARIO
   Full Scenario
     Builds and sends EVERY prerequisite step in the chain (e.g. Person
     Register → Prior Request → Prior Authorization) before sending the
-    request under test. If the same object already built these templates in
-    a previous call, it re-sends the cached templates instead of rebuilding
-    them.
+    request under test.
 
   Single API (isolated)
-    Skips every prerequisite step. Sends only a self-contained "_isolated"
-    template for the request under test, which already embeds the data it
-    needs.
+    Skips every prerequisite step. Sends only the request under test, most
+    from a self-contained "isolated" template that already embeds the data
+    it needs.
 
   A few transactions do NOT support Single API at all and raise "Please use
-  full scenario for this transaction type" if you try: PersonCorrected
-  ClaimChecker, SecondRemittanceAdviceAfterTKBK, SecondRemittanceNoClaimResubmission. Two more (SecondRemittance
-  Advice, ThirdRemittanceAdvice) always rebuild the full chain unconditionally
-  regardless of the setting.
+  full scenario for this transaction type": the claim resubmission and
+  second/third remittance chains, PersonCorrectedClaimChecker, ClaimChecker
+  SecondResubmission and RemittanceAdviceHAADClaim (full_scenario_only).
 
 ───────────────────────────────────────────────────────────────────────────────
-PRECONDITION → PER-STEP LIVE DATA (all chained full-scenario flows)
+PRECONDITION → PER-STEP LIVE DATA (every transaction)
 ───────────────────────────────────────────────────────────────────────────────
 
   In full_scenario mode, the Precondition column can target an individual
@@ -788,15 +786,16 @@ PRECONDITION → PER-STEP LIVE DATA (all chained full-scenario flows)
   specific flow (e.g. a RemittanceAdvice. entry inside ClaimCheckerNoRemittance,
   which has no remittance step), the flow raises "Unconsumed precondition
   entries (no matching step in this flow)" rather than silently ignoring it.
+  This holds for SOAP, MDM and COC alike, in both execution sequences:
+    * A transaction with no prerequisite steps (PersonRegister,
+      PersonRegisterTPA, PayForQuality, mdm useradd, ...) takes no
+      Precondition entries at all.
+    * Single API accepts the entries of the flow's own steps (so one row
+      runs in both modes) but does not send those steps.
 
-  Exceptions:
-    * PreconditionClaimSubmission sends the whole Precondition text as the
-      request-under-test's live data (unchanged behaviour, no prefixes).
-    * PersonRegister / PersonRegisterTPA / PayForQuality have no prerequisite
-      steps, so Precondition is not used.
-    * On a cached re-run (same mapper object reused), prerequisite steps resend
-      their already-built templates with no new live data.
-    * Single API mode sends only the isolated template; prefixes are ignored.
+  "claim submission (<test data>)" is a claim submission whose claim takes
+  the text in brackets as test data, then the row's own Test Data (the row
+  wins where both set a field).
 
 ───────────────────────────────────────────────────────────────────────────────
 SYSTEMS
@@ -973,6 +972,7 @@ BATCH TAB SETTINGS
     production (legacy). Nothing to switch in the Secrets tab.
   • Sequence: Full scenario runs the mapper's prerequisite steps first (e.g.
     mdm useradd before mdm reset); Single API sends only the request under test.
+    A Precondition prefix that is not a step of the request is an error.
 
 ───────────────────────────────────────────────────────────────────────────────
 TEMPLATES
@@ -1160,8 +1160,10 @@ COC RECONCILIATION TRANSACTIONS (Accela via Kong)
   Credentials: REST_COC_CLIENT_ID and REST_COC_CLIENT_SECRET, read from
   the environment (or the Secrets tab). Hosts: resources/rest/coc.json.
 
-  Test Data options for the request under test (not sent in the body):
-    Rest.Variant=<name>   send it with a variant of resources/rest/coc.json:
+  Test Data options for a REST request under test, COC or MDM (not sent in
+  the body):
+    Rest.Variant=<name>   send it with a variant of resources/rest/<service>.json;
+                          coc.json has:
                           read_only, write_only (one scope), no_token,
                           malformed_token, invalid_signature,
                           expired_token (secret REST_COC_EXPIRED_TOKEN holds
@@ -1194,10 +1196,14 @@ ADDING A TRANSACTION OR SERVICE
      JSON_TEMPLATES (utils/template_generator/template_generator.py).
   2. Add the name to RequestsName (and a prefix to RequestPrefix).
   3. Add a Send class (name, path, method, response_profile), e.g. in
-     utils/request_sender/send_mdm_request.py.
-  4. Add a mapper class in request_mapper.py (MdmRequest for a single
-     request, MdmUserRequest for one that needs mdm useradd first) and its
-     line in request_mapper_context.do_requests.
+     utils/request_sender/send_mdm_request.py. A SOAP sender is a few
+     lines in send_request.py: a SoapUploadSender (label, upload
+     template, login, url_ids) or a SoapMethodSender (label, soap_action,
+     url_ids). Give it new attachment IDs; never reuse or change one.
+  4. Add a mapper class in request_mapper.py: request = Step.of(name,
+     sender), plus steps = (...) for the requests sent before it (see
+     MdmLicenseAddRemovedUser), and its line in REQUEST_MAPPERS
+     (request_mapper_context.py).
 
   A new service is a new resources/rest/<service>.json with base_urls,
   auth (none / static_headers / oauth2_client_credentials) and
