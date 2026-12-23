@@ -758,6 +758,7 @@ WHICH COLUMNS SUPPORT WHAT
                        response profiles)
 
   Full design: docs/rest_transactions_design.md
+  Every REST transaction and its steps: the Request Flows tab.
 
 ───────────────────────────────────────────────────────────────────────────────
 BATCH TAB SETTINGS
@@ -886,22 +887,49 @@ OBJECTIVES
   report/row comparison options do not apply to REST.
 
 ───────────────────────────────────────────────────────────────────────────────
+TEST DATA OPTIONS FOR ANY REST REQUEST
+───────────────────────────────────────────────────────────────────────────────
+
+  These Test Data entries apply to the REST request under test (MDM or
+  COC) and are not sent in the body. A SOAP request refuses them.
+
+    Rest.Variant=<name>   send it with a variant of resources/rest/<service>.json;
+                          coc.json has:
+                          read_only, write_only (one scope), no_token,
+                          malformed_token, invalid_signature,
+                          expired_token (secret REST_COC_EXPIRED_TOKEN holds
+                          "Bearer <a token that has expired>"),
+                          form_credentials, correlation_id, sff_headers,
+                          wrong_secret, unknown_client (these two assert the
+                          token endpoint's error, e.g.
+                          Json - error = invalid_client)
+    Rest.RawBody=<text>   send <text> as the body, as is (no ';' in it)
+
+───────────────────────────────────────────────────────────────────────────────
 MDM TRANSACTIONS
 ───────────────────────────────────────────────────────────────────────────────
 
-  mdm useradd, mdm useradd batch, mdm bulk users insert
-  mdm licenseadd, mdm licenseremove, mdm licenserevoke,
-  mdm reset, mdm userremove, mdm userrevoke   (mdm useradd runs first)
-  mdm licenseadd removed user / revoked user,
-  mdm reset removed user / revoked user        (useradd, then userremove /
-                                                userrevoke, then the request)
-  mdm licenseremove removed license            (useradd, licenseremove of
-                                                license_1, then the same again)
-  mdm useradd payer, mdm useradd provider     (one T001 / TF001 license)
+  Every MDM transaction, its steps and its Precondition prefixes are in
+  the Request Flows tab (families "MDM (REST)" and "MDM users as SOAP
+  senders"). What that tab does not show:
 
-  useradd creates HCP.AUTO-<digits> with licences T001_Malaffi and
-  T002_Malaffi; later steps use {{VAR.username}} / {{VAR.license_1}}.
-  In Single API mode give username=<existing user> in Test Data.
+  • useradd creates HCP.AUTO-<digits> with licences T001_Malaffi and
+    T002_Malaffi; later steps use {{VAR.username}} / {{VAR.license_1}}.
+  • In Single API mode give username=<existing user> in Test Data.
+
+  MDM users as SOAP senders (mdm person register, mdm prior request, ...)
+  create the users over MDM, then send the usual SOAP chain logged in as
+  them (login = MDM username, pwd = the generated password,
+  SenderID/ReceiverID = the users' licences). The payer user
+  (T001_Malaffi) sends Person Register, Prior Authorization and Remittance
+  Advice; the provider user (TF001_Malaffi) sends Prior Request and Claim
+  Submission.
+  • Your own Precondition / Test Data entries win, e.g.
+    Body.UploadTransaction.login=X or Header.SenderID=Y. An overridden MDM
+    username or licence is also used for the SOAP login / SenderID.
+  • USE_SPECIFIC_LOGIN on: the specific login and template password are
+    used; the MDM users are still created.
+  • Single API mode: no users are created; only the SOAP request runs.
 
   Examples:
     mdm useradd   | Test Data licenses[1].facilityNameEn=<empty>
@@ -909,8 +937,7 @@ MDM TRANSACTIONS
     mdm licenseremove | Precondition MdmUserAdd.<licenses[2]>=0
                   | Fail | LAST_SENDER
     mdm reset removed user | Fail | USER_NOT_ACTIVE
-                  (Precondition prefix MdmUserRemove / MdmUserRevoke /
-                   MdmLicenseRemove reaches the middle step)
+                  (Precondition prefix MdmUserRemove reaches the middle step)
     mdm bulk users insert | Test Data <users[1].passwordHash>=0
                   | HttpStatus - 422
                     Error - passwordHash is required
@@ -919,43 +946,32 @@ MDM TRANSACTIONS
 COC RECONCILIATION TRANSACTIONS (Accela via Kong)
 ───────────────────────────────────────────────────────────────────────────────
 
-  Request under test, then the steps before it in brackets, in order:
+  The chain is written in the name: the request under test, then the
+  steps before it in brackets, in order (leave out 'coc ' inside them):
     coc rejected (submitted > returned incomplete > resubmitted)
-    coc approved (submitted)
     coc paid (submitted > approved)
+  Every step name and its Precondition prefix are listed in the Request
+  Flows tab under "COC Reconciliation". A step that repeats is numbered:
+  CocResubmitted[2].
 
-  Full scenario always runs Person Register (the default template) and
-  request coc first, then the bracketed steps, then the request under
-  test. Every step must succeed, except one marked with '!', which is sent
-  and the chain goes on whatever its result:
-    coc details enquiry (submitted!)    with Precondition
-      CocSubmitted.<COCReferenceNumbers[1]>=2;
-      CocSubmitted.COCReferenceNumbers[2]=9999999
-  (its response: {{PRE_TEMPLATE.CocSubmittedResponse.path}})
-  The first paid step runs after a details enquiry; every paid step pays
-  the last enquiry's PayablePenalty (a repeated enquiry is
-  CocDetailsEnquiry[2]). A second paid step gets no enquiry, since an
-  enquiry on a paid COC fails: coc paid (submitted > approved > paid).
-  Shape the member with PersonRegister. Precondition entries, e.g. a lapsed
-  policy:
-    PersonRegister.Person.Member.Contract.ExpiryDate=
-      {{CUSTOM.sub_days_to_current_date(32)}}
-
-  Names (leave out 'coc ' inside the brackets):
-    coc details enquiry, coc details enquiry by emirates id
-    coc submitted, coc returned incomplete, coc resubmitted,
-    coc approved, coc rejected, coc withdrawn       (reconciliation-status)
-    coc paid, coc block, coc freeze, coc freeze block,
-    coc unfreeze, coc unblock, coc unfreeze unblock (actions)
-    coc penalty adjustment                          (penalty-adjustment)
-    request coc                                     (SOAP, after Person
-                                                     Register only)
-
-  Precondition prefixes: PersonRegister, RequestCoc, CocSubmitted,
-  CocReturnedIncomplete, CocResubmitted, CocApproved, CocRejected,
-  CocWithdrawn, CocDetailsEnquiry, CocPaid, CocBlock, CocFreeze,
-  CocFreezeBlock, CocUnfreeze, CocUnblock, CocUnfreezeUnblock,
-  CocPenaltyAdjustment. A step that repeats is numbered: CocResubmitted[2].
+  How the chain runs:
+  • Full scenario always sends Person Register (the default template) and
+    request coc first, then the bracketed steps, then the request under
+    test.
+  • Every step must succeed, except one marked with '!', which is sent and
+    the chain goes on whatever its result:
+      coc details enquiry (submitted!)    with Precondition
+        CocSubmitted.<COCReferenceNumbers[1]>=2;
+        CocSubmitted.COCReferenceNumbers[2]=9999999
+    (its response: {{PRE_TEMPLATE.CocSubmittedResponse.path}})
+  • The first paid step runs after a details enquiry; every paid step pays
+    the last enquiry's PayablePenalty (a repeated enquiry is
+    CocDetailsEnquiry[2]). A second paid step gets no enquiry, since an
+    enquiry on a paid COC fails: coc paid (submitted > approved > paid).
+  • Shape the member with PersonRegister. Precondition entries, e.g. a
+    lapsed policy:
+      PersonRegister.Person.Member.Contract.ExpiryDate=
+        {{CUSTOM.sub_days_to_current_date(32)}}
 
   Variables: {{VAR.coc_ref}} (Request COC response), {{VAR.emirates_id}},
   {{VAR.app_ref}} (one HSREC application for the whole chain),
@@ -968,20 +984,6 @@ COC RECONCILIATION TRANSACTIONS (Accela via Kong)
 
   Credentials: REST_COC_CLIENT_ID and REST_COC_CLIENT_SECRET, read from
   the environment (or the Secrets tab). Hosts: resources/rest/coc.json.
-
-  Test Data options for a REST request under test, COC or MDM (not sent in
-  the body):
-    Rest.Variant=<name>   send it with a variant of resources/rest/<service>.json;
-                          coc.json has:
-                          read_only, write_only (one scope), no_token,
-                          malformed_token, invalid_signature,
-                          expired_token (secret REST_COC_EXPIRED_TOKEN holds
-                          "Bearer <a token that has expired>"),
-                          form_credentials, correlation_id, sff_headers,
-                          wrong_secret, unknown_client (these two assert the
-                          token endpoint's error, e.g.
-                          Json - error = invalid_client)
-    Rest.RawBody=<text>   send <text> as the body, as is (no ';' in it)
 
   Failed items are COCResults with COCResultCode != 0; that code is matched
   against Rule ID, and COCResultDescription against Error Text.
@@ -997,18 +999,15 @@ COC RECONCILIATION TRANSACTIONS (Accela via Kong)
                   (a rejected COC can be submitted under a new application)
 
 ───────────────────────────────────────────────────────────────────────────────
-ADDING A TRANSACTION OR SERVICE
+ADDING A REST TRANSACTION OR SERVICE
 ───────────────────────────────────────────────────────────────────────────────
 
   Same steps as a SOAP request:
   1. Add json_templates/<service>/<name>.json and its line in
      JSON_TEMPLATES (utils/template_generator/template_generator.py).
   2. Add the name to RequestsName (and a prefix to RequestPrefix).
-  3. Add a Send class (name, path, method, response_profile), e.g. in
-     utils/request_sender/send_mdm_request.py. A SOAP sender is a few
-     lines in send_request.py: a SoapUploadSender (label, upload
-     template, login, url_ids) or a SoapMethodSender (label, soap_action,
-     url_ids). Give it new attachment IDs; never reuse or change one.
+  3. Add a Send class (name, path, method, response_profile) in
+     utils/request_sender/send_mdm_request.py or send_coc_request.py.
   4. Add a mapper class in request_mapper.py: request = Step.of(name,
      sender), plus steps = (...) for the requests sent before it (see
      MdmLicenseAddRemovedUser), and its line in REQUEST_MAPPERS
@@ -1022,26 +1021,9 @@ ADDING A TRANSACTION OR SERVICE
   Secrets it names (client_id_env, client_secret_env, headers_env) are
   listed in the Secrets tab by themselves; save their values there once.
 
-  MDM USERS AS SOAP SENDERS
-  These requests create the users over MDM, then send the usual SOAP chain
-  logged in as them (login = MDM username, pwd = the generated password,
-  SenderID/ReceiverID = the users' licenses):
-    mdm person register       payer user → Person Register
-    mdm prior request         payer + provider users → PR → Prior Request
-    mdm prior authorization   ... → PR → Prior Request → Prior Authorization
-    mdm claim submission      ... → PR → Prior Request → Claim Submission
-    mdm remittance advice     ... → PR → PRQ → Claim → Remittance Advice
-  Payer user (T001_Malaffi) sends PR, PA and RA; provider user
-  (TF001_Malaffi) sends Prior Request and Claim Submission.
-  • Precondition prefixes: MdmUserAddPayer. / MdmUserAddProvider. plus the
-    usual SOAP ones. Your own Precondition / Test Data entries win, e.g.
-    Body.UploadTransaction.login=X or Header.SenderID=Y. An overridden MDM
-    username or license is also used for the SOAP login / SenderID.
-  • USE_SPECIFIC_LOGIN on: the specific login and template password are
-    used; the MDM users are still created.
-  • Single API mode: no users are created; only the SOAP request runs, like
-    the plain SOAP request.
-  Code: utils/request_mapper/request_mapper.py.
+  A SOAP transaction follows the same steps with a SOAP sender in
+  send_request.py; see "Adding a transaction" in
+  docs/request_mapper_transaction_flows.md.
 
 ═══════════════════════════════════════════════════════════════════════════════
 """
