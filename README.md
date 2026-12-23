@@ -143,4 +143,5 @@ dist/jre/                 # Bundled JRE (used by Allure CLI)
 .github/workflows/        # GitHub Actions pipeline
 azure-pipelines.yml       # Azure Pipelines config
 docs/                     # Full user guide
+docs/rollback_to_pre_refactor.md  # How to go back to the code before the refactor (tag pre-refactor)
 ```
