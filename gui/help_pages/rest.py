@@ -227,42 +227,15 @@ PAGE = {
         },
         {
             "title": "DB queries in a COC chain",
-            "lead": "Some cases need the database changed between two requests, e.g. a validity date moved back. "
-                    "Write `db <query>` as a bracketed step. The query is a file in `sql_templates/`, and its "
-                    "values come from the chain so far. Full scenario only.",
+            "lead": "A bracketed `db <query>` runs a query of `sql_templates/` between two steps, with values from "
+                    "the chain, e.g. a validity date moved back two days after a details enquiry. Connect on the "
+                    "Database tab before the run. Full scenario only.",
             "blocks": [
-                steps([
-                    ("Connect first", "Connect on the Database tab before you start the run. The run uses the same "
-                                      "server and login. A row with a DB step and no connection fails and says so. "
-                                      "In CI the `IRIS_DB_*` pipeline variables give the connection."),
-                    ("Name the query in the chain", "`coc details enquiry (submitted > details enquiry > db shift "
-                                                    "validity date)` runs `sql_templates/**/shift_validity_date.sql` "
-                                                    "after the enquiry."),
-                    ("Its params are filled", "From the file's `-- param` lines, or from the Precondition "
-                                              "(`DbShiftValidityDate.validity_date=2026-01-01`), then sent as bound "
-                                              "parameters."),
-                    ("Its row count is checked", "`-- expect_rows` (default `>=1`): a query that matches no row "
-                                                 "fails the step. `db <query>!` may fail without stopping the "
-                                                 "chain."),
-                ]),
-                code("-- param coc_ref       = {{VAR.coc_ref}}\n"
-                     "-- param days          = -2\n"
-                     "-- param validity_date = {{CUSTOM.shift_date(PRE_TEMPLATE.CocDetailsEnquiryResponse."
-                     "COCResults[1].ValidityDate, PARAM.days)}}\n"
-                     "-- expect_rows 1\n"
-                     "UPDATE <Schema>.<Table> SET ValidityDate = :validity_date WHERE COCReferenceNumber = :coc_ref"),
-                cards([
-                    ("Param values", "Text, `{{VAR.<name>}}`, `{{PRE_TEMPLATE.<Step>.<path>}}` (a request, or a "
-                                     "response as `<Step>Response`), `{{PARAM.<name>}}` (another param, so a row can "
-                                     "change only `DbShiftValidityDate.days=-3`) or `{{CUSTOM.<function>(...)}}`, "
-                                     "whose arguments can be `VAR.`, `PRE_TEMPLATE.` and `PARAM.` values. A param "
-                                     "with an empty value must be given in the Precondition."),
-                    ("Results", "Kept as `{{PRE_TEMPLATE.DbShiftValidityDateResponse.row_count}}` and, for a "
-                                "SELECT, `rows[1].<COLUMN>`, for later queries and the Objective. The report shows "
-                                "the SQL, the params and the result."),
-                    ("Writing a query file", "One query per file, unique file names across folders. See "
-                                             "`sql_templates/README.md`."),
-                ]),
+                pairs([
+                    ("coc details enquiry (submitted > details enquiry > db shift validity date)",
+                     "Enquire, change the database, enquire again."),
+                ], label="Transaction type example"),
+                link("Everything about DB queries", "db_queries"),
             ],
         },
         {

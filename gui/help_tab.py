@@ -12,8 +12,8 @@ from .theme import FONTS, COLORS, button, card, page_header, muted
 from .request_flows_view import RequestFlowsView
 from .help_render import HelpPage
 from .help_functions_view import FunctionsView
-from .help_pages import (assertions, batch_vs_assertion, cicd, custom_report, dependency, failure_reasons, qa_bugs,
-                         rest, test_data)
+from .help_pages import (assertions, batch_vs_assertion, cicd, custom_report, db_queries, dependency,
+                         failure_reasons, qa_bugs, rest, test_data)
 
 # (id, title, hint, content), by group, in sidebar order. Content is a page dict, or "flows" / "functions".
 GROUPS = (
@@ -22,6 +22,7 @@ GROUPS = (
         ("functions", "Custom functions", "Every {{CUSTOM...}} function", "functions"),
         ("flows", "Request flows", "Every transaction and its steps", "flows"),
         ("rest", "REST transactions", "JSON data and checks", rest.PAGE),
+        ("db_queries", "DB queries", "Change the database mid-chain", db_queries.PAGE),
     )),
     ("Checking results", (
         ("assertion_engine", "Objectives & assertions", "What each Objective checks", assertions.PAGE),

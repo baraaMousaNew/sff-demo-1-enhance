@@ -343,3 +343,25 @@ def test_an_override_can_read_params_too_but_not_in_a_loop(monkeypatch):
 def test_param_outside_a_db_query_is_refused():
     with pytest.raises(DbParamError, match="only in the params of a DB query"):
         resolve_param("{{PARAM.days}}", VARIABLES, FLOW)
+
+
+# ── Help tab: the list of queries ───────────────────────────────────────────────────────────────────────────────────
+
+def test_the_comments_above_the_sql_are_the_description(tmp_path):
+    assert load_sql_templates(tmp_path)["shift validity date"].description == \
+        "Moves the COC's validity date back by two days."
+    assert load_sql_templates(tmp_path)["find action"].description == ""
+
+
+def test_the_help_page_lists_every_query_file(tmp_path, monkeypatch):
+    from gui.help_pages import db_queries
+    monkeypatch.setattr(db_queries, "project_file", lambda relative: tmp_path)
+    rows, problem = db_queries.query_rows()
+    assert problem is None
+    assert [row[0] for row in rows] == ["db find action", "db needs days", "db shift by days",
+                                        "db shift validity date"]
+    needs_days = rows[1]
+    assert needs_days[2] == "coc_ref = {{VAR.coc_ref}}\ndays = (the test case gives it)" and needs_days[3] == ">=1"
+    (tmp_path / "broken.sql").write_text("UPDATE t SET a = :a", encoding="utf-8")
+    rows, problem = db_queries.query_rows()
+    assert rows == [] and "broken.sql" in problem

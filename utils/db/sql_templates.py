@@ -16,7 +16,7 @@ A file holds its params and its expected row count in '--' lines, then the SQL:
   Every placeholder needs a param, and every param must be used: in the SQL, or by another param ({{PARAM.<name>}}).
 - '-- expect_rows <n>' checks the rows the statement changed (UPDATE, INSERT, DELETE) or returned (SELECT):
   1, 0, >=1, >0, <=5, <3 or any. Default: >=1, so a query that matched nothing fails the step.
-- Any other '--' line is a comment.
+- Any other '--' line is a comment; together they are the query's description (shown on the Help tab).
 """
 import operator
 import re
@@ -49,6 +49,7 @@ class SqlTemplate:
     placeholders: Tuple[str, ...]   # the param of each '?', in order (a name can repeat)
     params: Dict[str, str]          # name -> default value (an expression), in file order
     expect_rows: str = DEFAULT_EXPECT_ROWS
+    description: str = ""          # its plain '--' comment lines
 
     @property
     def prefix(self):
@@ -125,7 +126,7 @@ def parse_sql_template(text, path="<text>", name=None) -> SqlTemplate:
     name = query_name(name or Path(path).stem)
     params: Dict[str, str] = {}
     expect_rows = DEFAULT_EXPECT_ROWS
-    body = []
+    body, comments = [], []
     for number, line in enumerate(text.splitlines(), 1):
         stripped = line.strip()
         param, expect = _PARAM.match(stripped), _EXPECT.match(stripped)
@@ -140,7 +141,10 @@ def parse_sql_template(text, path="<text>", name=None) -> SqlTemplate:
         elif _DIRECTIVE.match(stripped):
             raise SqlTemplateError(f"{path}:{number}: write '-- param <name> = <value>' or '-- expect_rows <n>', "
                                    f"not '{stripped}'")
-        elif not stripped.startswith("--"):
+        elif stripped.startswith("--"):
+            if not body and stripped[2:].strip():
+                comments.append(stripped[2:].strip())     # comments above the SQL, not inside it
+        else:
             body.append(line)
     sql, placeholders = bind_placeholders("\n".join(body).strip().rstrip(";").strip())
     if not sql:
@@ -164,7 +168,7 @@ def parse_sql_template(text, path="<text>", name=None) -> SqlTemplate:
     if cycle:
         raise SqlTemplateError(f"{path}: params read each other in a loop: {' -> '.join(cycle)}")
     placeholders = tuple(declared[p.lower()] for p in placeholders)
-    return SqlTemplate(name, str(path), sql, placeholders, params, expect_rows)
+    return SqlTemplate(name, str(path), sql, placeholders, params, expect_rows, " ".join(comments))
 
 
 def param_references(value):
