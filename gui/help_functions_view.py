@@ -13,7 +13,6 @@ from .theme import COLORS, FONTS, button, card, muted, section_label
 # Columns whose processor runs {{CUSTOM...}} (see the Test Data rules page for the other placeholders).
 COLUMNS = ("Test Data", "Precondition", "Variable_Definitions", "Error Text", "Field Value", "Additional Reference",
            "Objective")
-CHECK_COLUMNS = ("Error Text", "Field Value", "Additional Reference", "Objective")
 
 
 def _matches(fn, query):
@@ -175,16 +174,11 @@ class FunctionsView(ctk.CTkFrame):
             return
         self._label("Works in")
         chips = ctk.CTkFrame(self.detail, fg_color="transparent")
-        chips.pack(fill="x", padx=20, pady=(0, 8))
+        chips.pack(fill="x", padx=20, pady=(0, 20))
         for i, column in enumerate(COLUMNS):
-            works = not (fn.get("number") and column in CHECK_COLUMNS)
-            ctk.CTkLabel(chips, text=("✓ " if works else "✕ ") + column, font=FONTS["small"],
-                         fg_color=COLORS["success_soft" if works else "danger_soft"],
-                         text_color=COLORS["success" if works else "danger"], corner_radius=12, height=24).grid(
+            ctk.CTkLabel(chips, text=f"✓ {column}", font=FONTS["small"], fg_color=COLORS["success_soft"],
+                         text_color=COLORS["success"], corner_radius=12, height=24).grid(
                 row=i // 4, column=i % 4, sticky="w", padx=(0, 6), pady=(0, 6), ipadx=8)
-        if fn.get("number"):
-            muted(self.detail, "It gives a number, not text, and the check columns fail with a TypeError on a "
-                               "number.", wraplength=600).pack(fill="x", padx=20, pady=(0, 20))
 
     def _copy(self, value):
         self.clipboard_clear()

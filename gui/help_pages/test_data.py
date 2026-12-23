@@ -88,9 +88,7 @@ PAGE = {
                     ("Error Text, Field Value, Additional Reference", "yes", "yes", "no", "yes", "no"),
                     ("Objective", "yes", "yes", "no", "yes", "no"),
                 ], weights=(4, 2, 3, 2, 3, 3), code_cols=()),
-                note("In the check columns a function must give text: the few custom functions that give a number "
-                     "(marked on the Custom functions page) fail there. `RESPONSE.path` also works in Objective "
-                     "lines of REST rows.", kind="warn"),
+                note("`RESPONSE.path` also works in Objective lines of REST rows."),
                 cards([
                     ("Test Data columns",
                      "A placeholder that can't be worked out leaves `{ERROR: ...}` in the request, and the rest "

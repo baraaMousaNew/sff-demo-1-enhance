@@ -36,7 +36,7 @@ class ErrorTextProcessor:
                 value = self._search_through_template(match_processed[9:])
             if value is None:
                 raise Exception(f"Cannot find the value for variable: {match}")
-            self.error_text = self.error_text.replace(f'{{{{{match}}}}}', value)
+            self.error_text = self.error_text.replace(f'{{{{{match}}}}}', str(value))
         return self.error_text
 
     def _process_function(self, match_processed):

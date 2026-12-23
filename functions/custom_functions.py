@@ -280,7 +280,7 @@ def generate_person_data(data_type):
         return random.randint(100000000, 999999999)
     elif data_type == "nationality":
         try:
-            df = _get_cached_excel_data('resources/Nationalities.xlsx', usecols=['Code'])
+            df = _get_cached_excel_data('resources/Nationalities.xlsx', sheet_name=0, usecols=['Code'])
             if df is not None and hasattr(df, 'columns') and 'Code' in df.columns:
                 return random.choice(df['Code'].dropna().tolist())
             else:
@@ -289,7 +289,7 @@ def generate_person_data(data_type):
             return f"Error reading file: {e}"
     elif data_type == "location":
         try:
-            df = _get_cached_excel_data('resources/Location.xlsx', usecols=['City'])
+            df = _get_cached_excel_data('resources/Location.xlsx', sheet_name=0, usecols=['City'])
             if df is not None and hasattr(df, 'columns') and 'City' in df.columns:
                 return random.choice(df['City'].dropna().tolist())
             else:
@@ -298,7 +298,7 @@ def generate_person_data(data_type):
             return f"Error reading file: {e}"
     elif data_type == "emirate":
         try:
-            df = _get_cached_excel_data('resources/Emirates.xlsx', usecols=['Code'])
+            df = _get_cached_excel_data('resources/Emirates.xlsx', sheet_name=0, usecols=['Code'])
             if df is not None and hasattr(df, 'columns') and 'Code' in df.columns:
                 code = random.choice(df['Code'].dropna().tolist())
                 return code
@@ -325,11 +325,16 @@ def generate_person_data(data_type):
         return f"<Error with data type: {data_type}>"
 
 def generate_filename(extension='xml', include_timestamp=True):
-    """Generate dynamic filenames"""
+    """A random file name, test_file_<6 characters>[_<YYYYMMDD_HHMMSS>].<extension>.
+
+    include_timestamp may come from a cell as text: false, 0, no and off turn the timestamp off.
+    """
+    if isinstance(include_timestamp, str):
+        include_timestamp = include_timestamp.strip().lower() not in ('false', '0', 'no', 'off', '')
     timestamp = f"_{datetime.now().strftime('%Y%m%d_%H%M%S')}" if include_timestamp else ""
     characters = string.ascii_letters + string.digits  # a-z, A-Z, 0-9
     string_value = ''.join(random.choice(characters) for _ in range(6))
-    return f"test_file_{string_value}_{timestamp}.{extension}"
+    return f"test_file_{string_value}{timestamp}.{extension}"
 
 def get_current_date_time():
     current_datetime = datetime.now()
@@ -627,11 +632,11 @@ def get_random_icd_code(is_expired='false'):
     """Get random ICD code from cached data - reads from All ICD codes.csv.
 
     Args:
-        is_expired: When the string 'true', returns a code that has an expiry date.
+        is_expired: When 'true' (any case), returns a code that has an expiry date.
                     Any other value returns a code from the full list.
     """
     try:
-        if is_expired == 'true':
+        if str(is_expired).strip().lower() == 'true':
             df = _get_cached_csv_data('resources/All ICD codes.csv', usecols=["DIAGNOSIS_CODE_ID", "EXPIRY_DATE"])
             if df is not None and hasattr(df, 'columns') and "DIAGNOSIS_CODE_ID" in df.columns:
                 expired_df = df[df["EXPIRY_DATE"].notna()]
@@ -1178,9 +1183,9 @@ def get_random_observation_type():
     return random.choice(formats)
 
 def remove_last_chars_from_string(value, characters_remove):
+    """value without its last characters_remove characters (0 keeps it whole)."""
     remove = int(characters_remove)
-    remove = remove - 2 * remove
-    return value[:remove]
+    return value[:-remove] if remove > 0 else value
 
 def get_random_loinc():
     
@@ -1581,7 +1586,6 @@ def preload_excel_files():
         ('resources/Insurers-Only.xlsx', None, ['Auth.No']),
         ('resources/Broker-Or-TPA.xlsx', None, ['Auth.No']),
         ('resources/Facilities.xls', None, None),
-        ('resources/All ICD codes.csv', None, ['DIAGNOSIS_CODE']),
         ('resources/CPT-Codes.xlsx', None, ['Code', 'Facility Type', 'Facility Sub-Type']),
         ('resources/Loinc.xlsx', None, ['LOINC_NUM']),
         ('resources/Location.xlsx', None, ['City']),

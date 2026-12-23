@@ -43,7 +43,7 @@ FUNCTIONS = [
         "note": "",
     },
     {
-        "name": "generate_random_number", "number": True,
+        "name": "generate_random_number",
         "group": "IDs and text",
         "does": "A random whole number with exactly the number of digits you give (it never starts with 0).",
         "args": [("n", "How many digits. Default 5.")],
@@ -85,14 +85,14 @@ FUNCTIONS = [
     {
         "name": "generate_filename",
         "group": "IDs and text",
-        "does": "A file name like test_file_<6 random characters>__<date>_<time>.<extension>.",
+        "does": "A file name like test_file_<6 random characters>_<date>_<time>.<extension>.",
         "args": [
             ("extension", "File extension without the dot. Default xml."),
-            ("include_timestamp", "Meant to switch the date and time off, but from a cell it cannot: any value keeps them."),
+            ("include_timestamp", "false leaves out the date and time. Default true."),
         ],
         "example": "{{CUSTOM.generate_filename(xml)}}",
-        "result": "test_file_6EgeGR__20261223_123505.xml",
-        "note": "There are always two underscores before the date. Passing false does not remove the timestamp.",
+        "result": "test_file_6EgeGR_20261223_123505.xml",
+        "note": "{{CUSTOM.generate_filename(xml,false)}} gives test_file_HxQa3Z.xml.",
     },
     {
         "name": "literal",
@@ -146,7 +146,7 @@ FUNCTIONS = [
         ],
         "example": "{{CUSTOM.remove_last_chars_from_string(INV-2026-001,4)}}",
         "result": "INV-2026",
-        "note": "Passing 0 returns an empty value, not the full text. remove_chars with a negative number does the same job safely.",
+        "note": "Passing 0 keeps the whole text.",
     },
     # ------------------------------------------------------------------ Numbers and amounts
     {
@@ -205,9 +205,9 @@ FUNCTIONS = [
         "args": [("data_type", "Which kind of value to make (not case sensitive).")],
         "example": "{{CUSTOM.generate_person_data(emirates_id)}}",
         "result": "784-1999-3956034-0",
-        "note": "Other kinds: phone gives +971-52-3033844, email gives test5608@healthcare.test, passport gives 3IGY2S4W. "
-                "Right now nationality, location and emirate return an error text (\"Column ... not found in the Excel file.\") instead of a value. "
-                "An unknown kind returns <Error with data type: ...>. member_id gives a number, so it can't be used in Error Text, Field Value, Additional Reference or Objective.",
+        "note": "Other kinds: phone gives +971-52-3033844, email gives test5608@healthcare.test, passport gives 3IGY2S4W, "
+                "nationality gives Cambodian, location gives AL RIGA, emirate gives a code such as 4. "
+                "An unknown kind returns <Error with data type: ...>.",
     },
     {
         "name": "get_random_payer_id",
@@ -630,7 +630,7 @@ FUNCTIONS = [
         "note": "",
     },
     {
-        "name": "get_random_encounter_type", "number": True,
+        "name": "get_random_encounter_type",
         "group": "Reference data",
         "does": "A random encounter type number: 1-10, 12, 13, 15, 41 or 42.",
         "args": [],
@@ -651,10 +651,10 @@ FUNCTIONS = [
         "name": "get_random_icd_code",
         "group": "Reference data",
         "does": "A random ICD diagnosis code from resources/All ICD codes.csv.",
-        "args": [("is_expired", "true to pick only codes that have an expiry date. Anything else picks from all codes. Default false.")],
+        "args": [("is_expired", "true (any case) to pick only codes that have an expiry date. Anything else picks from all codes. Default false.")],
         "example": "{{CUSTOM.get_random_icd_code()}}",
         "result": "T83.84XA",
-        "note": "Must be lowercase true; True or TRUE picks from all codes.",
+        "note": "",
     },
     {
         "name": "get_icd_code_effective_date",
@@ -693,7 +693,7 @@ FUNCTIONS = [
         "note": "",
     },
     {
-        "name": "get_random_code_type", "number": True,
+        "name": "get_random_code_type",
         "group": "Reference data",
         "does": "A random activity code type number: 3 CPT, 4 HCPCS, 5 Trade Drug, 6 Dental, 8 Service Code, 9 IR-DRG, 10 Generic Drug.",
         "args": [],
@@ -732,7 +732,7 @@ FUNCTIONS = [
         "note": "",
     },
     {
-        "name": "get_random_uscls_code", "number": True,
+        "name": "get_random_uscls_code",
         "group": "Reference data",
         "does": "A random USCLS (dental) code (resources/USCLS-Codes.xlsx).",
         "args": [],
@@ -741,7 +741,7 @@ FUNCTIONS = [
         "note": "",
     },
     {
-        "name": "get_random_drg_code", "number": True,
+        "name": "get_random_drg_code",
         "group": "Reference data",
         "does": "A random DRG code (resources/DRG-Codes.xlsx).",
         "args": [],
@@ -750,7 +750,7 @@ FUNCTIONS = [
         "note": "",
     },
     {
-        "name": "get_random_consultation_tariff_code", "number": True,
+        "name": "get_random_consultation_tariff_code",
         "group": "Reference data",
         "does": "A random code from the mandatory consultation tariff list (resources/consultation mandatory tarrif.xlsx).",
         "args": [],
@@ -768,7 +768,7 @@ FUNCTIONS = [
         "note": "",
     },
     {
-        "name": "get_random_tooth_numbering", "number": True,
+        "name": "get_random_tooth_numbering",
         "group": "Reference data",
         "does": "A random tooth number from the universal tooth numbering list (resources/Universal-Tooth-Numbering.xlsx).",
         "args": [],

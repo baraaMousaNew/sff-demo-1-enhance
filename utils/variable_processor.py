@@ -719,8 +719,10 @@ class VariableProcessor:
                             is_exist = False
                         already_used = is_exist
                     counter += 1
-                if already_used and counter == 10:
-                    raise Exception(f'Error while generating value for 10 attempts: {func_expr}')
+                if already_used:
+                    # Kept as before: after 10 tries the last value is used. Raising here would fail rows whose
+                    # function always returns the same value (e.g. a fixed login) under the same tag.
+                    print(f"Warning: {func_expr} gave a value already used for '{tag}' in 10 tries; using it.")
                 return value
 
         return f"{{ERROR: Custom function '{func_name}' not found}}"
