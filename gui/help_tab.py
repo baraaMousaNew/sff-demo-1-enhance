@@ -1,17 +1,47 @@
 """
 Help & Documentation Tab
+
+A sidebar of pages, grouped by what the reader is doing. Structured pages (gui/help_pages/*.py) are drawn by
+gui/help_render.py; the transaction browser by gui/request_flows_view.py; the rest are still plain-text pages.
 """
 
 import re
 import tkinter as tk
 import customtkinter as ctk
-from .theme import FONTS, COLORS, c, button, card, page_header, muted, themed_tabview
+from .theme import FONTS, COLORS, c, button, card, page_header, muted
 from .request_flows_view import RequestFlowsView
+from .help_render import HelpPage
+from .help_functions_view import FunctionsView
+from .help_pages import rest, test_data
 
 _RULE_HEAVY = "═"
 _RULE_LIGHT = "─"
 _PLACEHOLDER = re.compile(r"\{\{[^{}\n]*\}\}")
-FLOWS_TAB = "Request Flows"
+
+# (id, title, hint, how it is built), by group, in sidebar order.
+GROUPS = (
+    ("Writing test cases", (
+        ("testdata", "Test Data rules", "Change values in the request", test_data.PAGE),
+        ("functions", "Custom functions", "Every {{CUSTOM...}} function", "functions"),
+        ("flows", "Request flows", "Every transaction and its steps", "flows"),
+        ("rest", "REST transactions", "JSON data and checks", rest.PAGE),
+    )),
+    ("Checking results", (
+        ("assertion_engine", "Assertion engine", "What each Objective checks", "create_assertion_engine_tab"),
+        ("batch_vs_assertion", "Batch vs Assertion", "Which tab to use", "create_batch_vs_assertion_tab"),
+        ("failure_reasons", "Failure reasons", "What each failure tag means", "create_failure_reasons_tab"),
+    )),
+    ("Reports & automation", (
+        ("custom_report", "Custom report", "Build a report from results", "create_custom_report_tab"),
+        ("qa_bugs", "Update QA bugs", "Sync results with ADO bugs", "create_update_qa_bugs_tab"),
+        ("cicd", "CI/CD integration", "Run from the command line", "create_cicd_tab"),
+    )),
+    ("Not in use", (
+        ("dependency", "Dependency", "Code that never runs today", "create_dependency_tab"),
+        ("dependency_variables", "Dependency variables", "Code that never runs today",
+         "create_dependency_variables_tab"),
+    )),
+)
 
 
 class HelpTab:
@@ -25,40 +55,87 @@ class HelpTab:
         main_frame.pack(fill="both", expand=True)
 
         page_header(main_frame, "Help & documentation",
-                    "Reference for test data rules, template variables, request flows, assertions and reporting. "
-                    "Search looks through every section.",
+                    "Pick a page on the left, or search every page at once.",
                     wraplength=900).pack(fill="x", padx=2, pady=(0, 14))
 
         self._create_search_bar(main_frame)
 
-        self.tabview = themed_tabview(main_frame)
-        self.tabview.pack(fill="both", expand=True)
+        body = ctk.CTkFrame(main_frame, fg_color="transparent")
+        body.pack(fill="both", expand=True)
+        nav = card(body, width=240)
+        nav.pack(side="left", fill="y", padx=(0, 14))
+        nav.pack_propagate(False)
+        self.content = ctk.CTkFrame(body, fg_color="transparent")
+        self.content.pack(side="left", fill="both", expand=True)
 
-        self.tab_names = [
-            "Test Data Rules", "Custom Functions", "Dependency", "Dependency Variables",
-            "Request Flows", "REST Transactions", "Batch vs Assertion", "Assertion Engine", "Failure Reasons",
-            "Custom Report", "Update QA Bugs", "CI/CD Integration",
-        ]
-        for name in self.tab_names:
-            self.tabview.add(name)
+        self.pages, self.nav_buttons, self.titles = {}, {}, {}
+        self.text_areas, self.structured = {}, {}
+        self.page_ids = []
+        for group, pages in GROUPS:
+            ctk.CTkLabel(nav, text=group.upper(), font=FONTS["label"], text_color=COLORS["text_sub"],
+                         anchor="w").pack(fill="x", padx=16, pady=(14, 4))
+            for page_id, title, hint, source in pages:
+                self.page_ids.append(page_id)
+                self.titles[page_id] = title
+                self.nav_buttons[page_id] = self._nav_button(nav, page_id, title, hint)
+                self.pages[page_id] = self._build_page(page_id, source)
+        self.current_page = None
+        self.show_page("testdata")
 
-        self.create_test_data_tab(self.tabview.tab("Test Data Rules"))
-        self.create_custom_functions_tab(self.tabview.tab("Custom Functions"))
-        self.create_dependency_tab(self.tabview.tab("Dependency"))
-        self.create_dependency_variables_tab(self.tabview.tab("Dependency Variables"))
-        self.create_request_flows_tab(self.tabview.tab("Request Flows"))
-        self.create_rest_transactions_tab(self.tabview.tab("REST Transactions"))
-        self.create_batch_vs_assertion_tab(self.tabview.tab("Batch vs Assertion"))
-        self.create_assertion_engine_tab(self.tabview.tab("Assertion Engine"))
-        self.create_failure_reasons_tab(self.tabview.tab("Failure Reasons"))
-        self.create_custom_report_tab(self.tabview.tab("Custom Report"))
-        self.create_update_qa_bugs_tab(self.tabview.tab("Update QA Bugs"))
-        self.create_cicd_tab(self.tabview.tab("CI/CD Integration"))
+    def _nav_button(self, nav, page_id, title, hint):
+        """A sidebar row: the page title, with what it is for underneath."""
+        row = ctk.CTkFrame(nav, fg_color="transparent", corner_radius=8)
+        row.pack(fill="x", padx=8, pady=1)
+        row.title = ctk.CTkLabel(row, text=title, font=FONTS["main"], text_color=COLORS["text"], anchor="w",
+                                 height=18)
+        row.title.pack(fill="x", padx=10, pady=(6, 0))
+        row.hint = ctk.CTkLabel(row, text=hint, font=FONTS["small"], text_color=COLORS["text_sub"], anchor="w",
+                                height=16)
+        row.hint.pack(fill="x", padx=10, pady=(0, 6))
 
-        # Each tab but Request Flows holds exactly one CTkTextbox, added by create_text_area.
-        self.text_areas = {name: self.tabview.tab(name).winfo_children()[0] for name in self.tab_names
-                           if name != FLOWS_TAB}
-        self.tabview.recolor_tabs()
+        def hover(on):
+            if page_id != self.current_page:
+                row.configure(fg_color=COLORS["bg_head"] if on else "transparent")
+
+        for widget in (row, row.title, row.hint):
+            widget.bind("<Button-1>", lambda e: self.show_page(page_id))
+            widget.bind("<Enter>", lambda e: hover(True))
+            widget.bind("<Leave>", lambda e: hover(False))
+            widget.configure(cursor="hand2")
+        return row
+
+    def _build_page(self, page_id, source):
+        if isinstance(source, dict):
+            page = HelpPage(self.content, source, self.show_page)
+            self.structured[page_id] = page
+            return page
+        frame = ctk.CTkFrame(self.content, fg_color="transparent")
+        if source == "flows":
+            self.flows_view = RequestFlowsView(frame)
+            self.flows_view.pack(fill="both", expand=True)
+        elif source == "functions":
+            self.functions_view = FunctionsView(frame)
+            self.functions_view.pack(fill="both", expand=True)
+        else:
+            holder = card(frame)
+            holder.pack(fill="both", expand=True)
+            getattr(self, source)(holder)
+            self.text_areas[page_id] = holder.winfo_children()[0]
+        return frame
+
+    def show_page(self, page_id):
+        if self.current_page == page_id:
+            return
+        if self.current_page:
+            self.pages[self.current_page].pack_forget()
+            old = self.nav_buttons[self.current_page]
+            old.configure(fg_color="transparent")
+            old.title.configure(text_color=COLORS["text"], font=FONTS["main"])
+        self.pages[page_id].pack(fill="both", expand=True)
+        row = self.nav_buttons[page_id]
+        row.configure(fg_color=COLORS["primary_soft"])
+        row.title.configure(text_color=COLORS["primary_hover"], font=FONTS["main_bold"])
+        self.current_page = page_id
 
     def _create_search_bar(self, parent):
         search_card = card(parent)
@@ -86,15 +163,18 @@ class HelpTab:
         self.search_status_label = muted(search_frame, "")
         self.search_status_label.pack(side="left", padx=(12, 0))
 
-        self.text_areas = {}
         self.search_matches = []
         self.search_current_index = -1
         self._last_searched_query = None
 
     def _run_search(self, query):
+        """Matches are (page id, position, end): a text index range on plain-text pages, an anchor index on
+        structured pages, a transaction or function name on the two browsers."""
         for textbox in self.text_areas.values():
             textbox.tag_remove("search_match", "1.0", "end")
             textbox.tag_remove("search_current", "1.0", "end")
+        for page in self.structured.values():
+            page.clear_highlight()
 
         self.search_matches = []
         self.search_current_index = -1
@@ -104,42 +184,39 @@ class HelpTab:
             self.search_status_label.configure(text="")
             return
 
-        for name in self.tab_names:
-            if name == FLOWS_TAB:
-                # One match per matching transaction: showing it selects that transaction.
-                self.search_matches += [(name, flow, None) for flow in self.flows_view.search(query)]
-                continue
-            textbox = self.text_areas[name]
-            start = "1.0"
-            while True:
-                pos = textbox.search(query, start, stopindex="end", nocase=True)
-                if not pos:
-                    break
-                end = f"{pos}+{len(query)}c"
-                textbox.tag_add("search_match", pos, end)
-                self.search_matches.append((name, pos, end))
-                start = end
-            textbox.tag_config("search_match", background=c("warning_soft"), foreground=c("text"))
+        for page_id in self.page_ids:
+            if page_id == "flows":
+                self.search_matches += [(page_id, flow, None) for flow in self.flows_view.search(query)]
+            elif page_id == "functions":
+                self.search_matches += [(page_id, fn, None) for fn in self.functions_view.search(query)]
+            elif page_id in self.structured:
+                self.search_matches += [(page_id, i, None) for i in self.structured[page_id].search(query)]
+            else:
+                textbox = self.text_areas[page_id]
+                start = "1.0"
+                while True:
+                    pos = textbox.search(query, start, stopindex="end", nocase=True)
+                    if not pos:
+                        break
+                    end = f"{pos}+{len(query)}c"
+                    textbox.tag_add("search_match", pos, end)
+                    self.search_matches.append((page_id, pos, end))
+                    start = end
+                textbox.tag_config("search_match", background=c("warning_soft"), foreground=c("text"))
 
         if self.search_matches:
-            self.search_current_index = self._closest_match_index_to_current_tab()
+            self.search_current_index = self._closest_match_index_to_current_page()
             self._show_current_match()
         else:
             self.search_status_label.configure(text="No matches")
 
-    def _closest_match_index_to_current_tab(self):
-        """Prefer a match on the tab the user is currently viewing; otherwise the
-        nearest tab after it in tab order (wrapping), instead of always jumping
-        back to whichever tab happens to be first in self.tab_names."""
-        current_tab = self.tabview.get()
-        try:
-            current_pos = self.tab_names.index(current_tab)
-        except ValueError:
-            return 0
-        for offset in range(len(self.tab_names)):
-            candidate_tab = self.tab_names[(current_pos + offset) % len(self.tab_names)]
-            for i, (name, _, _) in enumerate(self.search_matches):
-                if name == candidate_tab:
+    def _closest_match_index_to_current_page(self):
+        """Prefer a match on the page being viewed; otherwise the nearest page after it in sidebar order."""
+        current_pos = self.page_ids.index(self.current_page)
+        for offset in range(len(self.page_ids)):
+            candidate = self.page_ids[(current_pos + offset) % len(self.page_ids)]
+            for i, (page_id, _, _) in enumerate(self.search_matches):
+                if page_id == candidate:
                     return i
         return 0
 
@@ -147,21 +224,23 @@ class HelpTab:
         for textbox in self.text_areas.values():
             textbox.tag_remove("search_current", "1.0", "end")
 
-        name, pos, end = self.search_matches[self.search_current_index]
-        if name == FLOWS_TAB:
-            self.tabview.set(name)
+        page_id, pos, end = self.search_matches[self.search_current_index]
+        self.show_page(page_id)
+        where = f"{self.search_current_index + 1} of {len(self.search_matches)} in \"{self.titles[page_id]}\""
+        if page_id == "flows":
             self.flows_view.select(pos)
-            self.search_status_label.configure(
-                text=f"{self.search_current_index + 1} of {len(self.search_matches)} in \"{name}\": {pos}")
-            return
-        textbox = self.text_areas[name]
-        textbox.tag_add("search_current", pos, end)
-        textbox.tag_config("search_current", background=c("warning"), foreground=c("bg_card"))
-        self.tabview.set(name)
-        textbox.see(pos)
-        self.search_status_label.configure(
-            text=f"{self.search_current_index + 1} of {len(self.search_matches)} in \"{name}\""
-        )
+            where += f": {pos}"
+        elif page_id == "functions":
+            self.functions_view.select(pos)
+            where += f": {pos}"
+        elif page_id in self.structured:
+            self.structured[page_id].show(pos, self._last_searched_query)
+        else:
+            textbox = self.text_areas[page_id]
+            textbox.tag_add("search_current", pos, end)
+            textbox.tag_config("search_current", background=c("warning"), foreground=c("bg_card"))
+            textbox.see(pos)
+        self.search_status_label.configure(text=where)
 
     def _on_search_text_changed(self):
         query = self.search_var.get().strip()
@@ -234,132 +313,6 @@ class HelpTab:
                 text.tag_add("doc_box", f"{n}.{m.start()}", f"{n}.{m.end()}")
             for m in _PLACEHOLDER.finditer(line):
                 text.tag_add("doc_placeholder", f"{n}.{m.start()}", f"{n}.{m.end()}")
-
-    def create_test_data_tab(self, parent):
-        content = """
-═══════════════════════════════════════════════════════════════════════════════
-                              TEST DATA RULES
-═══════════════════════════════════════════════════════════════════════════════
-
-The "Test Data" column lets you override specific values in the XML request
-template before it is sent. Each entry is a key=value assignment. Multiple
-assignments are separated by semicolons (;).
-
-───────────────────────────────────────────────────────────────────────────────
-RULE 1 — SIMPLE ELEMENT REPLACEMENT
-───────────────────────────────────────────────────────────────────────────────
-
-  Format:   elementName=value
-  Example:  firstName=John; lastName=Doe; age=45
-
-  Finds the element by tag name in the XML template and replaces its text.
-  For nested elements use a dot-separated path:
-
-  Example:  Body.Request.PersonInfo.firstName=John
-
-  Special keywords (case-insensitive, with any bracket style; <...> is the
-  convention, {...} (...) [...] also work):
-    <empty>   or  {empty}   →  Sets element text to an empty string
-    {valid}   or  <valid>   →  Sets element to a predefined valid value
-    {invalid} or  <invalid> →  Sets element to a predefined invalid value
-
-───────────────────────────────────────────────────────────────────────────────
-RULE 2 — PARENT ELEMENT REPETITION (count control)
-───────────────────────────────────────────────────────────────────────────────
-
-  Format:   <elementName>=N   (angle brackets, curly braces, parens, or square
-            {elementName}=N    brackets all work)
-  Example:  <claim>=3         →  Duplicate the <claim> element 3 times
-  Example:  <diagnosis>=0     →  Remove the <diagnosis> element entirely
-  Example:  {item}=1          →  Keep exactly one <item> element
-
-  Rules:
-    • N = 0  → element is removed from the template
-    • N = 1  → element kept as-is (single occurrence)
-    • N > 1  → element is duplicated N times
-
-  After setting a count you can target individual copies by index:
-    claim[1].diagnosisCode=A00   →  Sets diagnosisCode in the 1st claim
-    claim[2].diagnosisCode=B01   →  Sets diagnosisCode in the 2nd claim
-
-───────────────────────────────────────────────────────────────────────────────
-RULE 3 — DYNAMIC VALUES WITH {{...}} FUNCTIONS
-───────────────────────────────────────────────────────────────────────────────
-
-  Format:   elementName={{FUNCTION(params)}}
-  Example:  serviceDate={{DATE(YYYY-MM-DD)}}
-
-  ┌─────────────────────────────────────────────────────────────────────────┐
-  │ BUILT-IN FUNCTIONS                                                      │
-  ├─────────────────────────┬───────────────────────────────────────────────┤
-  │ {{DATE(format)}}        │ Current date, e.g. {{DATE(YYYY-MM-DD)}}       │
-  │ {{DATETIME(format)}}    │ Current date+time                             │
-  │ {{DATE_ADD(days,fmt)}}  │ Future date, e.g. {{DATE_ADD(5,YYYY-MM-DD)}}  │
-  │ {{DATE_SUB(days,fmt)}}  │ Past date                                     │
-  │ {{RANDOM(min,max)}}     │ Random integer between min and max            │
-  │ {{RANDOM_DECIMAL(       │ Random decimal, e.g.                          │
-  │     min,max,decimals)}} │   {{RANDOM_DECIMAL(1.0,9.9,2)}}               │
-  │ {{RANDOM_STRING(        │ Random string — types: ALPHANUMERIC, LETTERS, │
-  │     length,type)}}      │   UPPERCASE, LOWERCASE, DIGITS                │
-  │ {{UUID()}}              │ Full UUID v4                                  │
-  │ {{UUID(short)}}         │ Shortened UUID                                │
-  │ {{SEQUENCE(key,         │ Auto-incrementing counter per key             │
-  │     start,prefix,fmt)}} │                                               │
-  │ {{RUN_ID}}              │ Current batch run identifier                  │
-  │ {{TEST_INDEX}}          │ Current test index within the run             │
-  │ {{TIMESTAMP}}           │ Unix timestamp (seconds)                      │
-  │ {{NOW(format)}}         │ Alias for DATETIME                            │
-  └─────────────────────────┴───────────────────────────────────────────────┘
-
-  ┌─────────────────────────────────────────────────────────────────────────┐
-  │ VARIABLE REFERENCES                                                     │
-  ├─────────────────────────┬───────────────────────────────────────────────┤
-  │ {{VAR.name}}            │ Value of a declared variable (from            │
-  │                         │   Variable_Definitions column)                │
-  │ {{EXTRACT.name}}        │ Value extracted from a dependency's response  │
-  │                         │   (dormant — see Dependency Variables tab,    │
-  │                         │   this project's sheets don't use it)         │
-  │ {{CUSTOM.func(args)}}   │ Call a function from custom_functions.py      │
-  │ {{ENCODED_XML_Suffix}}  │ Base64-encoded content of Raw_XML_Suffix col  │
-  └─────────────────────────┴───────────────────────────────────────────────┘
-
-───────────────────────────────────────────────────────────────────────────────
-PROCESSING ORDER & IMPORTANT RULES
-───────────────────────────────────────────────────────────────────────────────
-
-  1. The Test Data string is split on semicolons (;) into individual rules.
-  2. Rules are sorted longest-key-first so nested paths are processed safely.
-  3. Enclosed parent-count rules (<element>=N) are applied first.
-  4. Leaf element replacements are applied next.
-  5. {{...}} expressions inside values are evaluated by the variable engine.
-
-  • The column is optional — leave it empty to send the template unchanged.
-  • Commas and newlines inside values are NOT separators; only ; separates rules.
-  • Each rule must contain exactly one = (value may contain = signs).
-  • If an element path is not found in the template it is silently skipped.
-  • If a {{...}} variable cannot be resolved, {{ERROR: name}} is written in its place.
-
-───────────────────────────────────────────────────────────────────────────────
-FULL EXAMPLE
-───────────────────────────────────────────────────────────────────────────────
-
-  <claim>=2; claim[1].diagnosisCode=A00.0; claim[2].diagnosisCode=B01;
-  serviceDate={{DATE(YYYY-MM-DD)}}; memberId={{EXTRACT.memberId}};
-  requestId={{UUID()}}; notes=<empty>
-
-  What happens:
-    1. The <claim> element is duplicated twice.
-    2. Each copy gets its own diagnosisCode.
-    3. serviceDate is set to today's date.
-    4. memberId is filled from the dependency's extracted response value
-       (EXTRACT.* is dormant in this project — see "Dependency Variables"
-       tab — so in practice this would resolve to {{ERROR: memberId}}).
-    5. requestId gets a fresh UUID.
-    6. notes is cleared to an empty string.
-
-═══════════════════════════════════════════════════════════════════════════════
-"""
-        self.create_text_area(parent, content)
 
     def create_dependency_tab(self, parent):
         content = """
@@ -446,584 +399,6 @@ WHAT THE DORMANT CODE WOULD DO, IF SOMEONE ADDED THESE COLUMNS
 
   Since the triggering columns don't exist on any sheet in use, none of this
   is reachable today.
-
-═══════════════════════════════════════════════════════════════════════════════
-"""
-        self.create_text_area(parent, content)
-
-    def create_custom_functions_tab(self, parent):
-        content = """
-═══════════════════════════════════════════════════════════════════════════════
-                     CUSTOM FUNCTIONS & TEMPLATE VARIABLES
-═══════════════════════════════════════════════════════════════════════════════
-
-There are TWO separate {{...}} processing engines in this tool. Knowing which
-engine reads a given column tells you which functions/variables actually work
-there. Using a function in the wrong column silently fails or is never
-evaluated.
-
-───────────────────────────────────────────────────────────────────────────────
-THE TWO ENGINES
-───────────────────────────────────────────────────────────────────────────────
-
-  VariableProcessor
-    Columns:   Test Data, Variable_Definitions
-    Supports:  {{CUSTOM.func()}}, {{VAR.name}}, {{EXTRACT.name}},
-               {{DATE(...)}}, {{UUID()}}, {{RANDOM(...)}}, {{SEQUENCE(...)}},
-               {{RUN_ID}}, {{TEST_INDEX}}, {{TIMESTAMP}}, etc.
-    Errors:    a bad variable/function leaves an inline {ERROR: expr} marker
-               and KEEPS PROCESSING the rest of the string.
-
-  ErrorTextProcessor
-    Columns:   Error Text, Field Value, Additional Reference,
-               Objective (Expected Result)
-    Supports:  {{CUSTOM.func()}}, {{TEMPLATE.path}}, {{PRE_TEMPLATE.step.path}}
-               ONLY.
-    Does NOT support {{DATE(...)}}, {{RANDOM(...)}}, {{UUID()}}, {{VAR.name}}
-    — none of the built-in/VAR functions have a branch here.
-    Errors:    a bad variable/function RAISES immediately, aborting that
-               assertion entirely.
-
-  {{EXTRACT.name}} is a special case tied to the Dependency/Dependency
-  Variables mechanism, which is dormant in this project (see the
-  "Dependency Variables" tab — no sheet in use has those columns, so
-  {{EXTRACT.*}} never actually resolves today).
-
-───────────────────────────────────────────────────────────────────────────────
-{{CUSTOM.function_name(args)}} — HOW IT'S CALLED
-───────────────────────────────────────────────────────────────────────────────
-
-  Every function below lives in functions/custom_functions.py and is invoked
-  as {{CUSTOM.function_name(arg1,arg2)}}. All arguments arrive as raw strings
-  (quotes stripped); functions that need numbers cast internally.
-
-  • Unknown function name               → {ERROR: Custom function 'X' not found}
-  • custom_functions.py fails to import → every CUSTOM.* call returns
-                                            {ERROR: No custom functions loaded}
-  • Some functions retry internally (up to 10x) to avoid generating a value
-    that collides with one already used in this run; after 10 failures they
-    raise an Exception.
-
-───────────────────────────────────────────────────────────────────────────────
-ID / STRING GENERATION
-───────────────────────────────────────────────────────────────────────────────
-
-  generate_numbers_id(preceding='', length='10')
-      Random N-digit numeric string; "PRECEDING-NNNNN" if preceding given.
-  generate_numbers_id_hash(preceding='', length='10')
-      Same as above, joined with '#' instead of '-'.
-  generate_random_number(n='5')
-      Random N-digit integer.
-  generate_random_digit_string(length='10')
-      Random alphanumeric (mixed case) string.
-  generate_random_digit_string_with_whitespaces(length='10', whitespaces='3',
-                                                 start_end_whitespaces='0')
-      Alphanumeric string of the given total length with N interior random
-      spaces and N boundary-anchored spaces (half start/half end, extra to
-      start) — useful for testing whitespace-trimming bugs.
-  generate_claim_id(prefix='MF3505')
-      "PREFIX-######-XXXXXX-D" combining numeric + alphanumeric + digit parts.
-  remove_last_chars_from_string(value, characters_remove)
-      Drops the last N characters off value.
-  remove_chars(value, n='0')
-      N>0 strips the first N chars; N<0 strips the last |N| chars.
-  convert_to_uppercase(value)
-      str(value).upper()
-  add_to_number(value, amount) / sub_from_number(value, amount)
-      Integer add/subtract, returned as a string —
-      e.g. {{CUSTOM.add_to_number(EXTRACT.downloadCount,1)}}
-  remove_text(value, text)
-      value with every occurrence of text removed —
-      e.g. {{CUSTOM.remove_text(VAR.emirates_id, -)}} → 784199012345671
-  apply_discount(amount, rate)
-      amount x (100 - rate) / 100, 2 decimals (half up) —
-      e.g. {{CUSTOM.apply_discount(RESPONSE.COCResults[1].FullPenalty,
-             RESPONSE.COCResults[1].ReconciliationDiscountRate)}}
-  sub_amount(value, amount)
-      value - amount for decimal amounts, 2 decimals (half up) —
-      e.g. {{CUSTOM.sub_amount(VAR.payable_penalty, 0.01)}} → 2399.99
-
-───────────────────────────────────────────────────────────────────────────────
-PERSON / IDENTITY DATA
-───────────────────────────────────────────────────────────────────────────────
-
-  generate_person_data(data_type)
-      Dispatch by type string: phone, passport, email,
-      emirates_id (valid Luhn check digit), emirates_unified_number,
-      member_id, nationality / location / emirate (random from resource
-      Excel), first_name, last_name. Unknown type →
-      "<Error with data type: X>".
-  generate_dob(min_age='18')
-      Random DOB making the person older than min_age (up to 100).
-  get_dob_for_age(age)
-      DOB for someone turning exactly `age` today.
-  get_random_provider_login / get_random_payer_id / get_random_provider_id /
-  get_random_payer_login
-      Random pick from small hardcoded test-account lists. No params.
-  get_login_from_id(key)
-      Looks up a login from the hardcoded `users` dict by key
-      (e.g. T001_Malaffi). If USE_SPECIFIC_LOGIN=true, overrides with the
-      matching PAYER_VALUE / TPA_VALUE / PROVIDER_VALUE / PHARMACY_VALUE
-      env var.
-  get_password_from_id(key)
-      Password for the same hardcoded `users` dict.
-
-───────────────────────────────────────────────────────────────────────────────
-DATE / TIME
-───────────────────────────────────────────────────────────────────────────────
-
-  get_current_date_time / get_current_date / get_current_date_iso /
-  get_current_year
-      Now, formatted DD/MM/YYYY HH:MM, DD/MM/YYYY, YYYY-MM-DD, and year
-      respectively.
-  get_ifhas_expiry_date(days='0')
-      Fixed IFHAS expiry date '31/08/2026 00:00', shifted by `days`
-      (positive = forward, negative = backward).
-  add_minutes_to_current_date_time / sub_minutes_to_current_date_time
-  (minutes='5')
-      +/- minutes from now, DD/MM/YYYY HH:MM.
-  add_hours_to_current_date_time / sub_hours_to_current_date_time (hours='1')
-      +/- hours from now.
-  add_days_to_current_date_time / sub_days_to_current_date_time (days='5')
-      +/- days from now, with time.
-  add_days_to_current_date / sub_days_to_current_date (days='5')
-      +/- days, date only.
-  get_date_offset(days='5')
-      Negative subtracts, positive adds (single signed-offset helper).
-  add_months_to_current_date / subtract_months_from_current_date
-  (months, days=0, date_format='%d/%m/%Y')
-      +/- calendar months (+days), custom strftime output.
-  format_date_to_iso / format_datetime_to_iso (date_text)
-      Reformats a DD/MM/YYYY[ HH:MM] string to ISO; on parse failure logs and
-      returns the original text unchanged (does not raise).
-  append_time_to_date(date_str, time_str='00:00')
-      Appends a time to a date string, auto-detecting format among
-      %Y-%m-%d, %d/%m/%Y, %m/%d/%Y, %d-%m-%Y; raises ValueError if
-      unrecognized.
-
-───────────────────────────────────────────────────────────────────────────────
-REFERENCE-DATA LOOKUPS
-───────────────────────────────────────────────────────────────────────────────
-
-  All read cached Excel/CSV files under resources/ (thread-safe caching). On
-  a missing file/column they return an error/info string — they never raise.
-
-    get_random_facility_license
-    get_random_facility_license_number_by_status(status='Active')
-    get_random_encounter_type              get_random_diagnosis_type
-    get_random_icd_code(is_expired='false')
-    get_icd_code_effective_date(code)      get_icd_code_expiry_date(code)
-    get_random_code_type                   get_random_cpt_code
-    get_random_hcpcs_code                  get_random_service_code
-    get_random_uscls_code                  get_random_drg_code
-    get_random_observation_type            get_random_loinc
-    get_random_dha_license                 get_random_moh_license
-    get_random_haad_license                get_random_tooth_numbering
-    get_random_insurer                     get_random_broker_or_tpa(classification)
-    get_random_denial_code(status)
-    get_random_icd9_diagnosis_code         get_random_icd10_diagnosis_code
-    get_random_consultation_tariff_code
-
-  Two advanced clinician lookups support a leading "! " to NEGATE a filter:
-
-    get_clinician_license_starting_with(major, profession, category)
-      Each param is a case-insensitive "starts with" filter. "! pharma"
-      excludes that prefix. Only ACTIVE licenses count (per
-      Clinician Licensing History.xlsx). If category is a CPT code (e.g.
-      VAR.activity_code), only clinicians whose Category is one of the
-      code's specialities count (per CPT-Codes-Speciality-Type.xlsx).
-
-    get_random_cpt_code(facility_type, facility_sub_type)
-      "*" skips a facility filter, "-" matches an empty column.
-
-    get_clinician_license_containing(major, profession, category)
-      Same idea, but "contains (not at position 0)" instead of "starts with".
-
-───────────────────────────────────────────────────────────────────────────────
-BINARY / ENCODING / MISC
-───────────────────────────────────────────────────────────────────────────────
-
-  get_image_as_base64(image_name)
-      Base64-encodes a file under resources/.
-  zip_xml_templates_as_base64(template1, template2=None)
-      Zips one or two files from xml_templates/, returns base64 of the zip.
-  generate_filename(extension='xml', include_timestamp=True)
-      Random test filename.
-  clear_excel_cache / get_cache_info
-      Cache maintenance/debug helpers.
-  md5_base64(text)
-      Base64 of the MD5 digest (24 chars ending in ==), e.g. a REST
-      passwordHash: {{CUSTOM.md5_base64(VAR.password)}}
-  utc_now_iso(offset_days='0')
-      Current UTC time + offset, ISO-8601 with Z: 2027-02-18T19:59:59Z
-  literal(text)
-      Returns text unchanged, to store a fixed value as a variable:
-      {{VAR(license_1).CUSTOM.literal(T001_Malaffi)}}
-
-  zip_file / zip_files are internal helpers (take xml.etree.Element objects,
-  not strings) — not meant to be called directly from an excel cell.
-
-───────────────────────────────────────────────────────────────────────────────
-{{TEMPLATE.path}} AND {{PRE_TEMPLATE.step.path}} — PATH SYNTAX
-───────────────────────────────────────────────────────────────────────────────
-
-  Dot-separated tag names walk down the XML tree from the root:
-
-    {{TEMPLATE.Body.Request.PersonInfo.firstName}}
-
-  Add [N] (1-based) to any segment to pick the Nth occurrence of a repeated
-  tag (counted only among siblings sharing that tag):
-
-    {{TEMPLATE.Body.Claims[2].claimID}}      → claimID inside the 2nd <Claims>
-
-  TEMPLATE.path    → resolves against the CURRENT request's template XML.
-  PRE_TEMPLATE.stepName.path
-                   → resolves against an EARLIER step's template in a
-                     multi-step flow. The first path segment is the step
-                     label (e.g. PersonRegister, PriorRequest — see the
-                     "Request Flows" tab for what steps exist per flow).
-
-  Examples:
-    {{PRE_TEMPLATE.PersonRegister.MemberID}}
-    {{PRE_TEMPLATE.PriorAuthorization.Activity[1].PriorAuthorizationID}}
-
-  REST transactions (JSON) also have:
-    RESPONSE.path    → the response under test, in Objective lines only:
-                       Json - COCResults[1].PayablePenalty =
-                              {{RESPONSE.COCResults[1].FullPenalty}}
-    PRE_TEMPLATE.<Prefix>Response.path
-                     → an EARLIER REST step's response (every REST step's
-                       JSON response is recorded under its prefix +
-                       "Response", e.g. CocDetailsEnquiryResponse,
-                       CocSubmittedResponse[2]).
-
-  Errors:
-    • Path segment not found     → "Cannot find the element in the template
-                                     using variable path: X"
-    • Step name not found        → exception listing the available step
-                                     labels for that flow
-    • No template_flow supplied  → exception (PRE_TEMPLATE used somewhere
-                                     with no multi-step flow context)
-  Any of the above, inside Error Text / Field Value / Additional Reference /
-  Objective, ABORTS that assertion (ErrorTextProcessor raises immediately —
-  see the engine comparison above).
-
-───────────────────────────────────────────────────────────────────────────────
-WHICH COLUMNS SUPPORT WHAT
-───────────────────────────────────────────────────────────────────────────────
-
-  ┌───────────────────────┬────────┬──────────┬──────────────┬──────┬─────────┬─────────┐
-  │ Column                 │ CUSTOM │ TEMPLATE │ PRE_TEMPLATE │ VAR  │ EXTRACT │ DATE/etc│
-  ├───────────────────────┼────────┼──────────┼──────────────┼──────┼─────────┼─────────┤
-  │ Test Data              │  yes   │   no     │     no       │ yes  │   yes   │   yes   │
-  │ Variable_Definitions   │  yes   │   no     │     no       │ n/a  │   yes   │   yes   │
-  │ Error Text             │  yes   │   yes    │     yes      │ no   │   no*   │   no    │
-  │ Field Value            │  yes   │   yes    │     yes      │ no   │   no*   │   no    │
-  │ Additional Reference   │  yes   │   yes    │     yes      │ no   │   no*   │   no    │
-  │ Objective              │  yes   │   yes    │     yes      │ no   │  yes**  │   no    │
-  └───────────────────────┴────────┴──────────┴──────────────┴──────┴─────────┴─────────┘
-
-  *  Not a native ErrorTextProcessor feature — unconfirmed for these columns.
-  ** In principle works in Objective via dependency-variable injection
-     (EXTRACT substituted before ErrorTextProcessor sees the column), but
-     that mechanism is dormant in this project — see "Dependency Variables"
-     tab. In practice {{EXTRACT.*}} never resolves today.
-
-  Built-in functions (DATE, DATETIME, DATE_ADD, DATE_SUB, RANDOM,
-  RANDOM_DECIMAL, RANDOM_STRING, UUID, SEQUENCE, RUN_ID, TEST_INDEX,
-  TIMESTAMP, NOW) are documented in full on the "Test Data Rules" tab.
-
-═══════════════════════════════════════════════════════════════════════════════
-"""
-        self.create_text_area(parent, content)
-
-    def create_request_flows_tab(self, parent):
-        """Every transaction type and its chain, from resources/help/request_flows.json (tools/flow_catalog.py)."""
-        self.flows_view = RequestFlowsView(parent)
-        self.flows_view.pack(fill="both", expand=True)
-
-    def create_rest_transactions_tab(self, parent):
-        content = """
-═══════════════════════════════════════════════════════════════════════════════
-                              REST TRANSACTIONS
-═══════════════════════════════════════════════════════════════════════════════
-
-  REST (JSON) transactions run from Batch Testing like SOAP ones: same Excel
-  columns, same Objectives, same reports. They are built the same way too:
-
-    request mapper     utils/request_mapper/request_mapper.py (MdmUserAdd, ...)
-    template           GetRequestTemplate → json_templates/<service>/*.json
-    sender             utils/request_sender/send_mdm_request.py (method, path)
-    service settings   resources/rest/<service>.json (base URLs, auth,
-                       response profiles)
-
-  Full design: docs/rest_transactions_design.md
-  Every REST transaction and its steps: the Request Flows tab.
-
-───────────────────────────────────────────────────────────────────────────────
-BATCH TAB SETTINGS
-───────────────────────────────────────────────────────────────────────────────
-
-  • System / 2.0 environment pick the URL from the service's base_urls
-    (new_system.test, .uat, ...). A missing entry fails the row with a clear
-    message. Legacy or "Both systems" need an old_system entry.
-  • 2.0 environment = Custom: REST uses the scheme and host of the custom
-    URL with the service's own base path (e.g. https://myhost/v3/webservices.asmx
-    -> https://myhost/api/mdm). The OAuth token URL moves to the same host
-    (-> https://myhost/oauth2/token) unless token_urls has a "custom" entry.
-  • Secrets (client secrets, API keys) are not entered here: save them once
-    in the Secrets tab. Every tab and command-line run looks them up by name
-    (an environment variable with the same name wins). A run that fails with
-    "Secret 'X' is not set" means: add a secret named X in the Secrets tab.
-  • Different credentials per environment: save X@<env> (e.g.
-    REST_COC_CLIENT_ID@uat, REST_COC_CLIENT_SECRET@pte). A run against that
-    environment uses X@<env>; other environments use the plain X. <env> is the
-    environment picked here: test, dev, uat, stage, custom (2.0) or pte,
-    production (legacy). Nothing to switch in the Secrets tab.
-  • Sequence: Full scenario runs the mapper's prerequisite steps first (e.g.
-    mdm useradd before mdm reset); Single API sends only the request under test.
-    A Precondition prefix that is not a step of the request is an error.
-
-───────────────────────────────────────────────────────────────────────────────
-TEMPLATES
-───────────────────────────────────────────────────────────────────────────────
-
-  Any string value can hold the usual placeholders:
-    {{CUSTOM.fn()}}  {{VAR.x}}  {{VAR(x).CUSTOM.fn()}}  {{DATE(...)}}
-
-  Top-level "$vars" holds helper variables that are generated but NOT sent:
-    "$vars": {"password": "{{VAR(password).CUSTOM.generate_random_digit_string(12)}}"},
-    "passwordHash": "{{CUSTOM.md5_base64(VAR.password)}}"
-
-  Template literals keep their JSON type; placeholder results are strings.
-
-───────────────────────────────────────────────────────────────────────────────
-TEST DATA / PRECONDITION SYNTAX (JSON)
-───────────────────────────────────────────────────────────────────────────────
-
-  Paths use dots and 1-based indices: licenses[2].facilityNameEn
-  A bare list key means its first item: licenses.facilityNameEn
-
-    username=HCP.X                 set a value (creates the key if needed)
-    username=<empty>               ""
-    isLocked=<null>                JSON null
-                                   (any bracket style and case: {EMPTY}, (null), ...)
-    count={json:5}                 raw JSON literal (also {json:true}, {json:[]})
-    amount={json:{{VAR.x}}}        placeholders inside are evaluated first,
-                                   so the value stays a JSON number
-    username={{VAR.x}}             placeholders work as for XML
-    <licenses[1]>=3                3 licence items, copies regenerated
-    <licenses[2]>=0                remove the 2nd item
-    <passwordHash>=0               remove the key (a whole list too)
-
-  Precondition entries target a prerequisite step by its prefix:
-    MdmUserAdd.username=HCP.X;MdmUserAdd.<licenses[2]>=0
-  A repeated step is Prefix[2]. Values for the request under test go in
-  Test Data, never in Precondition.
-
-  A prerequisite step's variables are passed to the next step, as for SOAP:
-  {{VAR(username)...}} in useradd is {{VAR.username}} in reset.
-
-───────────────────────────────────────────────────────────────────────────────
-OBJECTIVES
-───────────────────────────────────────────────────────────────────────────────
-
-  Pass          HTTP 2xx and no failed item in the response
-  Fail          a failed item whose code = Rule ID (when the service's
-                response profile has a code field) and, with "Error text"
-                on, whose message = Error Text. Occurrences works as usual.
-                An HTTP error with no items counts as one failure whose
-                message is the response body.
-  Warning /     not supported for REST: the row fails with
-  Notification  "not supported by response profile ..."
-
-  Error Text can use {{TEMPLATE.path}} / {{PRE_TEMPLATE.Prefix.path}} with
-  the JSON path syntax above.
-
-  Custom assertion lines (one per line in the Objective cell). Every line
-  is checked; the row fails once, listing all lines that didn't pass.
-
-  Any REST API (raw response, no response profile needed):
-    HttpStatus - 422            also 2xx, or a list: 400, 422
-    Header - Content-Type contains application/json
-    Json - <path> <operator> [value]
-    Body - contains <text>      raw body text, for non-JSON responses
-    ResponseTime - < 2000       milliseconds
-
-  Json paths use the test-data syntax (1-based) plus:
-    results[*].status                every item
-    results[?username=HCP.X].status  items whose username is HCP.X
-    $                                the whole body
-  Going through a list needs [n], [*] or [?key=value]:
-  "results.status" is an error, write results[1].status.
-
-  Operators: =  !=  contains  !contains  matches (regex)  in a, b, c
-             >  >=  <  <=  exists  !exists  empty  !empty
-             type string|number|integer|boolean|null|array|object
-             count <comparison> <n>   (list length, or number of matches)
-  With [*] / [?..] a line passes if ANY value passes; put "all" before
-  the operator to require every value:  results[*].status all = SUCCESS
-  Values are compared as text (received = 1 matches 1 and "1"); a
-  quoted value must also be a JSON string: id = "5". Everything after the
-  operator is the value, so ; = - and spaces are fine.
-  <empty> and <null> mean the same as in Test Data (any bracket style):
-    username = <empty>   exactly ""      (empty also accepts null, [], {})
-    note = <null>        exactly JSON null (not the text "null")
-  Values and filters can use {{TEMPLATE.path}} / {{PRE_TEMPLATE.Prefix.path}}.
-
-  Examples:
-    Json - results count = 2
-    Json - results[?username={{TEMPLATE.username}}].reasonCode = LAST_SENDER
-    Json - results[1].password !exists
-
-  Using the service's response profile:
-    No errors
-    ReasonCode - LAST_SENDER
-    Error - passwordHash is required
-    Response - status=1;errors[1].message=passwordHash is required
-               (older equality-only form; prefer Json lines)
-
-  Both systems: each system's response is asserted on its own; the full
-  report/row comparison options do not apply to REST.
-
-───────────────────────────────────────────────────────────────────────────────
-TEST DATA OPTIONS FOR ANY REST REQUEST
-───────────────────────────────────────────────────────────────────────────────
-
-  These Test Data entries apply to the REST request under test (MDM or
-  COC) and are not sent in the body. A SOAP request refuses them.
-
-    Rest.Variant=<name>   send it with a variant of resources/rest/<service>.json;
-                          coc.json has:
-                          read_only, write_only (one scope), no_token,
-                          malformed_token, invalid_signature,
-                          expired_token (secret REST_COC_EXPIRED_TOKEN holds
-                          "Bearer <a token that has expired>"),
-                          form_credentials, correlation_id, sff_headers,
-                          wrong_secret, unknown_client (these two assert the
-                          token endpoint's error, e.g.
-                          Json - error = invalid_client)
-    Rest.RawBody=<text>   send <text> as the body, as is (no ';' in it)
-
-───────────────────────────────────────────────────────────────────────────────
-MDM TRANSACTIONS
-───────────────────────────────────────────────────────────────────────────────
-
-  Every MDM transaction, its steps and its Precondition prefixes are in
-  the Request Flows tab (families "MDM (REST)" and "MDM users as SOAP
-  senders"). What that tab does not show:
-
-  • useradd creates HCP.AUTO-<digits> with licences T001_Malaffi and
-    T002_Malaffi; later steps use {{VAR.username}} / {{VAR.license_1}}.
-  • In Single API mode give username=<existing user> in Test Data.
-
-  MDM users as SOAP senders (mdm person register, mdm prior request, ...)
-  create the users over MDM, then send the usual SOAP chain logged in as
-  them (login = MDM username, pwd = the generated password,
-  SenderID/ReceiverID = the users' licences). The payer user
-  (T001_Malaffi) sends Person Register, Prior Authorization and Remittance
-  Advice; the provider user (TF001_Malaffi) sends Prior Request and Claim
-  Submission.
-  • Your own Precondition / Test Data entries win, e.g.
-    Body.UploadTransaction.login=X or Header.SenderID=Y. An overridden MDM
-    username or licence is also used for the SOAP login / SenderID.
-  • USE_SPECIFIC_LOGIN on: the specific login and template password are
-    used; the MDM users are still created.
-  • Single API mode: no users are created; only the SOAP request runs.
-
-  Examples:
-    mdm useradd   | Test Data licenses[1].facilityNameEn=<empty>
-                  | Fail | MISSING_FIELD
-    mdm licenseremove | Precondition MdmUserAdd.<licenses[2]>=0
-                  | Fail | LAST_SENDER
-    mdm reset removed user | Fail | USER_NOT_ACTIVE
-                  (Precondition prefix MdmUserRemove reaches the middle step)
-    mdm bulk users insert | Test Data <users[1].passwordHash>=0
-                  | HttpStatus - 422
-                    Error - passwordHash is required
-
-───────────────────────────────────────────────────────────────────────────────
-COC RECONCILIATION TRANSACTIONS (Accela via Kong)
-───────────────────────────────────────────────────────────────────────────────
-
-  The chain is written in the name: the request under test, then the
-  steps before it in brackets, in order (leave out 'coc ' inside them):
-    coc rejected (submitted > returned incomplete > resubmitted)
-    coc paid (submitted > approved)
-  Every step name and its Precondition prefix are listed in the Request
-  Flows tab under "COC Reconciliation". A step that repeats is numbered:
-  CocResubmitted[2].
-
-  How the chain runs:
-  • Full scenario always sends Person Register (the default template) and
-    request coc first, then the bracketed steps, then the request under
-    test.
-  • Every step must succeed, except one marked with '!', which is sent and
-    the chain goes on whatever its result:
-      coc details enquiry (submitted!)    with Precondition
-        CocSubmitted.<COCReferenceNumbers[1]>=2;
-        CocSubmitted.COCReferenceNumbers[2]=9999999
-    (its response: {{PRE_TEMPLATE.CocSubmittedResponse.path}})
-  • The first paid step runs after a details enquiry; every paid step pays
-    the last enquiry's PayablePenalty (a repeated enquiry is
-    CocDetailsEnquiry[2]). A second paid step gets no enquiry, since an
-    enquiry on a paid COC fails: coc paid (submitted > approved > paid).
-  • Shape the member with PersonRegister. Precondition entries, e.g. a
-    lapsed policy:
-      PersonRegister.Person.Member.Contract.ExpiryDate=
-        {{CUSTOM.sub_days_to_current_date(32)}}
-
-  Variables: {{VAR.coc_ref}} (Request COC response), {{VAR.emirates_id}},
-  {{VAR.app_ref}} (one HSREC application for the whole chain),
-  {{VAR.case_ref}} (manual actions), {{VAR.payable_penalty}}.
-  The status and actions are test data, so they can be overridden:
-    ApplicationStatus=FOO     COCs[1].Actions={json:["PAID","FREEZE"]}
-  In Single API mode only the request under test is sent; give it the COC
-  reference, e.g. COCReferenceNumbers[1]=1234567 or
-  COCs[1].COCReferenceNumber=1234567.
-
-  Credentials: REST_COC_CLIENT_ID and REST_COC_CLIENT_SECRET, read from
-  the environment (or the Secrets tab). Hosts: resources/rest/coc.json.
-
-  Failed items are COCResults with COCResultCode != 0; that code is matched
-  against Rule ID, and COCResultDescription against Error Text.
-
-  Examples:
-    coc approved (submitted > returned incomplete) | Rule ID -106 | Fail
-    coc paid (submitted) | custom assertion:
-                    HttpStatus - 422
-                    Json - ResultCode = -10
-                    ReasonCode - -117
-    coc submitted (submitted > rejected) | Test Data
-                  ApplicationReferenceNumber=HSREC-NEW-1 | Pass
-                  (a rejected COC can be submitted under a new application)
-
-───────────────────────────────────────────────────────────────────────────────
-ADDING A REST TRANSACTION OR SERVICE
-───────────────────────────────────────────────────────────────────────────────
-
-  Same steps as a SOAP request:
-  1. Add json_templates/<service>/<name>.json and its line in
-     JSON_TEMPLATES (utils/template_generator/template_generator.py).
-  2. Add the name to RequestsName (and a prefix to RequestPrefix).
-  3. Add a Send class (name, path, method, response_profile) in
-     utils/request_sender/send_mdm_request.py or send_coc_request.py.
-  4. Add a mapper class in request_mapper.py: request = Step.of(name,
-     sender), plus steps = (...) for the requests sent before it (see
-     MdmLicenseAddRemovedUser), and its line in REQUEST_MAPPERS
-     (request_mapper_context.py).
-  5. Run python tools/flow_table.py and python tools/flow_catalog.py:
-     they add it to the docs table and to the Request Flows tab.
-
-  A new service is a new resources/rest/<service>.json with base_urls,
-  auth (none / static_headers / oauth2_client_credentials) and
-  response_profiles, and a Send base class with service = "<service>".
-  Secrets it names (client_id_env, client_secret_env, headers_env) are
-  listed in the Secrets tab by themselves; save their values there once.
-
-  A SOAP transaction follows the same steps with a SOAP sender in
-  send_request.py; see "Adding a transaction" in
-  docs/request_mapper_transaction_flows.md.
 
 ═══════════════════════════════════════════════════════════════════════════════
 """
