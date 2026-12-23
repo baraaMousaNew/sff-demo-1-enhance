@@ -477,6 +477,31 @@ def format_datetime_to_iso(date_text):
         print(f"Error formatting datetime {date_text}: {e}")
         return str(date_text)
 
+_SHIFT_DATE_FORMATS = ("%Y-%m-%d", "%Y-%m-%dT%H:%M:%S", "%Y-%m-%dT%H:%M:%S.%f", "%Y-%m-%d %H:%M:%S",
+                       "%Y-%m-%d %H:%M:%S.%f", "%Y-%m-%d %H:%M", "%d/%m/%Y", "%d/%m/%Y %H:%M", "%d/%m/%Y %H:%M:%S")
+
+
+def shift_date(date_text, days="0"):
+    """A given date moved by some days, in the same format it came in (unlike the functions above, which start from
+    today). Reads YYYY-MM-DD and DD/MM/YYYY, with or without a time; a trailing Z or +04:00 is kept as it is."""
+    text = str(date_text).strip()
+    zone = ""
+    if text.endswith("Z"):
+        text, zone = text[:-1], "Z"
+    elif len(text) > 6 and text[-6] in "+-" and text[-3] == ":" and "T" in text:
+        text, zone = text[:-6], text[-6:]
+    for date_format in _SHIFT_DATE_FORMATS:
+        try:
+            moved = datetime.strptime(text, date_format) + timedelta(days=int(str(days).strip()))
+        except ValueError:
+            continue
+        result = moved.strftime(date_format)
+        if date_format.endswith("%f"):
+            result = result[:len(text)]       # as many fraction digits as the date had
+        return result + zone
+    raise ValueError(f"shift_date: '{date_text}' is not a YYYY-MM-DD or DD/MM/YYYY date (with or without a time)")
+
+
 def generate_dob(min_age="18"):
 
     """

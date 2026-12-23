@@ -11,6 +11,7 @@ from tkinter import ttk, filedialog
 from . import dialogs as messagebox
 import customtkinter as ctk
 
+from utils.db.connection import clear_connection, publish_connection
 from utils.iris_db import IrisDBClient, IRIS_JDBC_JAR_PATH
 from .theme import FONTS, COLORS, button, btn_style, card, card_title, page_header, muted
 
@@ -390,6 +391,10 @@ class DatabaseTab:
             client.connect()
             with self._lock:
                 self.client = client
+            # Test runs are separate processes: they inherit these settings and open their own connection for
+            # the DB steps of their test cases (utils/db/connection.py).
+            publish_connection(client.host, client.port, client.namespace, client.username, client.password,
+                               client.jar_path)
             self.frame.after(0, self._on_connected)
         except Exception as exc:
             err = str(exc)
@@ -400,7 +405,8 @@ class DatabaseTab:
         self.connect_btn.configure(state="disabled")
         self.disconnect_btn.configure(state="normal")
         self.refresh_schema_btn.configure(state="normal")
-        self._show_message("Connected successfully.", color=COLORS["success"])
+        self._show_message("Connected. Test runs started from now on use this connection for their DB steps.",
+                           color=COLORS["success"])
         self._refresh_schema_browser()
 
     def _on_connect_error(self, msg):
@@ -417,6 +423,7 @@ class DatabaseTab:
                 except Exception:
                     pass
                 self.client = None
+        clear_connection()
         self._set_status(_STATUS_DISCONNECTED, _COLOR_DISCONNECTED)
         self.connect_btn.configure(state="normal")
         self.disconnect_btn.configure(state="disabled")

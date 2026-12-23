@@ -8,6 +8,7 @@ request_mapper_context.py. Sections, in order:
   - Assertion-tab transactions (SearchTransactions ... GetPersonInsuranceHistory), not chains
   - MDM REST transactions, SOAP chains sent as MDM users (MdmSoapRequest)
   - COC Reconciliation (CocRequest, coc_request)
+DB steps (DbStep: a query of sql_templates/ run between two requests) are run by ChainMapper; COC chains name them.
 """
 import json
 import os
@@ -22,6 +23,9 @@ import allure
 from functions.custom_functions import get_login_from_id, get_password_from_id, generate_numbers_id
 from utils.asserter.asserter import XMLAsserterContext
 from utils.asserter.json_asserter import JsonAsserterContext
+from utils.db.connection import db_client, describe_connection
+from utils.db.params import resolve_params
+from utils.db.sql_templates import sql_template
 from utils.env_vars import EnvVar
 from utils.request_sender.send_coc_request import SendCocDetailsEnquiry, SendCocReconciliationStatus, SendCocActions, \
     SendCocPenaltyAdjustment
@@ -192,6 +196,42 @@ class Step:
         return cls(RequestsName[name].value, RequestPrefix[name].value, sender, defaults)
 
 
+@dataclass(frozen=True)
+class DbStep(Step):
+    """A query of sql_templates/ (request_name is its name, e.g. 'shift validity date'), run in a full scenario
+    between two requests. Its Precondition prefix is Db<QueryName> (DbShiftValidityDate.<param>=<value> overrides a
+    param). What it ran is recorded as <prefix> ({"sql", "params"}) and its result as <prefix>Response
+    ({"row_count", "rows"}), so later params and Objective lines can read them with PRE_TEMPLATE."""
+    sender: type = None
+
+
+def db_step(name):
+    template = sql_template(name)
+    return DbStep(template.name, template.prefix, None, title=f"Run DB query: {template.name}")
+
+
+def _db_overrides(template, live_data, prefix):
+    """The params a test case gives a DB step: its 'name=value' Precondition entries."""
+    overrides = {}
+    declared = {name.lower(): name for name in template.params}
+    for entry in (live_data or "").split(";"):
+        if not entry.strip():
+            continue
+        name, separator, value = entry.partition("=")
+        name = name.strip()
+        if not separator or name.lower() not in declared:
+            known = ", ".join(template.params) or "none"
+            raise Exception(f"{prefix}.{entry.strip()}: '{name}' is not a param of DB query '{template.name}' "
+                            f"({template.path}). Its params: {known}")
+        overrides[declared[name.lower()]] = value.strip()
+    return overrides
+
+
+def _plain(value):
+    """A DB value as the report and PRE_TEMPLATE paths can hold it (JDBC dates, decimals... become text)."""
+    return value if value is None or isinstance(value, (str, int, float, bool)) else str(value)
+
+
 def _soap(name: RequestsName, prefix: RequestPrefix, sender, title):
     return Step(name.value, prefix.value if prefix else None, sender, title=title)
 
@@ -274,6 +314,9 @@ class ChainMapper(AbstractRequestMapper):
             chain, step_live_data = (), []
         variables = self.initial_variables()
         for step, step_data in zip(chain, step_live_data):
+            if isinstance(step, DbStep):
+                self._run_db_step(step, step_data, variables)
+                continue
             response, _, variables = self._send_step(system, step.request_name, step.prefix, step.sender,
                                                      self.live_data_for(step, step_data), variables,
                                                      check=not step.may_fail, title=step.title)
@@ -292,6 +335,39 @@ class ChainMapper(AbstractRequestMapper):
             self._record_template(self.request.prefix, template)
         return SendRequestContext().send_request(system, self._sender(template, live_data, options.get(REST_VARIANT))), \
             template, list(self.template_flow)
+
+    def _run_db_step(self, step: DbStep, live_data, variables):
+        """Fill the query's params from the chain so far (the test case's Precondition entries first, then the
+        file's defaults), run it on the run's connection and check its row count (unless may_fail)."""
+        template = sql_template(step.request_name)
+        with allure.step(step.step_title):
+            overrides = _db_overrides(template, live_data, step.prefix)
+            params = resolve_params(
+                {name: overrides.get(name, default) for name, default in template.params.items()},
+                variables, self.template_flow, where=f"DB query '{template.name}'",
+                missing=lambda name: f"DB query '{template.name}' needs param '{name}': its file gives no value, "
+                                     f"so give it in the Precondition: {step.prefix}.{name}=<value>")
+            values = [params[name] for name in template.placeholders]
+            allure.attach(f"-- {template.path} on {describe_connection()}\n{template.sql}\n\n" +
+                          "\n".join(f"{name} = {value!r}" for name, value in params.items()),
+                          name="SQL", attachment_type=allure.attachment_type.TEXT)
+            self._record_template(step.prefix, {"sql": template.sql, "params": dict(params)})
+            client = db_client()     # no connection stops the chain, also for a step that may fail
+            try:
+                result = client.run(template.sql, values)
+            except Exception as e:
+                if not step.may_fail:
+                    raise Exception(f"DB query '{template.name}' failed: {e}") from e
+                result = {"columns": [], "rows": [], "row_count": 0, "error": str(e)}
+            result = {"row_count": result["row_count"], "columns": list(result.get("columns") or []),
+                      "rows": [{k: _plain(v) for k, v in row.items()} for row in result["rows"]],
+                      **({"error": result["error"]} if "error" in result else {})}
+            self._record_template(f"{step.prefix}Response", result)
+            allure.attach(json.dumps(result, indent=2, ensure_ascii=False, default=str), name="DB result",
+                          attachment_type=allure.attachment_type.JSON)
+            if not step.may_fail and not template.rows_ok(result["row_count"]):
+                raise AssertionError(f"DB query '{template.name}' affected or returned {result['row_count']} row(s); "
+                                     f"expected {template.expect_rows} ({template.path}). Params: {params}")
 
     def _sender(self, template, live_data, variant=None):
         if not variant:
@@ -1079,7 +1155,7 @@ _COC_NAME = re.compile(r'^\s*(.+?)\s*(?:\((.*)\))?\s*$', re.DOTALL)
 def coc_request(under_test_request, prerequisites):
     """The COC mapper for a request name such as 'coc rejected (submitted > returned incomplete > resubmitted)', or
     None when the name is not a COC transaction. The steps in brackets run in order before the request under test;
-    their 'coc ' can be left out."""
+    their 'coc ' can be left out. 'db <query>' runs a query of sql_templates/ (full scenario only)."""
     match = _COC_NAME.match(under_test_request or "")
     if not match:
         return None
@@ -1099,10 +1175,14 @@ def coc_request(under_test_request, prerequisites):
         name = _coc_name(part)
         may_fail = name.endswith("!")
         name = name.rstrip("!").strip()
-        step = COC_STEPS.get(name) or COC_STEPS.get(f"coc {name}")
+        if name.startswith("db "):
+            step = db_step(name[len("db "):])
+        else:
+            step = COC_STEPS.get(name) or COC_STEPS.get(f"coc {name}")
         if step is None:
             known = ", ".join(n[len("coc "):] for n in COC_STEPS)
-            raise Exception(f"Unknown COC step '{part.strip()}' in '{under_test_request}'. Known steps: {known}")
+            raise Exception(f"Unknown COC step '{part.strip()}' in '{under_test_request}'. Known steps: {known}, "
+                            f"or db <query> for a query of sql_templates/")
         steps.append(replace(step, may_fail=True) if may_fail else step)
     return CocRequest(prerequisites, COC_STEPS[request_name], tuple(steps))
 
@@ -1132,7 +1212,8 @@ class CocRequest(ChainMapper):
     prefix (PersonRegister., RequestCoc., CocSubmitted., CocResubmitted[2]., ...). A bracketed step written with '!'
     (e.g. 'submitted!') may fail: it is sent, and the chain goes on whatever its result. The first paid step gets a
     details enquiry right before it (prefix CocDetailsEnquiry), and every paid step pays the last enquiry's
-    PayablePenalty (an enquiry on a paid COC answers -103, so a second paid step gets none).
+    PayablePenalty (an enquiry on a paid COC answers -103, so a second paid step gets none). A bracketed
+    'db <query>' runs a query of sql_templates/ at that point (see DbStep); single API does not run it.
 
     Variables for the templates: emirates_id (Person Register), coc_ref (Request COC response), app_ref (one Accela
     application for the whole chain), case_ref (manual actions) and payable_penalty (details enquiry). Single API

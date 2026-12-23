@@ -68,6 +68,14 @@ steps:
     env:
       SOAP_ENDPOINT_URL: $(SOAP_ENDPOINT_URL)
       SOAP_ENDPOINT_URL_NEW: $(SOAP_ENDPOINT_URL_NEW)
+      # DB steps of COC test cases (utils/db/connection.py). Define them in the soap-test-secrets group; the
+      # password as a secret. The agent must reach the IRIS server and have Java; the JDBC JAR is read from
+      # drivers/ (or IRIS_JDBC_JAR). Test cases without DB steps run without them.
+      IRIS_DB_HOST: $(IRIS_DB_HOST)
+      IRIS_DB_PORT: $(IRIS_DB_PORT)
+      IRIS_DB_NAMESPACE: $(IRIS_DB_NAMESPACE)
+      IRIS_DB_USER: $(IRIS_DB_USER)
+      IRIS_DB_PASSWORD: $(IRIS_DB_PASSWORD)
 
   - task: PublishPipelineArtifact@1
     displayName: Upload Allure results

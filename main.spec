@@ -12,6 +12,8 @@ a = Analysis(
         (ctk_path, 'customtkinter'),
         ('xml_templates', 'xml_templates'),
         ('json_templates', 'json_templates'),
+        ('sql_templates', 'sql_templates'),
+        ('drivers', 'drivers'),
         ('xsd', 'xsd'),
         ('resources', 'resources'),
     ],

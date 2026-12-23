@@ -17,14 +17,34 @@ Usage:
     client.disconnect()
 """
 
+import os
+import sys
+from pathlib import Path
+
 import jaydebeapi
 
-# ─────────────────────────────────────────────────────────────────────────────
-# TODO: Set the full path to your InterSystems JDBC JAR file here.
-#       Example (Windows): r"C:\iris\intersystems-jdbc-3.8.4.jar"
-#       Example (Linux):   "/opt/iris/intersystems-jdbc-3.8.4.jar"
-# ─────────────────────────────────────────────────────────────────────────────
-IRIS_JDBC_JAR_PATH = r"C:\path\to\intersystems-jdbc-x.x.x.jar"
+# The InterSystems JDBC JAR (intersystems-jdbc-x.x.x.jar, from https://intersystems.com/downloads). Put it in the
+# drivers/ folder next to the app (the project folder, or the dist folder on a server); IRIS_JDBC_JAR overrides it.
+JDBC_DRIVERS_DIR = "drivers"
+JDBC_JAR_PATTERN = "intersystems-jdbc*.jar"
+
+
+def default_jar_path():
+    """IRIS_JDBC_JAR when set, else the newest drivers/intersystems-jdbc*.jar beside the app, else ''."""
+    configured = (os.environ.get("IRIS_JDBC_JAR") or "").strip()
+    if configured and not configured.startswith("$("):
+        return configured
+    roots = [Path.cwd(), Path(__file__).resolve().parents[1]]
+    if getattr(sys, "frozen", False):
+        roots.insert(0, Path(sys.executable).resolve().parent)
+    for root in roots:
+        jars = sorted((root / JDBC_DRIVERS_DIR).glob(JDBC_JAR_PATTERN))
+        if jars:
+            return str(jars[-1])
+    return ""
+
+
+IRIS_JDBC_JAR_PATH = default_jar_path()
 
 IRIS_JDBC_DRIVER_CLASS = "com.intersystems.jdbc.IRISDriver"
 
@@ -49,7 +69,7 @@ class IrisDBClient:
         self.namespace = namespace
         self.username = username
         self.password = password
-        self.jar_path = jar_path or IRIS_JDBC_JAR_PATH
+        self.jar_path = jar_path or default_jar_path()
         self.connection = None
 
     # ─────────────────────────────────────────────────────────────────────────
@@ -59,6 +79,10 @@ class IrisDBClient:
     def connect(self):
         """Open the JDBC connection to Iris."""
         jdbc_url = f"jdbc:IRIS://{self.host}:{self.port}/{self.namespace}"
+        if not self.jar_path or not os.path.isfile(self.jar_path):
+            raise FileNotFoundError(
+                f"[IrisDB] InterSystems JDBC JAR not found ({self.jar_path or 'no path'}). Put "
+                f"{JDBC_JAR_PATTERN} in the {JDBC_DRIVERS_DIR}/ folder or set IRIS_JDBC_JAR.")
         try:
             self.connection = jaydebeapi.connect(
                 IRIS_JDBC_DRIVER_CLASS,
@@ -159,6 +183,30 @@ class IrisDBClient:
             return affected
         except Exception as e:
             print(f"[IrisDB] Statement failed, rolling back: {e}")
+            try:
+                self.connection.rollback()
+            except Exception:
+                pass
+            raise
+        finally:
+            if cursor:
+                cursor.close()
+
+    def run(self, sql, params=None):
+        """Execute one statement of any kind. Returns {"columns", "rows" (list of dicts), "row_count"}: the rows a
+        SELECT returned, or the rows an INSERT / UPDATE / DELETE changed (committed; rolled back on error)."""
+        self._require_connection()
+        cursor = None
+        try:
+            cursor = self.connection.cursor()
+            cursor.execute(sql, list(params or []))
+            if cursor.description:
+                columns = [desc[0] for desc in cursor.description]
+                rows = [dict(zip(columns, row)) for row in cursor.fetchall()]
+                return {"columns": columns, "rows": rows, "row_count": len(rows)}
+            self.connection.commit()
+            return {"columns": [], "rows": [], "row_count": cursor.rowcount}
+        except Exception:
             try:
                 self.connection.rollback()
             except Exception:

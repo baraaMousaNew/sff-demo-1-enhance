@@ -462,6 +462,19 @@ FUNCTIONS = [
         "note": "If the text does not match those formats, it is returned unchanged.",
     },
     {
+        "name": "shift_date",
+        "group": "Dates and times",
+        "does": "Moves a given date by some days and keeps its format. Positive goes forward, negative goes back.",
+        "args": [
+            ("date_text", "The date: YYYY-MM-DD or DD/MM/YYYY, with or without a time (2026-12-23T10:30:00Z)."),
+            ("days", "Days to move, e.g. 2 or -2. Default 0."),
+        ],
+        "example": "{{CUSTOM.shift_date(PRE_TEMPLATE.CocDetailsEnquiryResponse.COCResults[1].ValidityDate, -2)}}",
+        "result": "2026-12-21  (for a ValidityDate of 2026-12-23)",
+        "note": "Made for DB query params, which read the date from an earlier step. A date in any other format "
+                "stops the step with an error.",
+    },
+    {
         "name": "append_time_to_date",
         "group": "Dates and times",
         "does": "Adds a time (HH:MM) after a date and keeps the date in its original format.",

@@ -192,6 +192,10 @@ covers every application-status path:
   `CocSubmitted.<COCReferenceNumbers[1]>=2;CocSubmitted.COCReferenceNumbers[2]=9999999` it proves all-or-nothing: the
   status request fails on the unknown COC, and the enquiry under test shows the real COC unchanged. The failed step's
   response is `{{PRE_TEMPLATE.CocSubmittedResponse.path}}`.
+- **DB steps**: a bracketed `db <query>` runs the query of `sql_templates/**/<query>.sql` at that point, with params
+  filled from the chain (e.g. a date read from the details enquiry's response) and overridable in the Precondition
+  with `Db<Query>.<param>=<value>`. DB steps run in full scenario only, on the Database tab's connection or, in CI,
+  the one set by the `IRIS_DB_*` variables. See [DB steps](db_steps_design.md).
 - **Recorded responses**: each REST step's JSON response is recorded in `template_flow` as `<prefix>Response`
   (`CocDetailsEnquiryResponse`, `CocSubmittedResponse[2]`), so Objective lines can compare the response under test
   with an earlier one; `{{RESPONSE.path}}` reads the response under test itself.

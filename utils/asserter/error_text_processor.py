@@ -70,6 +70,10 @@ class ErrorTextProcessor:
             raise Exception(f"Cannot resolve RESPONSE.{variable}: the response is not JSON")
         return self._search_json(self.response_body, [variable], f"RESPONSE.{variable}")
 
+    def value_in_flow(self, variable):
+        """The value of PRE_TEMPLATE.<variable>: a field of an earlier step's request or recorded response."""
+        return self._search_through_flow(variable)
+
     def _search_through_flow(self, variable):
         if not self.template_flow:
             raise Exception(f"No template flow available to resolve variable: PRE_TEMPLATE.{variable}")
