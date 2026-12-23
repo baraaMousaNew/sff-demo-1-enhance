@@ -3,6 +3,7 @@
     {
       "COCReferenceNumber": "{{VAR.coc_ref}}",
       "ApplicationReferenceNumber": "{{VAR.case_ref}}",
+      "ActionType": "OTHERS",
       "Actions": [
         "BLOCK"
       ],
