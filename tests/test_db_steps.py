@@ -392,3 +392,13 @@ def test_the_report_has_the_sql_ready_to_run(monkeypatch):
     assert ready.splitlines()[-1] == (f"UPDATE COC.Certificate SET ValidityDate = '2026-12-20' "
                                       f"WHERE COCReferenceNumber = '{COC_REF}'")
     assert "secret" not in ready and "?" not in ready.splitlines()[-1]
+
+
+def test_the_built_app_lists_the_queries_beside_the_exe(tmp_path, monkeypatch):
+    from gui.help_pages import db_queries
+    (tmp_path / "sql_templates").mkdir()
+    (tmp_path / "sql_templates" / "added_on_server.sql").write_text("-- expect_rows any\nSELECT 1", encoding="utf-8")
+    monkeypatch.setattr(db_queries.sys, "frozen", True, raising=False)
+    monkeypatch.setattr(db_queries.sys, "executable", str(tmp_path / "SFF-Demo.exe"))
+    assert db_queries.queries_folder() == (tmp_path / "sql_templates").resolve()
+    assert [row[0] for row in db_queries.query_rows()[0]] == ["db added on server"]

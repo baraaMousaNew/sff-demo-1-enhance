@@ -1,11 +1,24 @@
 """Help page: DB queries in COC chains (sql_templates/, utils/db/). The list of queries is read from sql_templates/
-each time the Help tab opens, so it always shows the files that are there."""
+when the app starts: the same folder test runs read, so it shows the files that are there."""
+import sys
+from pathlib import Path
+
 from gui.help_render import cards, code, link, note, pairs, project_file, steps, table, text
+
+
+def queries_folder():
+    """The sql_templates/ that test runs read. In the built app that is the folder next to SFF-Demo.exe (runs start
+    there), not the copy packed into the exe at build time, so a query file added on a server shows here too."""
+    if getattr(sys, "frozen", False):
+        beside_exe = Path(sys.executable).resolve().parent / "sql_templates"
+        if beside_exe.is_dir():
+            return beside_exe
+    return project_file("sql_templates")
 
 
 def query_rows():
     """One row per query file: how a chain names it, its params with their defaults, and its row check."""
-    folder = project_file("sql_templates")
+    folder = queries_folder()
     if folder is None:
         return [], "The sql_templates/ folder is missing."
     try:
@@ -26,7 +39,7 @@ def _queries_blocks():
         return [note(problem, kind="warn")]
     if not rows:
         return [note("There is no query file yet. Add one to `sql_templates/` (see Writing a query file below) and "
-                     "reopen the Help tab.")]
+                     "restart the app.")]
     return [table(("Write in the chain", "Does", "Params (defaults)", "Rows"), rows, weights=(3, 4, 5, 1),
                   code_cols=(0, 2))]
 
@@ -86,7 +99,8 @@ PAGE = {
         },
         {
             "title": "Queries you can use",
-            "lead": "Every file in `sql_templates/`, as it is now. Run them as `db <name>`.",
+            "lead": "Every file in `sql_templates/` when the app started (next to `SFF-Demo.exe` in the built "
+                    "app). Run them as `db <name>`. Restart the app to see a file you just added.",
             "blocks": _queries_blocks(),
         },
         {
