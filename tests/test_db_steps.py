@@ -8,8 +8,8 @@ from tests.test_coc_transactions import COC_REF, run
 from utils.db import connection, sql_templates as sql_templates_module
 from utils.db.connection import DbNotConnected, connection_settings, db_client, set_db_client
 from utils.db.params import DbParamError, resolve_param
-from utils.db.sql_templates import SqlTemplateError, bind_placeholders, load_sql_templates, parse_sql_template, \
-    query_prefix
+from utils.db.sql_templates import SqlTemplateError, bind_placeholders, inline_values, load_sql_templates, \
+    parse_sql_template, query_prefix
 from utils.env_vars import EnvVar
 from utils.request_mapper.request_mapper import DbStep, _coc_variable
 from utils.request_mapper.request_mapper_context import do_requests
@@ -365,3 +365,30 @@ def test_the_help_page_lists_every_query_file(tmp_path, monkeypatch):
     (tmp_path / "broken.sql").write_text("UPDATE t SET a = :a", encoding="utf-8")
     rows, problem = db_queries.query_rows()
     assert rows == [] and "broken.sql" in problem
+
+
+# ── Report: the SQL with its values, ready to run ───────────────────────────────────────────────────────────────────
+
+def test_inline_values_quotes_each_value_in_place_of_its_question_mark():
+    sql, _ = bind_placeholders("UPDATE t SET a = :a, note = '?' /* ? */ WHERE b = :b AND c = :c -- ?")
+    assert inline_values(sql, ["2026-12-21", "O'Brien", None]) == \
+        "UPDATE t SET a = '2026-12-21', note = '?' /* ? */ WHERE b = 'O''Brien' AND c = NULL -- ?"
+    with pytest.raises(SqlTemplateError, match="2 '\\?' for 3 value"):
+        inline_values("SELECT ? , ?", [1, 2, 3])
+    with pytest.raises(SqlTemplateError, match="more '\\?' than the 1"):
+        inline_values("SELECT ?, ?", [1])
+
+
+def test_the_report_has_the_sql_ready_to_run(monkeypatch):
+    import utils.request_mapper.request_mapper as request_mapper
+    attached = {}
+    real_attach = request_mapper.allure.attach
+    monkeypatch.setattr(request_mapper.allure, "attach",
+                        lambda body, name=None, **kw: attached.__setitem__(name, body) or real_attach(body, name=name, **kw))
+    use_db(FakeDb())
+    run("coc details enquiry (details enquiry > db shift by days)", monkeypatch, rest_reply=enquiry_reply("2026-12-23"),
+        preconditions="DbShiftByDays.days=-3")
+    ready = attached["SQL (ready to run)"]
+    assert ready.splitlines()[-1] == (f"UPDATE COC.Certificate SET ValidityDate = '2026-12-20' "
+                                      f"WHERE COCReferenceNumber = '{COC_REF}'")
+    assert "secret" not in ready and "?" not in ready.splitlines()[-1]

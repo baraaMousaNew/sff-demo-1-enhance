@@ -160,9 +160,15 @@ PAGE = {
                     ("{{PRE_TEMPLATE.DbFindActionResponse.rows[1].ID}}", "A column of a SELECT's first row."),
                     ("{{PRE_TEMPLATE.DbShiftValidityDate.params.validity_date}}", "The value a param was run with."),
                 ], weights=(5, 3)),
-                text("In the Allure report each DB step is a step `Run DB query: <name>` with two attachments: "
-                     "SQL (the file, the connection without its password, the statement and every param's value) "
-                     "and DB result (the row count, and the rows of a SELECT)."),
+                table(("Allure attachment", "Holds"), [
+                    ("SQL", "The query file, the connection (without its password), the statement as sent, with "
+                            "`?`, and every param's value."),
+                    ("SQL (ready to run)", "The statement with the values written in, to read or to paste into the "
+                                           "Database tab and run again. The run itself sent them as bound "
+                                           "parameters."),
+                    ("DB result", "The row count, and the rows of a SELECT (or the error of a step marked `!`)."),
+                ], weights=(2, 5)),
+                text("Each DB step is an Allure step `Run DB query: <name>`."),
             ],
         },
         {

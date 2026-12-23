@@ -80,13 +80,13 @@ def expect_rows_check(spec) -> Callable[[int], bool]:
     return lambda row_count: compare(row_count, expected)
 
 
-def bind_placeholders(sql):
-    """Replace each ':name' outside quotes and comments with '?'. Returns (sql, names in order). '::' and a ':'
-    that a name does not follow (e.g. inside '10:30' in quotes, or a cast) are left alone."""
-    out, names, i, n = [], [], 0, len(sql)
+def _segments(sql):
+    """The SQL in pieces: (True, text) for code, (False, text) for a quoted 'text' / "identifier" (with doubled
+    quotes inside) or a comment, where nothing is a placeholder."""
+    i, n, code = 0, len(sql), []
     while i < n:
         ch = sql[i]
-        if ch in ("'", '"'):                                   # 'text' (with '' inside) or "identifier"
+        if ch in ("'", '"'):
             end = i + 1
             while end < n:
                 if sql[end] == ch:
@@ -95,31 +95,66 @@ def bind_placeholders(sql):
                         continue
                     break
                 end += 1
-            out.append(sql[i:end + 1])
-            i = end + 1
-        elif sql.startswith("--", i):                          # comment to the end of the line
+            end = min(end + 1, n)
+        elif sql.startswith("--", i):
             end = sql.find("\n", i)
             end = n if end < 0 else end
-            out.append(sql[i:end])
-            i = end
         elif sql.startswith("/*", i):
             end = sql.find("*/", i + 2)
             end = n if end < 0 else end + 2
-            out.append(sql[i:end])
-            i = end
-        elif ch == ":" and (i == 0 or sql[i - 1] != ":") and not sql.startswith("::", i):
-            match = re.match(r':([A-Za-z_]\w*)', sql[i:])
-            if match:
-                names.append(match.group(1))
-                out.append("?")
-                i += len(match.group(0))
-            else:
-                out.append(ch)
-                i += 1
         else:
-            out.append(ch)
+            code.append(ch)
             i += 1
+            continue
+        if code:
+            yield True, "".join(code)
+            code = []
+        yield False, sql[i:end]
+        i = end
+    if code:
+        yield True, "".join(code)
+
+
+_NAMED = re.compile(r'(?<!:):([A-Za-z_]\w*)')
+
+
+def bind_placeholders(sql):
+    """Replace each ':name' outside quotes and comments with '?'. Returns (sql, names in order). '::' (a cast) and
+    a ':' inside quotes ('10:30') are left alone."""
+    out, names = [], []
+
+    def bind(match):
+        names.append(match.group(1))
+        return "?"
+
+    for is_code, text in _segments(sql):
+        out.append(_NAMED.sub(bind, text) if is_code else text)
     return "".join(out), tuple(names)
+
+
+def sql_literal(value):
+    """A value as an SQL literal: NULL, or quoted text with any ' doubled. Values are bound as text, so they are
+    shown as text."""
+    return "NULL" if value is None else "'" + str(value).replace("'", "''") + "'"
+
+
+def inline_values(sql, values):
+    """The statement with each '?' (outside quotes and comments) replaced by its value as a literal, to read and to
+    paste into the Database tab. Display only: the run binds the values."""
+    values = list(values)
+    position = 0
+
+    def fill(match):
+        nonlocal position
+        if position >= len(values):
+            raise SqlTemplateError(f"The statement has more '?' than the {len(values)} value(s) given")
+        position += 1
+        return sql_literal(values[position - 1])
+
+    out = "".join(re.sub(r"\?", fill, text) if is_code else text for is_code, text in _segments(sql))
+    if position != len(values):
+        raise SqlTemplateError(f"The statement has {position} '?' for {len(values)} value(s)")
+    return out
 
 
 def parse_sql_template(text, path="<text>", name=None) -> SqlTemplate:

@@ -82,7 +82,14 @@ can convert it (`CAST(:x AS DATE)`). A pure shift can also be done in SQL alone:
 | `Db<Query>Response` | `{"row_count": n, "columns": [...], "rows": [{column: value}], "error"?: ...}` |
 
 Later params and Objective lines read them with `PRE_TEMPLATE`, e.g. `{{PRE_TEMPLATE.DbFindActionResponse.rows[1].ID}}`.
-The Allure step `Run DB query: <name>` attaches the SQL with its params and the result. The password never appears.
+The Allure step `Run DB query: <name>` has three attachments:
+
+- **SQL:** the file, the connection, the statement with `?`, and each param's value.
+- **SQL (ready to run):** the statement with the values written in as quoted text (`NULL` for none). It's for reading,
+  or for pasting into the Database tab to run again. The run itself always binds the values.
+- **DB result:** the result above.
+
+The password never appears.
 
 ## Connection
 

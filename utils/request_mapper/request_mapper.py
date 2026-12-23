@@ -25,7 +25,7 @@ from utils.asserter.asserter import XMLAsserterContext
 from utils.asserter.json_asserter import JsonAsserterContext
 from utils.db.connection import db_client, describe_connection
 from utils.db.params import resolve_params
-from utils.db.sql_templates import sql_template
+from utils.db.sql_templates import inline_values, sql_template
 from utils.env_vars import EnvVar
 from utils.request_sender.send_coc_request import SendCocDetailsEnquiry, SendCocReconciliationStatus, SendCocActions, \
     SendCocPenaltyAdjustment
@@ -351,6 +351,9 @@ class ChainMapper(AbstractRequestMapper):
             allure.attach(f"-- {template.path} on {describe_connection()}\n{template.sql}\n\n" +
                           "\n".join(f"{name} = {value!r}" for name, value in params.items()),
                           name="SQL", attachment_type=allure.attachment_type.TEXT)
+            allure.attach(f"-- To read or to run on the Database tab. The run sent these values as bound "
+                          f"parameters, as text.\n{inline_values(template.sql, values)}",
+                          name="SQL (ready to run)", attachment_type=allure.attachment_type.TEXT)
             self._record_template(step.prefix, {"sql": template.sql, "params": dict(params)})
             client = db_client()     # no connection stops the chain, also for a step that may fail
             try:
