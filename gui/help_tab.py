@@ -6,10 +6,12 @@ import re
 import tkinter as tk
 import customtkinter as ctk
 from .theme import FONTS, COLORS, c, button, card, page_header, muted, themed_tabview
+from .request_flows_view import RequestFlowsView
 
 _RULE_HEAVY = "═"
 _RULE_LIGHT = "─"
 _PLACEHOLDER = re.compile(r"\{\{[^{}\n]*\}\}")
+FLOWS_TAB = "Request Flows"
 
 
 class HelpTab:
@@ -53,8 +55,9 @@ class HelpTab:
         self.create_update_qa_bugs_tab(self.tabview.tab("Update QA Bugs"))
         self.create_cicd_tab(self.tabview.tab("CI/CD Integration"))
 
-        # Each tab holds exactly one CTkTextbox, added by create_text_area.
-        self.text_areas = {name: self.tabview.tab(name).winfo_children()[0] for name in self.tab_names}
+        # Each tab but Request Flows holds exactly one CTkTextbox, added by create_text_area.
+        self.text_areas = {name: self.tabview.tab(name).winfo_children()[0] for name in self.tab_names
+                           if name != FLOWS_TAB}
         self.tabview.recolor_tabs()
 
     def _create_search_bar(self, parent):
@@ -102,6 +105,10 @@ class HelpTab:
             return
 
         for name in self.tab_names:
+            if name == FLOWS_TAB:
+                # One match per matching transaction: showing it selects that transaction.
+                self.search_matches += [(name, flow, None) for flow in self.flows_view.search(query)]
+                continue
             textbox = self.text_areas[name]
             start = "1.0"
             while True:
@@ -141,6 +148,12 @@ class HelpTab:
             textbox.tag_remove("search_current", "1.0", "end")
 
         name, pos, end = self.search_matches[self.search_current_index]
+        if name == FLOWS_TAB:
+            self.tabview.set(name)
+            self.flows_view.select(pos)
+            self.search_status_label.configure(
+                text=f"{self.search_current_index + 1} of {len(self.search_matches)} in \"{name}\": {pos}")
+            return
         textbox = self.text_areas[name]
         textbox.tag_add("search_current", pos, end)
         textbox.tag_config("search_current", background=c("warning"), foreground=c("bg_card"))
@@ -725,213 +738,9 @@ WHICH COLUMNS SUPPORT WHAT
         self.create_text_area(parent, content)
 
     def create_request_flows_tab(self, parent):
-        content = """
-═══════════════════════════════════════════════════════════════════════════════
-                       REQUEST FLOWS (TRANSACTION CHAINS)
-═══════════════════════════════════════════════════════════════════════════════
-
-Every transaction type in the Excel sheet (one sheet = one transaction type,
-e.g. "ClaimSubmission", "PriorAuthorization") maps to a request-mapper class
-in utils/request_mapper/request_mapper.py (the name → class table is
-REQUEST_MAPPERS in request_mapper_context.py). A mapper lists its chain as
-data: `steps`, the upstream requests sent first, then `request`, the
-"request under test" itself (ChainMapper).
-
-Full technical detail lives in docs/request_mapper_transaction_flows.md — this
-tab summarizes the parts a test writer actually needs.
-
-───────────────────────────────────────────────────────────────────────────────
-SINGLE API vs FULL SCENARIO
-───────────────────────────────────────────────────────────────────────────────
-
-  Controlled by the Execution Sequence setting (SOAP_EXECUTION_SEQUENCE):
-
-  Full Scenario
-    Builds and sends EVERY prerequisite step in the chain (e.g. Person
-    Register → Prior Request → Prior Authorization) before sending the
-    request under test.
-
-  Single API (isolated)
-    Skips every prerequisite step. Sends only the request under test, most
-    from a self-contained "isolated" template that already embeds the data
-    it needs.
-
-  A few transactions do NOT support Single API at all and raise "Please use
-  full scenario for this transaction type": the claim resubmission and
-  second/third remittance chains, PersonCorrectedClaimChecker, ClaimChecker
-  SecondResubmission and RemittanceAdviceHAADClaim (full_scenario_only).
-
-───────────────────────────────────────────────────────────────────────────────
-PRECONDITION → PER-STEP LIVE DATA (every transaction)
-───────────────────────────────────────────────────────────────────────────────
-
-  In full_scenario mode, the Precondition column can target an individual
-  prerequisite step of the chain using a prefix:
-
-    PersonRegister.firstName=John; PriorRequest.serviceDate={{DATE(...)}}
-
-  Recognised prefixes: PersonRegister, PriorRequest, PriorAuthorization,
-  ClaimSubmission, RemittanceAdvice, RemittanceAdviceTkbk (ThirdRemittance
-  Advice only), CostSubmission. The prefix is the step label shown in the
-  report's template flow. For a repeated step (e.g. the 2nd Person Register in
-  PersonCorrectedClaimChecker, or the claim resubmission in ClaimSecond
-  Resubmission), suffix the index: ClaimSubmission[2].path=value. A bare
-  PersonRegister[1].path=value is accepted as an alias for
-  PersonRegister.path=value.
-
-  The request under test is NOT addressed by prefix — it still takes its
-  dynamic data from the test's own live data.
-
-  If a Precondition entry's prefix doesn't match ANY prerequisite step in that
-  specific flow (e.g. a RemittanceAdvice. entry inside ClaimCheckerNoRemittance,
-  which has no remittance step), the flow raises "Unconsumed precondition
-  entries (no matching step in this flow)" rather than silently ignoring it.
-  This holds for SOAP, MDM and COC alike, in both execution sequences:
-    * A transaction with no prerequisite steps (PersonRegister,
-      PersonRegisterTPA, PayForQuality, mdm useradd, ...) takes no
-      Precondition entries at all.
-    * Single API accepts the entries of the flow's own steps (so one row
-      runs in both modes) but does not send those steps.
-
-  "claim submission (<test data>)" is a claim submission whose claim takes
-  the text in brackets as test data, then the row's own Test Data (the row
-  wins where both set a field).
-
-───────────────────────────────────────────────────────────────────────────────
-SYSTEMS
-───────────────────────────────────────────────────────────────────────────────
-
-  OLD_SYSTEM (1)        Legacy (1.0) system
-  NEW_SYSTEM (2)        New (2.0) system
-  DUAL_SYSTEMS (3)      Both systems, results compared
-  DUAL_OLD_SYSTEM (4)   Legacy system, both PTE and Production environments
-
-───────────────────────────────────────────────────────────────────────────────
-ASSERTION-TAB-ONLY TRANSACTIONS
-───────────────────────────────────────────────────────────────────────────────
-
-  These 7 transactions don't build a claims chain at all — instead they
-  optionally resolve a single prerequisite transaction (from the Precondition
-  column) and pull fields out of ITS response/template. Batch Testing
-  explicitly REJECTS all of them; they only ever run under the Assertion tab
-  (see the "Batch vs Assertion" tab):
-
-    Search Transactions              Get New Prior Authorization Transactions
-    Get New Transactions             Download Transaction
-    Set Transaction Downloaded       Claim Count Reconciliation
-    Get Person Insurance History
-
-───────────────────────────────────────────────────────────────────────────────
-CHAIN SUMMARY (prerequisite steps → request under test)
-───────────────────────────────────────────────────────────────────────────────
-
-  PersonRegister                    — (none) → Person Register
-  PersonRegisterResubmission        Person Register → Person Register Resubmission
-  PersonRegisterTPA                 — (none) → Person Register TPA
-  PriorRequest                      Person Register → Prior Request
-  PriorRequestToTPA                 Person Register (TPA) → Prior Request to TPA
-  PriorRequestMultipleXmls          Person Register, Prior Request → (multi XML send)
-  PriorRequestGreaterThan6MB        Person Register, Prior Request, Prior Authorization
-                                       → Prior Request Resubmission (>6MB)
-  PriorRequestResubmission          Person Register, Prior Request, Prior Authorization
-                                       → Prior Request Resubmission
-  PriorRequestZipped                Person Register, Prior Request → (zipped send)
-  PriorAuthorizationPrescription/   Person Register, Prior Request (variant)
-    Cancellation/Extension/           → Prior Authorization (matching variant)
-    Eligibility/Large
-  PriorAuthorization                Person Register, Prior Request → Prior Authorization
-  PriorAuthorizationTPA             Person Register TPA, Prior Request to TPA
-                                       → Prior Authorization TPA
-  ClaimSubmission                   Person Register, Prior Request → Claim Submission
-  ClaimChecker                      Person Register, Prior Request, Prior Authorization
-                                       → Claim Checker
-  PersonCorrectedClaimChecker       Person Register, Person Register Resubmission
-                                       (2nd/correction), Prior Request, Prior Authorization
-                                       → Claim Checker  (full-scenario only)
-  ClaimCheckerNoPriorAuthorization  Person Register, Prior Request
-                                       → Claim Checker (no prior auth)
-  ClaimCheckerResubmission          Person Register, Prior Request, Claim Submission,
-                                       Remittance Advice → Claim Checker Resubmission
-  ClaimCheckerNoRemittance          Person Register, Prior Request, Claim Submission
-                                       → Claim Checker (no remittance)
-  ClaimCheckerConsultationNo        Person Register, Prior Request Consultation,
-    Remittance                        Claim Submission → Claim Checker (no remittance)
-  ClaimCheckerSelfPay               Person Register (self pay) → Claim Checker (self pay)
-  ClaimCheckerMultipleClaimsZipped  Person Register, Prior Request, Prior Authorization
-                                       → Claim Checker (multi claims, zipped)
-  ClaimSubmissionMultipleActivities Person Register, Prior Request (multi activity)
-                                       → Claim Submission (multi activity)
-  ClaimSubmissionSelfPay            Person Register (self pay) → Claim Submission (self pay)
-  PreconditionClaimSubmission       Person Register, Prior Request
-                                       → Claim Submission (live_data = precondition text)
-  SecondClaimNoRemittance           Person Register, Prior Request, Claim Submission
-                                       → Claim Resubmission (no remittance)
-  ClaimSubmissionToTPA              Person Register (TPA), Prior Request to TPA
-                                       → Claim Submission to TPA
-  ClaimSubmissionMultipleClaims     Person Register, Prior Request, Prior Authorization
-                                       → Claim Submission (multi claims)
-  ClaimSubmissionMultipleClaims     Person Register, Prior Request, Prior Authorization
-    Zipped                            → Claim Submission (multi claims, zipped)
-  ClaimResubmissionToTakeBack       Person Register, Prior Request, Claim Submission,
-                                       Remittance Advice (takeback)
-                                       → Claim Resubmission (correction)
-  ClaimResubmission                 Person Register, Prior Request, Claim Submission,
-                                       Remittance Advice → Claim Resubmission
-  ClaimResubmissionConsultation     Person Register, Prior Request (consultation),
-                                       Claim Submission, Remittance Advice
-                                       → Claim Resubmission
-  ClaimResubmissionConsultationNo   Person Register, Prior Request (consultation),
-    Remittance                        Claim Submission → Claim Resubmission (no remittance)
-  ClaimSecondResubmission           Person Register, Prior Request, Claim Submission,
-                                       Claim Resubmission (1st)
-                                       → Claim Submission (2nd resubmission)
-  RemittanceAdvice                  Person Register, Prior Request, Claim Submission
-                                       → Remittance Advice
-  RemittanceAdviceMultipleActivities Person Register, Prior Request (multi activity),
-                                       Claim Submission (multi activity)
-                                       → Remittance Advice (multi activity)
-  RemittanceAdviceTPA               Person Register (TPA), Prior Request to TPA,
-                                       Claim Submission to TPA → Remittance Advice TPA
-  CostSubmission                    Person Register, Prior Request, Claim Submission
-                                       → Cost Submission
-  CostSubmissionMultipleClaims      Person Register, Prior Request,
-                                       Claim Submission (multi claims)
-                                       → Cost Submission (multi claims)
-  CostSubmissionZipped              Person Register, Prior Request, Claim Submission
-                                       → Cost Submission (zipped)
-  CostResubmission                  Person Register, Prior Request, Claim Submission,
-                                       Cost Submission → Cost Resubmission
-  RemittanceAdviceMultipleClaims    Person Register, Prior Request,
-                                       Claim Submission (multi claims)
-                                       → Remittance Advice (multi claims)
-  SecondRemittanceAdvice            Person Register, Prior Request, Claim Submission,
-                                       Remittance Advice (tkbk), Claim Resubmission
-                                       (correction) → Second Remittance Advice
-                                       (full-scenario only)
-  ThirdRemittanceAdvice             ...as above, plus 2nd tkbk + 2nd correction
-                                       → Third/Second Remittance Advice
-                                       (full-scenario only)
-  SecondRemittanceAdviceAfterTKBK   Person Register, Prior Request, Claim Submission,
-                                       Remittance Advice (tkbk) → Second Remittance Advice
-                                       (full-scenario only; no single-request mode)
-  SecondRemittanceNoClaimResubmission
-                                    Person Register, Prior Request, Claim Submission,
-                                       Second Remittance Advice → Second Remittance Advice
-                                       (full-scenario only; no single-request mode)
-  RemittanceAdviceHAADClaim        Person Register, Prior Request,
-                                       Claim Submission (HAAD) → Remittance Advice
-  PayForQuality                     — (none) → Pay For Quality (always sent directly)
-
-  All chained flows above (except PreconditionClaimSubmission) accept per-step
-  live data via Precondition prefixes (see above).
-
-  Non-chained / Assertion-only (see box above): SearchTransactions,
-  GetNewPriorAuthorizationTransactions, GetNewTransactions, DownloadTransaction,
-  SetTransactionDownloaded, Reconciliation, GetPersonInsuranceHistory.
-
-═══════════════════════════════════════════════════════════════════════════════
-"""
-        self.create_text_area(parent, content)
+        """Every transaction type and its chain, from resources/help/request_flows.json (tools/flow_catalog.py)."""
+        self.flows_view = RequestFlowsView(parent)
+        self.flows_view.pack(fill="both", expand=True)
 
     def create_rest_transactions_tab(self, parent):
         content = """
@@ -1204,6 +1013,8 @@ ADDING A TRANSACTION OR SERVICE
      sender), plus steps = (...) for the requests sent before it (see
      MdmLicenseAddRemovedUser), and its line in REQUEST_MAPPERS
      (request_mapper_context.py).
+  5. Run python tools/flow_table.py and python tools/flow_catalog.py:
+     they add it to the docs table and to the Request Flows tab.
 
   A new service is a new resources/rest/<service>.json with base_urls,
   auth (none / static_headers / oauth2_client_credentials) and

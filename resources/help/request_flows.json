@@ -1,0 +1,2047 @@
+{
+ "families": [
+  "Person Register",
+  "Prior Request",
+  "Prior Authorization",
+  "Claim Submission",
+  "Claim Checker",
+  "Remittance Advice",
+  "Cost Submission",
+  "Pay For Quality",
+  "COC Reconciliation",
+  "MDM (REST)",
+  "MDM users as SOAP senders",
+  "Assertion tab only"
+ ],
+ "flows": [
+  {
+   "name": "person register",
+   "family": "Person Register",
+   "kind": "chain",
+   "protocol": "SOAP",
+   "steps": [],
+   "request": "person register",
+   "single": "person register",
+   "prefixes": [],
+   "note": ""
+  },
+  {
+   "name": "person register tpa",
+   "family": "Person Register",
+   "kind": "chain",
+   "protocol": "SOAP",
+   "steps": [],
+   "request": "person register tpa",
+   "single": "person register tpa",
+   "prefixes": [],
+   "note": ""
+  },
+  {
+   "name": "person register resubmission",
+   "family": "Person Register",
+   "kind": "chain",
+   "protocol": "SOAP",
+   "steps": [
+    {
+     "name": "person register",
+     "prefix": "PersonRegister"
+    }
+   ],
+   "request": "person register resubmission",
+   "single": "person register",
+   "prefixes": [
+    "PersonRegister"
+   ],
+   "note": ""
+  },
+  {
+   "name": "prior request",
+   "family": "Prior Request",
+   "kind": "chain",
+   "protocol": "SOAP",
+   "steps": [
+    {
+     "name": "person register",
+     "prefix": "PersonRegister"
+    }
+   ],
+   "request": "prior request",
+   "single": "prior request isolated",
+   "prefixes": [
+    "PersonRegister"
+   ],
+   "note": ""
+  },
+  {
+   "name": "prior request to tpa",
+   "family": "Prior Request",
+   "kind": "chain",
+   "protocol": "SOAP",
+   "steps": [
+    {
+     "name": "person register",
+     "prefix": "PersonRegister"
+    }
+   ],
+   "request": "prior request to tpa",
+   "single": "prior request to tpa isolated",
+   "prefixes": [
+    "PersonRegister"
+   ],
+   "note": ""
+  },
+  {
+   "name": "prior request resubmission",
+   "family": "Prior Request",
+   "kind": "chain",
+   "protocol": "SOAP",
+   "steps": [
+    {
+     "name": "person register",
+     "prefix": "PersonRegister"
+    },
+    {
+     "name": "prior request",
+     "prefix": "PriorRequest"
+    },
+    {
+     "name": "prior authorization",
+     "prefix": "PriorAuthorization"
+    }
+   ],
+   "request": "prior request resubmission",
+   "single": "prior request resubmission isolated",
+   "prefixes": [
+    "PersonRegister",
+    "PriorRequest",
+    "PriorAuthorization"
+   ],
+   "note": ""
+  },
+  {
+   "name": "prior request zipped",
+   "family": "Prior Request",
+   "kind": "chain",
+   "protocol": "SOAP",
+   "steps": [
+    {
+     "name": "person register",
+     "prefix": "PersonRegister"
+    }
+   ],
+   "request": "prior request",
+   "single": "prior request isolated",
+   "prefixes": [
+    "PersonRegister"
+   ],
+   "note": ""
+  },
+  {
+   "name": "prior request greater than 6 mb",
+   "family": "Prior Request",
+   "kind": "chain",
+   "protocol": "SOAP",
+   "steps": [
+    {
+     "name": "person register",
+     "prefix": "PersonRegister"
+    },
+    {
+     "name": "prior request",
+     "prefix": "PriorRequest"
+    },
+    {
+     "name": "prior authorization",
+     "prefix": "PriorAuthorization"
+    }
+   ],
+   "request": "prior request greater than 6 mb",
+   "single": "prior request greater than 6 mb isolated",
+   "prefixes": [
+    "PersonRegister",
+    "PriorRequest",
+    "PriorAuthorization"
+   ],
+   "note": ""
+  },
+  {
+   "name": "prior request multiple xmls",
+   "family": "Prior Request",
+   "kind": "chain",
+   "protocol": "SOAP",
+   "steps": [
+    {
+     "name": "person register",
+     "prefix": "PersonRegister"
+    }
+   ],
+   "request": "prior request",
+   "single": "prior request",
+   "prefixes": [
+    "PersonRegister"
+   ],
+   "note": "Zips the request twice into one upload. Test Data the template doesn't use goes to the upload envelope, e.g. Body.UploadTransaction.fileName=..."
+  },
+  {
+   "name": "prior authorization",
+   "family": "Prior Authorization",
+   "kind": "chain",
+   "protocol": "SOAP",
+   "steps": [
+    {
+     "name": "person register",
+     "prefix": "PersonRegister"
+    },
+    {
+     "name": "prior request",
+     "prefix": "PriorRequest"
+    }
+   ],
+   "request": "prior authorization",
+   "single": "prior authorization isolated",
+   "prefixes": [
+    "PersonRegister",
+    "PriorRequest"
+   ],
+   "note": ""
+  },
+  {
+   "name": "prior authorization tpa",
+   "family": "Prior Authorization",
+   "kind": "chain",
+   "protocol": "SOAP",
+   "steps": [
+    {
+     "name": "person register",
+     "prefix": "PersonRegister"
+    },
+    {
+     "name": "prior request to tpa",
+     "prefix": "PriorRequest"
+    }
+   ],
+   "request": "prior authorization tpa",
+   "single": "prior authorization tpa isolated",
+   "prefixes": [
+    "PersonRegister",
+    "PriorRequest"
+   ],
+   "note": ""
+  },
+  {
+   "name": "prior authorization prescription",
+   "family": "Prior Authorization",
+   "kind": "chain",
+   "protocol": "SOAP",
+   "steps": [
+    {
+     "name": "person register",
+     "prefix": "PersonRegister"
+    },
+    {
+     "name": "prior request prescription",
+     "prefix": "PriorRequest"
+    }
+   ],
+   "request": "prior authorization prescription",
+   "single": "prior authorization prescription isolated",
+   "prefixes": [
+    "PersonRegister",
+    "PriorRequest"
+   ],
+   "note": ""
+  },
+  {
+   "name": "prior authorization cancellation",
+   "family": "Prior Authorization",
+   "kind": "chain",
+   "protocol": "SOAP",
+   "steps": [
+    {
+     "name": "person register",
+     "prefix": "PersonRegister"
+    },
+    {
+     "name": "prior request cancellation",
+     "prefix": "PriorRequest"
+    }
+   ],
+   "request": "prior authorization cancellation",
+   "single": "prior authorization isolated",
+   "prefixes": [
+    "PersonRegister",
+    "PriorRequest"
+   ],
+   "note": ""
+  },
+  {
+   "name": "prior authorization extension",
+   "family": "Prior Authorization",
+   "kind": "chain",
+   "protocol": "SOAP",
+   "steps": [
+    {
+     "name": "person register",
+     "prefix": "PersonRegister"
+    },
+    {
+     "name": "prior request extension",
+     "prefix": "PriorRequest"
+    }
+   ],
+   "request": "prior authorization extension",
+   "single": "prior authorization isolated",
+   "prefixes": [
+    "PersonRegister",
+    "PriorRequest"
+   ],
+   "note": ""
+  },
+  {
+   "name": "prior authorization eligibility",
+   "family": "Prior Authorization",
+   "kind": "chain",
+   "protocol": "SOAP",
+   "steps": [
+    {
+     "name": "person register",
+     "prefix": "PersonRegister"
+    },
+    {
+     "name": "prior request eligibility",
+     "prefix": "PriorRequest"
+    }
+   ],
+   "request": "prior authorization eligibility",
+   "single": "prior authorization eligibility isolated",
+   "prefixes": [
+    "PersonRegister",
+    "PriorRequest"
+   ],
+   "note": ""
+  },
+  {
+   "name": "prior authorization large",
+   "family": "Prior Authorization",
+   "kind": "chain",
+   "protocol": "SOAP",
+   "steps": [
+    {
+     "name": "person register",
+     "prefix": "PersonRegister"
+    },
+    {
+     "name": "prior request",
+     "prefix": "PriorRequest"
+    }
+   ],
+   "request": "prior authorization large",
+   "single": "prior authorization large",
+   "prefixes": [
+    "PersonRegister",
+    "PriorRequest"
+   ],
+   "note": ""
+  },
+  {
+   "name": "claim submission",
+   "family": "Claim Submission",
+   "kind": "chain",
+   "protocol": "SOAP",
+   "steps": [
+    {
+     "name": "person register",
+     "prefix": "PersonRegister"
+    },
+    {
+     "name": "prior request",
+     "prefix": "PriorRequest"
+    }
+   ],
+   "request": "claim submission",
+   "single": "claim submission isolated",
+   "prefixes": [
+    "PersonRegister",
+    "PriorRequest"
+   ],
+   "note": ""
+  },
+  {
+   "name": "claim submission (<test data>)",
+   "family": "Claim Submission",
+   "kind": "chain",
+   "protocol": "SOAP",
+   "steps": [
+    {
+     "name": "person register",
+     "prefix": "PersonRegister"
+    },
+    {
+     "name": "prior request",
+     "prefix": "PriorRequest"
+    }
+   ],
+   "request": "claim submission",
+   "single": "claim submission isolated",
+   "prefixes": [
+    "PersonRegister",
+    "PriorRequest"
+   ],
+   "note": "The text in brackets is applied as the claim's test data first, then the row's own Test Data (the row wins where both set a field). Mostly used as the last line of an Assertion-tab Precondition."
+  },
+  {
+   "name": "claim submission multiple activities",
+   "family": "Claim Submission",
+   "kind": "chain",
+   "protocol": "SOAP",
+   "steps": [
+    {
+     "name": "person register",
+     "prefix": "PersonRegister"
+    },
+    {
+     "name": "prior request multiple activities",
+     "prefix": "PriorRequest"
+    }
+   ],
+   "request": "claim submission multiple activities",
+   "single": "claim submission multiple activities isolated",
+   "prefixes": [
+    "PersonRegister",
+    "PriorRequest"
+   ],
+   "note": ""
+  },
+  {
+   "name": "claim submission self pay",
+   "family": "Claim Submission",
+   "kind": "chain",
+   "protocol": "SOAP",
+   "steps": [
+    {
+     "name": "person register self pay",
+     "prefix": "PersonRegister"
+    }
+   ],
+   "request": "claim submission self pay",
+   "single": "claim submission isolated",
+   "prefixes": [
+    "PersonRegister"
+   ],
+   "note": "Person Register is sent with the provider's login and there is no Prior Request. No self-pay isolated template exists, so Single API sends the plain claim submission isolated."
+  },
+  {
+   "name": "claim submission to tpa",
+   "family": "Claim Submission",
+   "kind": "chain",
+   "protocol": "SOAP",
+   "steps": [
+    {
+     "name": "person register",
+     "prefix": "PersonRegister"
+    },
+    {
+     "name": "prior request to tpa",
+     "prefix": "PriorRequest"
+    }
+   ],
+   "request": "claim submission to tpa",
+   "single": "claim submission to tpa isolated",
+   "prefixes": [
+    "PersonRegister",
+    "PriorRequest"
+   ],
+   "note": ""
+  },
+  {
+   "name": "claim submission multiple claims",
+   "family": "Claim Submission",
+   "kind": "chain",
+   "protocol": "SOAP",
+   "steps": [
+    {
+     "name": "person register",
+     "prefix": "PersonRegister"
+    },
+    {
+     "name": "prior request",
+     "prefix": "PriorRequest"
+    },
+    {
+     "name": "prior authorization",
+     "prefix": "PriorAuthorization"
+    }
+   ],
+   "request": "claim submission multiple claims",
+   "single": "claim submission multiple claims isolated",
+   "prefixes": [
+    "PersonRegister",
+    "PriorRequest",
+    "PriorAuthorization"
+   ],
+   "note": ""
+  },
+  {
+   "name": "claim submission multiple claims zipped",
+   "family": "Claim Submission",
+   "kind": "chain",
+   "protocol": "SOAP",
+   "steps": [
+    {
+     "name": "person register",
+     "prefix": "PersonRegister"
+    },
+    {
+     "name": "prior request",
+     "prefix": "PriorRequest"
+    },
+    {
+     "name": "prior authorization",
+     "prefix": "PriorAuthorization"
+    }
+   ],
+   "request": "claim submission multiple claims",
+   "single": "claim submission multiple claims isolated",
+   "prefixes": [
+    "PersonRegister",
+    "PriorRequest",
+    "PriorAuthorization"
+   ],
+   "note": ""
+  },
+  {
+   "name": "claim resubmission",
+   "family": "Claim Submission",
+   "kind": "chain",
+   "protocol": "SOAP",
+   "steps": [
+    {
+     "name": "person register",
+     "prefix": "PersonRegister"
+    },
+    {
+     "name": "prior request",
+     "prefix": "PriorRequest"
+    },
+    {
+     "name": "claim submission",
+     "prefix": "ClaimSubmission"
+    },
+    {
+     "name": "remittance advice",
+     "prefix": "RemittanceAdvice"
+    }
+   ],
+   "request": "claim resubmission",
+   "single": "claim submission resubmission isolated",
+   "prefixes": [
+    "PersonRegister",
+    "PriorRequest",
+    "ClaimSubmission",
+    "RemittanceAdvice"
+   ],
+   "note": ""
+  },
+  {
+   "name": "claim submission second resubmission",
+   "family": "Claim Submission",
+   "kind": "chain",
+   "protocol": "SOAP",
+   "steps": [
+    {
+     "name": "person register",
+     "prefix": "PersonRegister"
+    },
+    {
+     "name": "prior request",
+     "prefix": "PriorRequest"
+    },
+    {
+     "name": "claim submission",
+     "prefix": "ClaimSubmission"
+    },
+    {
+     "name": "claim resubmission",
+     "prefix": "ClaimSubmission[2]"
+    }
+   ],
+   "request": "claim submission second resubmission",
+   "single": null,
+   "prefixes": [
+    "PersonRegister",
+    "PriorRequest",
+    "ClaimSubmission",
+    "ClaimSubmission[2]"
+   ],
+   "note": ""
+  },
+  {
+   "name": "claim resubmission consultation",
+   "family": "Claim Submission",
+   "kind": "chain",
+   "protocol": "SOAP",
+   "steps": [
+    {
+     "name": "person register",
+     "prefix": "PersonRegister"
+    },
+    {
+     "name": "prior request consultation",
+     "prefix": "PriorRequest"
+    },
+    {
+     "name": "claim submission",
+     "prefix": "ClaimSubmission"
+    },
+    {
+     "name": "remittance advice",
+     "prefix": "RemittanceAdvice"
+    }
+   ],
+   "request": "claim resubmission",
+   "single": null,
+   "prefixes": [
+    "PersonRegister",
+    "PriorRequest",
+    "ClaimSubmission",
+    "RemittanceAdvice"
+   ],
+   "note": ""
+  },
+  {
+   "name": "claim resubmission consultation no remittance",
+   "family": "Claim Submission",
+   "kind": "chain",
+   "protocol": "SOAP",
+   "steps": [
+    {
+     "name": "person register",
+     "prefix": "PersonRegister"
+    },
+    {
+     "name": "prior request consultation",
+     "prefix": "PriorRequest"
+    },
+    {
+     "name": "claim submission",
+     "prefix": "ClaimSubmission"
+    }
+   ],
+   "request": "claim resubmission no remittance",
+   "single": null,
+   "prefixes": [
+    "PersonRegister",
+    "PriorRequest",
+    "ClaimSubmission"
+   ],
+   "note": ""
+  },
+  {
+   "name": "claim resubmission to takeback",
+   "family": "Claim Submission",
+   "kind": "chain",
+   "protocol": "SOAP",
+   "steps": [
+    {
+     "name": "person register",
+     "prefix": "PersonRegister"
+    },
+    {
+     "name": "prior request",
+     "prefix": "PriorRequest"
+    },
+    {
+     "name": "claim submission",
+     "prefix": "ClaimSubmission"
+    },
+    {
+     "name": "remittance advice tkbk",
+     "prefix": "RemittanceAdvice"
+    }
+   ],
+   "request": "claim resubmission correction",
+   "single": null,
+   "prefixes": [
+    "PersonRegister",
+    "PriorRequest",
+    "ClaimSubmission",
+    "RemittanceAdvice"
+   ],
+   "note": ""
+  },
+  {
+   "name": "claim resubmission no remittance",
+   "family": "Claim Submission",
+   "kind": "chain",
+   "protocol": "SOAP",
+   "steps": [
+    {
+     "name": "person register",
+     "prefix": "PersonRegister"
+    },
+    {
+     "name": "prior request",
+     "prefix": "PriorRequest"
+    },
+    {
+     "name": "claim submission",
+     "prefix": "ClaimSubmission"
+    }
+   ],
+   "request": "claim resubmission no remittance",
+   "single": null,
+   "prefixes": [
+    "PersonRegister",
+    "PriorRequest",
+    "ClaimSubmission"
+   ],
+   "note": ""
+  },
+  {
+   "name": "claim checker",
+   "family": "Claim Checker",
+   "kind": "chain",
+   "protocol": "SOAP",
+   "steps": [
+    {
+     "name": "person register",
+     "prefix": "PersonRegister"
+    },
+    {
+     "name": "prior request",
+     "prefix": "PriorRequest"
+    },
+    {
+     "name": "prior authorization",
+     "prefix": "PriorAuthorization"
+    }
+   ],
+   "request": "claim checker",
+   "single": "claim checker isolated",
+   "prefixes": [
+    "PersonRegister",
+    "PriorRequest",
+    "PriorAuthorization"
+   ],
+   "note": "The Activity's PriorAuthorizationID is built from the IDPayer the Prior Authorization step generated. Single API generates its own."
+  },
+  {
+   "name": "claim checker no prior authorization",
+   "family": "Claim Checker",
+   "kind": "chain",
+   "protocol": "SOAP",
+   "steps": [
+    {
+     "name": "person register",
+     "prefix": "PersonRegister"
+    },
+    {
+     "name": "prior request",
+     "prefix": "PriorRequest"
+    }
+   ],
+   "request": "claim checker no prior authorization",
+   "single": "claim checker no prior authorization isolated",
+   "prefixes": [
+    "PersonRegister",
+    "PriorRequest"
+   ],
+   "note": "Uses its own template with an empty PriorAuthorizationID: the flow never generates an IDPayer."
+  },
+  {
+   "name": "claim checker resubmission",
+   "family": "Claim Checker",
+   "kind": "chain",
+   "protocol": "SOAP",
+   "steps": [
+    {
+     "name": "person register",
+     "prefix": "PersonRegister"
+    },
+    {
+     "name": "prior request",
+     "prefix": "PriorRequest"
+    },
+    {
+     "name": "claim submission",
+     "prefix": "ClaimSubmission"
+    },
+    {
+     "name": "remittance advice",
+     "prefix": "RemittanceAdvice"
+    }
+   ],
+   "request": "claim checker resubmission",
+   "single": "claim checker resubmission isolated",
+   "prefixes": [
+    "PersonRegister",
+    "PriorRequest",
+    "ClaimSubmission",
+    "RemittanceAdvice"
+   ],
+   "note": ""
+  },
+  {
+   "name": "claim checker no remittance",
+   "family": "Claim Checker",
+   "kind": "chain",
+   "protocol": "SOAP",
+   "steps": [
+    {
+     "name": "person register",
+     "prefix": "PersonRegister"
+    },
+    {
+     "name": "prior request",
+     "prefix": "PriorRequest"
+    },
+    {
+     "name": "claim submission",
+     "prefix": "ClaimSubmission"
+    }
+   ],
+   "request": "claim checker no remittance",
+   "single": "claim checker no remittance isolated",
+   "prefixes": [
+    "PersonRegister",
+    "PriorRequest",
+    "ClaimSubmission"
+   ],
+   "note": "Generates its own IDPayer, since no Remittance Advice step produces one."
+  },
+  {
+   "name": "claim checker consultation no remittance",
+   "family": "Claim Checker",
+   "kind": "chain",
+   "protocol": "SOAP",
+   "steps": [
+    {
+     "name": "person register",
+     "prefix": "PersonRegister"
+    },
+    {
+     "name": "prior request consultation",
+     "prefix": "PriorRequest"
+    },
+    {
+     "name": "claim submission",
+     "prefix": "ClaimSubmission"
+    }
+   ],
+   "request": "claim checker no remittance",
+   "single": "claim checker no remittance isolated",
+   "prefixes": [
+    "PersonRegister",
+    "PriorRequest",
+    "ClaimSubmission"
+   ],
+   "note": ""
+  },
+  {
+   "name": "claim checker self pay",
+   "family": "Claim Checker",
+   "kind": "chain",
+   "protocol": "SOAP",
+   "steps": [
+    {
+     "name": "person register self pay",
+     "prefix": "PersonRegister"
+    }
+   ],
+   "request": "claim checker self pay",
+   "single": "claim checker self pay isolated",
+   "prefixes": [
+    "PersonRegister"
+   ],
+   "note": "Person Register is sent with the provider's login and there is no Prior Request."
+  },
+  {
+   "name": "claim checker multiple claims zipped",
+   "family": "Claim Checker",
+   "kind": "chain",
+   "protocol": "SOAP",
+   "steps": [
+    {
+     "name": "person register",
+     "prefix": "PersonRegister"
+    },
+    {
+     "name": "prior request",
+     "prefix": "PriorRequest"
+    },
+    {
+     "name": "prior authorization",
+     "prefix": "PriorAuthorization"
+    }
+   ],
+   "request": "claim checker multiple claims",
+   "single": "claim checker multiple claims isolated",
+   "prefixes": [
+    "PersonRegister",
+    "PriorRequest",
+    "PriorAuthorization"
+   ],
+   "note": ""
+  },
+  {
+   "name": "claim checker second resubmission",
+   "family": "Claim Checker",
+   "kind": "chain",
+   "protocol": "SOAP",
+   "steps": [
+    {
+     "name": "person register",
+     "prefix": "PersonRegister"
+    },
+    {
+     "name": "prior request",
+     "prefix": "PriorRequest"
+    },
+    {
+     "name": "claim submission",
+     "prefix": "ClaimSubmission"
+    },
+    {
+     "name": "remittance advice",
+     "prefix": "RemittanceAdvice"
+    },
+    {
+     "name": "claim resubmission",
+     "prefix": "ClaimSubmission[2]"
+    },
+    {
+     "name": "second remittance advice",
+     "prefix": "RemittanceAdvice[2]"
+    }
+   ],
+   "request": "claim checker second resubmission",
+   "single": null,
+   "prefixes": [
+    "PersonRegister",
+    "PriorRequest",
+    "ClaimSubmission",
+    "RemittanceAdvice",
+    "ClaimSubmission[2]",
+    "RemittanceAdvice[2]"
+   ],
+   "note": ""
+  },
+  {
+   "name": "person corrected claim checker",
+   "family": "Claim Checker",
+   "kind": "chain",
+   "protocol": "SOAP",
+   "steps": [
+    {
+     "name": "person register",
+     "prefix": "PersonRegister"
+    },
+    {
+     "name": "person register resubmission",
+     "prefix": "PersonRegister[2]"
+    },
+    {
+     "name": "prior request",
+     "prefix": "PriorRequest"
+    },
+    {
+     "name": "prior authorization",
+     "prefix": "PriorAuthorization"
+    }
+   ],
+   "request": "claim checker",
+   "single": null,
+   "prefixes": [
+    "PersonRegister",
+    "PersonRegister[2]",
+    "PriorRequest",
+    "PriorAuthorization"
+   ],
+   "note": "Registers the person twice; the second registration corrects the same person. Address it with PersonRegister[2]."
+  },
+  {
+   "name": "remittance advice",
+   "family": "Remittance Advice",
+   "kind": "chain",
+   "protocol": "SOAP",
+   "steps": [
+    {
+     "name": "person register",
+     "prefix": "PersonRegister"
+    },
+    {
+     "name": "prior request",
+     "prefix": "PriorRequest"
+    },
+    {
+     "name": "claim submission",
+     "prefix": "ClaimSubmission"
+    }
+   ],
+   "request": "remittance advice",
+   "single": "remittance advice isolated",
+   "prefixes": [
+    "PersonRegister",
+    "PriorRequest",
+    "ClaimSubmission"
+   ],
+   "note": ""
+  },
+  {
+   "name": "remittance advice tpa",
+   "family": "Remittance Advice",
+   "kind": "chain",
+   "protocol": "SOAP",
+   "steps": [
+    {
+     "name": "person register",
+     "prefix": "PersonRegister"
+    },
+    {
+     "name": "prior request to tpa",
+     "prefix": "PriorRequest"
+    },
+    {
+     "name": "claim submission to tpa",
+     "prefix": "ClaimSubmission"
+    }
+   ],
+   "request": "remittance advice tpa",
+   "single": "remittance advice tpa isolated",
+   "prefixes": [
+    "PersonRegister",
+    "PriorRequest",
+    "ClaimSubmission"
+   ],
+   "note": ""
+  },
+  {
+   "name": "remittance advice multiple activities",
+   "family": "Remittance Advice",
+   "kind": "chain",
+   "protocol": "SOAP",
+   "steps": [
+    {
+     "name": "person register",
+     "prefix": "PersonRegister"
+    },
+    {
+     "name": "prior request multiple activities",
+     "prefix": "PriorRequest"
+    },
+    {
+     "name": "claim submission multiple activities",
+     "prefix": "ClaimSubmission"
+    }
+   ],
+   "request": "remittance advice multiple activities",
+   "single": "remittance advice multiple activities isolated",
+   "prefixes": [
+    "PersonRegister",
+    "PriorRequest",
+    "ClaimSubmission"
+   ],
+   "note": ""
+  },
+  {
+   "name": "remittance advice multiple claims",
+   "family": "Remittance Advice",
+   "kind": "chain",
+   "protocol": "SOAP",
+   "steps": [
+    {
+     "name": "person register",
+     "prefix": "PersonRegister"
+    },
+    {
+     "name": "prior request",
+     "prefix": "PriorRequest"
+    },
+    {
+     "name": "claim submission multiple claims",
+     "prefix": "ClaimSubmission"
+    }
+   ],
+   "request": "remittance advice multiple claims",
+   "single": "remittance advice multiple claims isolated",
+   "prefixes": [
+    "PersonRegister",
+    "PriorRequest",
+    "ClaimSubmission"
+   ],
+   "note": ""
+  },
+  {
+   "name": "remittance advice haad claim",
+   "family": "Remittance Advice",
+   "kind": "chain",
+   "protocol": "SOAP",
+   "steps": [
+    {
+     "name": "person register",
+     "prefix": "PersonRegister"
+    },
+    {
+     "name": "prior request",
+     "prefix": "PriorRequest"
+    },
+    {
+     "name": "claim submission haad",
+     "prefix": "ClaimSubmission"
+    }
+   ],
+   "request": "remittance advice",
+   "single": null,
+   "prefixes": [
+    "PersonRegister",
+    "PriorRequest",
+    "ClaimSubmission"
+   ],
+   "note": ""
+  },
+  {
+   "name": "second remittance advice",
+   "family": "Remittance Advice",
+   "kind": "chain",
+   "protocol": "SOAP",
+   "steps": [
+    {
+     "name": "person register",
+     "prefix": "PersonRegister"
+    },
+    {
+     "name": "prior request",
+     "prefix": "PriorRequest"
+    },
+    {
+     "name": "claim submission",
+     "prefix": "ClaimSubmission"
+    },
+    {
+     "name": "remittance advice tkbk",
+     "prefix": "RemittanceAdvice"
+    },
+    {
+     "name": "claim resubmission correction",
+     "prefix": "ClaimSubmission[2]"
+    }
+   ],
+   "request": "second remittance advice",
+   "single": null,
+   "prefixes": [
+    "PersonRegister",
+    "PriorRequest",
+    "ClaimSubmission",
+    "RemittanceAdvice",
+    "ClaimSubmission[2]"
+   ],
+   "note": ""
+  },
+  {
+   "name": "third remittance advice",
+   "family": "Remittance Advice",
+   "kind": "chain",
+   "protocol": "SOAP",
+   "steps": [
+    {
+     "name": "person register",
+     "prefix": "PersonRegister"
+    },
+    {
+     "name": "prior request",
+     "prefix": "PriorRequest"
+    },
+    {
+     "name": "claim submission",
+     "prefix": "ClaimSubmission"
+    },
+    {
+     "name": "remittance advice tkbk",
+     "prefix": "RemittanceAdviceTkbk"
+    },
+    {
+     "name": "claim resubmission correction",
+     "prefix": "ClaimSubmission[2]"
+    },
+    {
+     "name": "remittance advice second tkbk",
+     "prefix": "RemittanceAdviceTkbk[2]"
+    },
+    {
+     "name": "claim resubmission correction",
+     "prefix": "ClaimSubmission[3]"
+    }
+   ],
+   "request": "second remittance advice",
+   "single": null,
+   "prefixes": [
+    "PersonRegister",
+    "PriorRequest",
+    "ClaimSubmission",
+    "RemittanceAdviceTkbk",
+    "ClaimSubmission[2]",
+    "RemittanceAdviceTkbk[2]",
+    "ClaimSubmission[3]"
+   ],
+   "note": ""
+  },
+  {
+   "name": "second remittance advice after tkbk",
+   "family": "Remittance Advice",
+   "kind": "chain",
+   "protocol": "SOAP",
+   "steps": [
+    {
+     "name": "person register",
+     "prefix": "PersonRegister"
+    },
+    {
+     "name": "prior request",
+     "prefix": "PriorRequest"
+    },
+    {
+     "name": "claim submission",
+     "prefix": "ClaimSubmission"
+    },
+    {
+     "name": "remittance advice tkbk",
+     "prefix": "RemittanceAdvice"
+    }
+   ],
+   "request": "second remittance advice",
+   "single": null,
+   "prefixes": [
+    "PersonRegister",
+    "PriorRequest",
+    "ClaimSubmission",
+    "RemittanceAdvice"
+   ],
+   "note": ""
+  },
+  {
+   "name": "second remittance no claim resubmission",
+   "family": "Remittance Advice",
+   "kind": "chain",
+   "protocol": "SOAP",
+   "steps": [
+    {
+     "name": "person register",
+     "prefix": "PersonRegister"
+    },
+    {
+     "name": "prior request",
+     "prefix": "PriorRequest"
+    },
+    {
+     "name": "claim submission",
+     "prefix": "ClaimSubmission"
+    },
+    {
+     "name": "remittance advice",
+     "prefix": "RemittanceAdvice"
+    }
+   ],
+   "request": "second remittance advice",
+   "single": null,
+   "prefixes": [
+    "PersonRegister",
+    "PriorRequest",
+    "ClaimSubmission",
+    "RemittanceAdvice"
+   ],
+   "note": ""
+  },
+  {
+   "name": "cost submission",
+   "family": "Cost Submission",
+   "kind": "chain",
+   "protocol": "SOAP",
+   "steps": [
+    {
+     "name": "person register",
+     "prefix": "PersonRegister"
+    },
+    {
+     "name": "prior request",
+     "prefix": "PriorRequest"
+    },
+    {
+     "name": "claim submission",
+     "prefix": "ClaimSubmission"
+    }
+   ],
+   "request": "cost submission",
+   "single": "cost submission isolated",
+   "prefixes": [
+    "PersonRegister",
+    "PriorRequest",
+    "ClaimSubmission"
+   ],
+   "note": ""
+  },
+  {
+   "name": "cost submission multiple claims",
+   "family": "Cost Submission",
+   "kind": "chain",
+   "protocol": "SOAP",
+   "steps": [
+    {
+     "name": "person register",
+     "prefix": "PersonRegister"
+    },
+    {
+     "name": "prior request",
+     "prefix": "PriorRequest"
+    },
+    {
+     "name": "claim submission multiple claims",
+     "prefix": "ClaimSubmission"
+    }
+   ],
+   "request": "cost submission multiple claims",
+   "single": "cost submission multiple claims isolated",
+   "prefixes": [
+    "PersonRegister",
+    "PriorRequest",
+    "ClaimSubmission"
+   ],
+   "note": ""
+  },
+  {
+   "name": "cost submission zipped",
+   "family": "Cost Submission",
+   "kind": "chain",
+   "protocol": "SOAP",
+   "steps": [
+    {
+     "name": "person register",
+     "prefix": "PersonRegister"
+    },
+    {
+     "name": "prior request",
+     "prefix": "PriorRequest"
+    },
+    {
+     "name": "claim submission",
+     "prefix": "ClaimSubmission"
+    }
+   ],
+   "request": "cost submission",
+   "single": "cost submission isolated",
+   "prefixes": [
+    "PersonRegister",
+    "PriorRequest",
+    "ClaimSubmission"
+   ],
+   "note": ""
+  },
+  {
+   "name": "cost resubmission",
+   "family": "Cost Submission",
+   "kind": "chain",
+   "protocol": "SOAP",
+   "steps": [
+    {
+     "name": "person register",
+     "prefix": "PersonRegister"
+    },
+    {
+     "name": "prior request",
+     "prefix": "PriorRequest"
+    },
+    {
+     "name": "claim submission",
+     "prefix": "ClaimSubmission"
+    },
+    {
+     "name": "cost submission",
+     "prefix": "CostSubmission"
+    }
+   ],
+   "request": "cost resubmission",
+   "single": "cost resubmission isolated",
+   "prefixes": [
+    "PersonRegister",
+    "PriorRequest",
+    "ClaimSubmission",
+    "CostSubmission"
+   ],
+   "note": ""
+  },
+  {
+   "name": "pay for quality",
+   "family": "Pay For Quality",
+   "kind": "chain",
+   "protocol": "SOAP",
+   "steps": [],
+   "request": "pay for quality",
+   "single": "pay for quality",
+   "prefixes": [],
+   "note": ""
+  },
+  {
+   "name": "mdm person register",
+   "family": "MDM users as SOAP senders",
+   "kind": "chain",
+   "protocol": "SOAP + REST",
+   "steps": [
+    {
+     "name": "mdm useradd payer",
+     "prefix": "MdmUserAddPayer"
+    }
+   ],
+   "request": "person register",
+   "single": "person register",
+   "prefixes": [
+    "MdmUserAddPayer"
+   ],
+   "note": "Creates the payer and/or provider user over MDM first, then runs the SOAP flow logged in as them. Single API creates no users."
+  },
+  {
+   "name": "mdm prior request",
+   "family": "MDM users as SOAP senders",
+   "kind": "chain",
+   "protocol": "SOAP + REST",
+   "steps": [
+    {
+     "name": "mdm useradd payer",
+     "prefix": "MdmUserAddPayer"
+    },
+    {
+     "name": "mdm useradd provider",
+     "prefix": "MdmUserAddProvider"
+    },
+    {
+     "name": "person register",
+     "prefix": "PersonRegister"
+    }
+   ],
+   "request": "prior request",
+   "single": "prior request isolated",
+   "prefixes": [
+    "MdmUserAddPayer",
+    "MdmUserAddProvider",
+    "PersonRegister"
+   ],
+   "note": "Creates the payer and/or provider user over MDM first, then runs the SOAP flow logged in as them. Single API creates no users."
+  },
+  {
+   "name": "mdm prior authorization",
+   "family": "MDM users as SOAP senders",
+   "kind": "chain",
+   "protocol": "SOAP + REST",
+   "steps": [
+    {
+     "name": "mdm useradd payer",
+     "prefix": "MdmUserAddPayer"
+    },
+    {
+     "name": "mdm useradd provider",
+     "prefix": "MdmUserAddProvider"
+    },
+    {
+     "name": "person register",
+     "prefix": "PersonRegister"
+    },
+    {
+     "name": "prior request",
+     "prefix": "PriorRequest"
+    }
+   ],
+   "request": "prior authorization",
+   "single": "prior authorization isolated",
+   "prefixes": [
+    "MdmUserAddPayer",
+    "MdmUserAddProvider",
+    "PersonRegister",
+    "PriorRequest"
+   ],
+   "note": "Creates the payer and/or provider user over MDM first, then runs the SOAP flow logged in as them. Single API creates no users."
+  },
+  {
+   "name": "mdm claim submission",
+   "family": "MDM users as SOAP senders",
+   "kind": "chain",
+   "protocol": "SOAP + REST",
+   "steps": [
+    {
+     "name": "mdm useradd payer",
+     "prefix": "MdmUserAddPayer"
+    },
+    {
+     "name": "mdm useradd provider",
+     "prefix": "MdmUserAddProvider"
+    },
+    {
+     "name": "person register",
+     "prefix": "PersonRegister"
+    },
+    {
+     "name": "prior request",
+     "prefix": "PriorRequest"
+    }
+   ],
+   "request": "claim submission",
+   "single": "claim submission isolated",
+   "prefixes": [
+    "MdmUserAddPayer",
+    "MdmUserAddProvider",
+    "PersonRegister",
+    "PriorRequest"
+   ],
+   "note": "Creates the payer and/or provider user over MDM first, then runs the SOAP flow logged in as them. Single API creates no users."
+  },
+  {
+   "name": "mdm remittance advice",
+   "family": "MDM users as SOAP senders",
+   "kind": "chain",
+   "protocol": "SOAP + REST",
+   "steps": [
+    {
+     "name": "mdm useradd payer",
+     "prefix": "MdmUserAddPayer"
+    },
+    {
+     "name": "mdm useradd provider",
+     "prefix": "MdmUserAddProvider"
+    },
+    {
+     "name": "person register",
+     "prefix": "PersonRegister"
+    },
+    {
+     "name": "prior request",
+     "prefix": "PriorRequest"
+    },
+    {
+     "name": "claim submission",
+     "prefix": "ClaimSubmission"
+    }
+   ],
+   "request": "remittance advice",
+   "single": "remittance advice isolated",
+   "prefixes": [
+    "MdmUserAddPayer",
+    "MdmUserAddProvider",
+    "PersonRegister",
+    "PriorRequest",
+    "ClaimSubmission"
+   ],
+   "note": "Creates the payer and/or provider user over MDM first, then runs the SOAP flow logged in as them. Single API creates no users."
+  },
+  {
+   "name": "mdm bulk users insert",
+   "family": "MDM (REST)",
+   "kind": "chain",
+   "protocol": "REST",
+   "steps": [],
+   "request": "mdm bulk users insert",
+   "single": "mdm bulk users insert",
+   "prefixes": [],
+   "note": ""
+  },
+  {
+   "name": "mdm useradd",
+   "family": "MDM (REST)",
+   "kind": "chain",
+   "protocol": "REST",
+   "steps": [],
+   "request": "mdm useradd",
+   "single": "mdm useradd",
+   "prefixes": [],
+   "note": ""
+  },
+  {
+   "name": "mdm useradd batch",
+   "family": "MDM (REST)",
+   "kind": "chain",
+   "protocol": "REST",
+   "steps": [],
+   "request": "mdm useradd batch",
+   "single": "mdm useradd batch",
+   "prefixes": [],
+   "note": ""
+  },
+  {
+   "name": "mdm useradd payer",
+   "family": "MDM (REST)",
+   "kind": "chain",
+   "protocol": "REST",
+   "steps": [],
+   "request": "mdm useradd payer",
+   "single": "mdm useradd payer",
+   "prefixes": [],
+   "note": ""
+  },
+  {
+   "name": "mdm useradd provider",
+   "family": "MDM (REST)",
+   "kind": "chain",
+   "protocol": "REST",
+   "steps": [],
+   "request": "mdm useradd provider",
+   "single": "mdm useradd provider",
+   "prefixes": [],
+   "note": ""
+  },
+  {
+   "name": "mdm licenseadd",
+   "family": "MDM (REST)",
+   "kind": "chain",
+   "protocol": "REST",
+   "steps": [
+    {
+     "name": "mdm useradd",
+     "prefix": "MdmUserAdd"
+    }
+   ],
+   "request": "mdm licenseadd",
+   "single": "mdm licenseadd",
+   "prefixes": [
+    "MdmUserAdd"
+   ],
+   "note": ""
+  },
+  {
+   "name": "mdm licenseremove",
+   "family": "MDM (REST)",
+   "kind": "chain",
+   "protocol": "REST",
+   "steps": [
+    {
+     "name": "mdm useradd",
+     "prefix": "MdmUserAdd"
+    }
+   ],
+   "request": "mdm licenseremove",
+   "single": "mdm licenseremove",
+   "prefixes": [
+    "MdmUserAdd"
+   ],
+   "note": ""
+  },
+  {
+   "name": "mdm licenserevoke",
+   "family": "MDM (REST)",
+   "kind": "chain",
+   "protocol": "REST",
+   "steps": [
+    {
+     "name": "mdm useradd",
+     "prefix": "MdmUserAdd"
+    }
+   ],
+   "request": "mdm licenserevoke",
+   "single": "mdm licenserevoke",
+   "prefixes": [
+    "MdmUserAdd"
+   ],
+   "note": ""
+  },
+  {
+   "name": "mdm reset",
+   "family": "MDM (REST)",
+   "kind": "chain",
+   "protocol": "REST",
+   "steps": [
+    {
+     "name": "mdm useradd",
+     "prefix": "MdmUserAdd"
+    }
+   ],
+   "request": "mdm reset",
+   "single": "mdm reset",
+   "prefixes": [
+    "MdmUserAdd"
+   ],
+   "note": ""
+  },
+  {
+   "name": "mdm userremove",
+   "family": "MDM (REST)",
+   "kind": "chain",
+   "protocol": "REST",
+   "steps": [
+    {
+     "name": "mdm useradd",
+     "prefix": "MdmUserAdd"
+    }
+   ],
+   "request": "mdm userremove",
+   "single": "mdm userremove",
+   "prefixes": [
+    "MdmUserAdd"
+   ],
+   "note": ""
+  },
+  {
+   "name": "mdm userrevoke",
+   "family": "MDM (REST)",
+   "kind": "chain",
+   "protocol": "REST",
+   "steps": [
+    {
+     "name": "mdm useradd",
+     "prefix": "MdmUserAdd"
+    }
+   ],
+   "request": "mdm userrevoke",
+   "single": "mdm userrevoke",
+   "prefixes": [
+    "MdmUserAdd"
+   ],
+   "note": ""
+  },
+  {
+   "name": "mdm licenseadd removed user",
+   "family": "MDM (REST)",
+   "kind": "chain",
+   "protocol": "REST",
+   "steps": [
+    {
+     "name": "mdm useradd",
+     "prefix": "MdmUserAdd"
+    },
+    {
+     "name": "mdm userremove",
+     "prefix": "MdmUserRemove"
+    }
+   ],
+   "request": "mdm licenseadd",
+   "single": "mdm licenseadd",
+   "prefixes": [
+    "MdmUserAdd",
+    "MdmUserRemove"
+   ],
+   "note": ""
+  },
+  {
+   "name": "mdm licenseadd revoked user",
+   "family": "MDM (REST)",
+   "kind": "chain",
+   "protocol": "REST",
+   "steps": [
+    {
+     "name": "mdm useradd",
+     "prefix": "MdmUserAdd"
+    },
+    {
+     "name": "mdm userrevoke",
+     "prefix": "MdmUserRevoke"
+    }
+   ],
+   "request": "mdm licenseadd",
+   "single": "mdm licenseadd",
+   "prefixes": [
+    "MdmUserAdd",
+    "MdmUserRevoke"
+   ],
+   "note": ""
+  },
+  {
+   "name": "mdm reset removed user",
+   "family": "MDM (REST)",
+   "kind": "chain",
+   "protocol": "REST",
+   "steps": [
+    {
+     "name": "mdm useradd",
+     "prefix": "MdmUserAdd"
+    },
+    {
+     "name": "mdm userremove",
+     "prefix": "MdmUserRemove"
+    }
+   ],
+   "request": "mdm reset",
+   "single": "mdm reset",
+   "prefixes": [
+    "MdmUserAdd",
+    "MdmUserRemove"
+   ],
+   "note": ""
+  },
+  {
+   "name": "mdm reset revoked user",
+   "family": "MDM (REST)",
+   "kind": "chain",
+   "protocol": "REST",
+   "steps": [
+    {
+     "name": "mdm useradd",
+     "prefix": "MdmUserAdd"
+    },
+    {
+     "name": "mdm userrevoke",
+     "prefix": "MdmUserRevoke"
+    }
+   ],
+   "request": "mdm reset",
+   "single": "mdm reset",
+   "prefixes": [
+    "MdmUserAdd",
+    "MdmUserRevoke"
+   ],
+   "note": ""
+  },
+  {
+   "name": "mdm licenseremove removed license",
+   "family": "MDM (REST)",
+   "kind": "chain",
+   "protocol": "REST",
+   "steps": [
+    {
+     "name": "mdm useradd",
+     "prefix": "MdmUserAdd"
+    },
+    {
+     "name": "mdm licenseremove",
+     "prefix": "MdmLicenseRemove"
+    }
+   ],
+   "request": "mdm licenseremove",
+   "single": "mdm licenseremove",
+   "prefixes": [
+    "MdmUserAdd",
+    "MdmLicenseRemove"
+   ],
+   "note": ""
+  },
+  {
+   "name": "request coc",
+   "family": "COC Reconciliation",
+   "kind": "chain",
+   "protocol": "SOAP",
+   "steps": [
+    {
+     "name": "person register",
+     "prefix": "PersonRegister"
+    }
+   ],
+   "request": "request coc",
+   "single": "request coc",
+   "prefixes": [
+    "PersonRegister"
+   ],
+   "note": "Creates the COC that every other COC flow works on."
+  },
+  {
+   "name": "coc <status> (<step> > <step> > ...)",
+   "family": "COC Reconciliation",
+   "kind": "coc",
+   "protocol": "SOAP + REST",
+   "steps": [
+    {
+     "name": "person register",
+     "prefix": "PersonRegister"
+    },
+    {
+     "name": "request coc",
+     "prefix": "RequestCoc"
+    },
+    {
+     "name": "coc submitted",
+     "prefix": "CocSubmitted"
+    },
+    {
+     "name": "coc returned incomplete",
+     "prefix": "CocReturnedIncomplete"
+    }
+   ],
+   "request": "coc rejected",
+   "single": "coc rejected",
+   "prefixes": [
+    "PersonRegister",
+    "RequestCoc",
+    "Coc<Step>"
+   ],
+   "note": "You build the chain in the name: the steps in brackets run in order after Request COC ('coc ' may be left out). A coc details enquiry is inserted before the first paid step. Write a step with ! (submitted!) to send it without stopping the chain if it fails. Single API sends only the request under test and needs the COC reference in Test Data.",
+   "example": "coc rejected (submitted > returned incomplete)"
+  },
+  {
+   "name": "search transactions",
+   "family": "Assertion tab only",
+   "kind": "assertion",
+   "protocol": "SOAP",
+   "steps": [
+    {
+     "name": "the transaction on the last Precondition line",
+     "prefix": null
+    }
+   ],
+   "request": "search transactions",
+   "single": "search transactions",
+   "prefixes": [],
+   "note": "Runs only from the Assertion tab. The last line of the Precondition column names the transaction to run first; the lines above it are that transaction's own Precondition.",
+   "copies": "file name, SenderID → callerLicense, ReceiverID → ePartner, login, pwd, transaction ID"
+  },
+  {
+   "name": "get new transactions",
+   "family": "Assertion tab only",
+   "kind": "assertion",
+   "protocol": "SOAP",
+   "steps": [
+    {
+     "name": "the transaction on the last Precondition line",
+     "prefix": null
+    }
+   ],
+   "request": "get new transactions",
+   "single": "get new transactions",
+   "prefixes": [],
+   "note": "Runs only from the Assertion tab. The last line of the Precondition column names the transaction to run first; the lines above it are that transaction's own Precondition.",
+   "copies": "SenderID, login / pwd for its ReceiverID"
+  },
+  {
+   "name": "download transaction file",
+   "family": "Assertion tab only",
+   "kind": "assertion",
+   "protocol": "SOAP",
+   "steps": [
+    {
+     "name": "the transaction on the last Precondition line",
+     "prefix": null
+    }
+   ],
+   "request": "download transaction file",
+   "single": "download transaction file",
+   "prefixes": [],
+   "note": "Runs only from the Assertion tab. The last line of the Precondition column names the transaction to run first; the lines above it are that transaction's own Precondition.",
+   "copies": "transaction ID (from its response), login / pwd for its ReceiverID"
+  },
+  {
+   "name": "set transaction downloaded",
+   "family": "Assertion tab only",
+   "kind": "assertion",
+   "protocol": "SOAP",
+   "steps": [
+    {
+     "name": "the transaction on the last Precondition line",
+     "prefix": null
+    }
+   ],
+   "request": "set transaction downloaded",
+   "single": "set transaction downloaded",
+   "prefixes": [],
+   "note": "Runs only from the Assertion tab. The last line of the Precondition column names the transaction to run first; the lines above it are that transaction's own Precondition.",
+   "copies": "transaction ID (from its response), login / pwd for its ReceiverID"
+  },
+  {
+   "name": "get new prior authorization transactions",
+   "family": "Assertion tab only",
+   "kind": "assertion",
+   "protocol": "SOAP",
+   "steps": [
+    {
+     "name": "the transaction on the last Precondition line",
+     "prefix": null
+    }
+   ],
+   "request": "get new prior authorization transactions",
+   "single": "get new prior authorization transactions",
+   "prefixes": [],
+   "note": "Runs only from the Assertion tab. The last line of the Precondition column names the transaction to run first; the lines above it are that transaction's own Precondition.",
+   "copies": "file name, SenderID, login / pwd for its ReceiverID"
+  },
+  {
+   "name": "get claim count reconciliation",
+   "family": "Assertion tab only",
+   "kind": "assertion",
+   "protocol": "SOAP",
+   "steps": [
+    {
+     "name": "the transaction on the last Precondition line",
+     "prefix": null
+    }
+   ],
+   "request": "get claim count reconciliation",
+   "single": "get claim count reconciliation",
+   "prefixes": [],
+   "note": "Runs only from the Assertion tab. The last line of the Precondition column names the transaction to run first; the lines above it are that transaction's own Precondition.",
+   "copies": "login / pwd from its request, its root tag as transactionName"
+  },
+  {
+   "name": "get person insurance history",
+   "family": "Assertion tab only",
+   "kind": "assertion",
+   "protocol": "SOAP",
+   "steps": [
+    {
+     "name": "the transaction on the last Precondition line",
+     "prefix": null
+    }
+   ],
+   "request": "get person insurance history",
+   "single": "get person insurance history",
+   "prefixes": [],
+   "note": "Runs only from the Assertion tab. The last line of the Precondition column names the transaction to run first; the lines above it are that transaction's own Precondition.",
+   "copies": "login / pwd, EmiratesIDNumber → EmiratesID, UnifiedNumber → UnifiedID"
+  }
+ ],
+ "coc_steps": [
+  {
+   "name": "details enquiry",
+   "prefix": "CocDetailsEnquiry"
+  },
+  {
+   "name": "details enquiry by emirates id",
+   "prefix": "CocDetailsEnquiryByEid"
+  },
+  {
+   "name": "submitted",
+   "prefix": "CocSubmitted"
+  },
+  {
+   "name": "returned incomplete",
+   "prefix": "CocReturnedIncomplete"
+  },
+  {
+   "name": "resubmitted",
+   "prefix": "CocResubmitted"
+  },
+  {
+   "name": "approved",
+   "prefix": "CocApproved"
+  },
+  {
+   "name": "rejected",
+   "prefix": "CocRejected"
+  },
+  {
+   "name": "withdrawn",
+   "prefix": "CocWithdrawn"
+  },
+  {
+   "name": "paid",
+   "prefix": "CocPaid"
+  },
+  {
+   "name": "block",
+   "prefix": "CocBlock"
+  },
+  {
+   "name": "freeze",
+   "prefix": "CocFreeze"
+  },
+  {
+   "name": "freeze block",
+   "prefix": "CocFreezeBlock"
+  },
+  {
+   "name": "unfreeze",
+   "prefix": "CocUnfreeze"
+  },
+  {
+   "name": "unblock",
+   "prefix": "CocUnblock"
+  },
+  {
+   "name": "unfreeze unblock",
+   "prefix": "CocUnfreezeUnblock"
+  },
+  {
+   "name": "penalty adjustment",
+   "prefix": "CocPenaltyAdjustment"
+  }
+ ]
+}

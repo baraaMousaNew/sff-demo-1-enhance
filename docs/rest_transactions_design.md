@@ -514,7 +514,7 @@ The same steps as for a SOAP request:
    differ from its service base class).
 4. Add a mapper in `request_mapper.py`: a `ChainMapper` subclass with `request = Step.of(<name>, <sender>)` and, for
    one with prerequisites, `steps = (...)`; then its line in `REQUEST_MAPPERS` (`request_mapper_context.py`).
-5. `python tools/flow_table.py` (flows doc table) and
+5. `python tools/flow_table.py` (flows doc table), `python tools/flow_catalog.py` (Help tab's Request Flows page) and
    `UPDATE_MAPPER_SNAPSHOT=1 python -m pytest tests/test_mapper_flows_snapshot.py` (records its flow).
 
 A new service also needs `resources/rest/<service>.json` and a sender base class with `service = "<service>"`. A new

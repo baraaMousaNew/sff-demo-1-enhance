@@ -237,5 +237,6 @@ With no Precondition, the request is sent with the row's Test Data only.
 2. A sender, if no existing one fits (`send_request.py` for SOAP, `send_mdm_request.py` / `send_coc_request.py` for
    REST).
 3. A `Step` constant and a `ChainMapper` subclass in `request_mapper.py`, and its line in `REQUEST_MAPPERS`.
-4. `python tools/flow_table.py` to add it to the table above, and
+4. `python tools/flow_table.py` to add it to the table above, `python tools/flow_catalog.py` to add it to the Help
+   tab's Request Flows page (and a family, note or Assertion-tab line there if it needs one), and
    `UPDATE_MAPPER_SNAPSHOT=1 python -m pytest tests/test_mapper_flows_snapshot.py` to record its flow.
