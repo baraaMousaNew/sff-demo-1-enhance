@@ -20,6 +20,7 @@ BLOCK_TYPES = {"text", "cards", "table", "note", "steps", "pairs", "chips", "cod
 def _public_functions():
     tree = ast.parse(pathlib.Path("functions/custom_functions.py").read_text(encoding="utf-8"))
     return {node.name: [a.arg for a in node.args.args] + ([node.args.vararg.arg] if node.args.vararg else [])
+                       + [a.arg for a in node.args.kwonlyargs]
             for node in tree.body
             if isinstance(node, ast.FunctionDef) and not node.name.startswith("_")}
 

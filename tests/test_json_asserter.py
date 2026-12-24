@@ -293,6 +293,12 @@ def test_coc_helper_functions():
     assert sub_amount("2400.0", "0.01") == "2399.99"
     assert sub_amount(2025, " 0.01") == "2024.99"
     assert sub_amount("0.10", "0.01") == "0.09"
+    assert sub_amount("100", "30", " 0.5") == "69.50"
+    assert sub_amount("10.015", "0.005", "0.005") == "10.01"  # rounded once, at the end
+    assert sub_amount("100") == "100.00"
+    assert sub_amount("10", "0.0005", decimals="3") == "10.000"
+    with pytest.raises(ValueError):
+        sub_amount()
     assert apply_discount("2400.0", "25.00") == "1800.00"
     assert apply_discount(1000.01, 12.5) == "875.01"
     assert apply_discount(0, 25) == "0.00"
@@ -304,9 +310,34 @@ def test_add_and_multiply_amount():
     assert add_amount("2399.99", "0.01") == "2400.00"
     assert add_amount(10, " 5") == "15.00"
     assert add_amount("10.5", "-0.25") == "10.25"
+    assert add_amount("100", "30", " 0.5") == "130.50"
+    assert add_amount("10.001", "0.002", "0.002") == "10.01"  # rounded once, at the end
+    assert add_amount("1", "0.0005", decimals="3") == "1.001"
+    assert add_amount("1.5", "1", decimals=0) == "3"
+    with pytest.raises(ValueError):
+        add_amount()
     assert multiply_amount("120.50", "3") == "361.50"
     assert multiply_amount("99.99", "0.125") == "12.50"
     assert multiply_amount(0, 7) == "0.00"
+    assert multiply_amount("100", "3", " 0.5") == "150.00"
+    assert multiply_amount("10.005", "1", "1") == "10.01"  # rounded once, at the end
+    assert multiply_amount("1.5", "0.3", decimals="3") == "0.450"
+    with pytest.raises(ValueError):
+        multiply_amount()
+
+
+def test_amount_decimals_from_a_template_call():
+    from utils.variable_processor import VariableProcessor
+    processor = VariableProcessor()
+    assert processor.evaluate_custom_function("add_amount(1, 0.0005, 2)", None, None) == "3.00"
+    assert processor.evaluate_custom_function("add_amount(1, 0.0005, decimals=3)", None, None) == "1.001"
+    assert processor.evaluate_custom_function("multiply_amount(1.5,0.3,decimals = 3)", None, None) == "0.450"
+
+
+def test_equals_in_a_text_argument_stays_text():
+    from utils.variable_processor import VariableProcessor
+    processor = VariableProcessor()
+    assert processor.evaluate_custom_function("remove_text(a=b-c, -)", None, None) == "a=bc"
 
 
 def test_multiply_amount_of_a_global(profiles, monkeypatch):

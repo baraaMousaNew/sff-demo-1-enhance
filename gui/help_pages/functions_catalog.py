@@ -176,38 +176,44 @@ FUNCTIONS = [
     {
         "name": "sub_amount",
         "group": "Numbers and amounts",
-        "does": "Subtracts one amount from another and rounds to 2 decimal places.",
+        "does": "Subtracts every other amount from the first one and rounds to 2 decimal places (halves round up).",
         "args": [
-            ("value", "The starting amount."),
-            ("amount", "The amount to subtract."),
+            ("amounts", "The starting amount, then one or more amounts to subtract."),
+            ("decimals", "Optional, default 2. Decimal places to round to, e.g. decimals=3."),
         ],
         "example": "{{CUSTOM.sub_amount(2400.0,0.01)}}",
         "result": "2399.99",
-        "note": "Do not use thousands separators (2,400.00): the comma would split the argument.",
+        "note": "Pass more amounts to subtract them all: sub_amount(100,30,0.5) gives 69.50 (rounded once, at the end). "
+                "Add decimals=N last to round differently: sub_amount(10,0.0005,decimals=3) gives 10.000 (halves round up). "
+                "Do not use thousands separators (2,400.00): the comma would split the argument.",
     },
     {
         "name": "add_amount",
         "group": "Numbers and amounts",
-        "does": "Adds two amounts and rounds to 2 decimal places (halves round up).",
+        "does": "Adds up the amounts and rounds to 2 decimal places (halves round up).",
         "args": [
-            ("value", "The starting amount."),
-            ("amount", "The amount to add."),
+            ("amounts", "The amounts to add."),
+            ("decimals", "Optional, default 2. Decimal places to round to, e.g. decimals=3."),
         ],
         "example": "{{CUSTOM.add_amount(2399.99,0.01)}}",
         "result": "2400.00",
-        "note": "Works with whole numbers too: add_amount(10,5) gives 15.00. Use add_to_number if you need 15 with no decimals.",
+        "note": "Pass more amounts to add them all: add_amount(100,30,0.5) gives 130.50 (rounded once, at the end). "
+                "Add decimals=N last to round differently: add_amount(1,0.0005,decimals=3) gives 1.001. "
+                "Works with whole numbers too: add_amount(10,5) gives 15.00. Use add_to_number if you need 15 with no decimals.",
     },
     {
         "name": "multiply_amount",
         "group": "Numbers and amounts",
-        "does": "Multiplies an amount by a factor and rounds to 2 decimal places (halves round up).",
+        "does": "Multiplies the amounts together and rounds to 2 decimal places (halves round up).",
         "args": [
-            ("value", "The amount."),
-            ("factor", "The number to multiply by, e.g. 3 or 0.05."),
+            ("amounts", "The amounts or factors to multiply, e.g. 120.50,3 or 100,0.05."),
+            ("decimals", "Optional, default 2. Decimal places to round to, e.g. decimals=3."),
         ],
         "example": "{{CUSTOM.multiply_amount(VAR.unit_price,3)}}",
         "result": "361.50  (when unit_price is 120.50)",
-        "note": "Do not use thousands separators (2,400.00): the comma would split the argument.",
+        "note": "Pass more factors to multiply them all: multiply_amount(100,3,0.5) gives 150.00 (rounded once, at the end). "
+                "Add decimals=N last to round differently: multiply_amount(1.5,0.3,decimals=3) gives 0.450. "
+                "Do not use thousands separators (2,400.00): the comma would split the argument.",
     },
     {
         "name": "apply_discount",

@@ -16,6 +16,26 @@ from utils.template_generator.health_check.health_checker import HealthChecker
 
 # VAR(name).GLOBAL.x: declare a variable holding a global variable's value
 _VAR_GLOBAL = re.compile(r'^VAR\(([^)]+)\)\.GLOBAL\.([A-Za-z_][A-Za-z0-9_]*)$')
+_KEYWORD_ARG = re.compile(r'^([A-Za-z_]\w*)\s*=\s*(.*)$', re.DOTALL)
+
+
+def split_keyword_args(func, args):
+    """(positional, keywords) for calling func from a template: an argument `name=value` becomes a keyword only
+    when name is a keyword-only parameter of func (e.g. decimals in add_amount(1,2,decimals=3)), so a plain
+    text argument that happens to contain '=' still goes through as text."""
+    import inspect
+    try:
+        keyword_only = {p.name for p in inspect.signature(func).parameters.values() if p.kind is p.KEYWORD_ONLY}
+    except (TypeError, ValueError):
+        keyword_only = set()
+    positional, keywords = [], {}
+    for arg in args:
+        match = _KEYWORD_ARG.match(arg) if keyword_only and isinstance(arg, str) else None
+        if match and match.group(1) in keyword_only:
+            keywords[match.group(1)] = match.group(2).strip().strip('"\'')
+        else:
+            positional.append(arg)
+    return positional, keywords
 
 
 class VariableProcessor:
@@ -732,12 +752,13 @@ class VariableProcessor:
         if hasattr(self.custom_functions, func_name):
             func = getattr(self.custom_functions, func_name)
             if callable(func):
+                params, keywords = split_keyword_args(func, params)
                 already_used = True
                 value = None
                 counter = 1
                 while already_used == True and counter <= 10:
-                    if params:
-                        value = func(*params)
+                    if params or keywords:
+                        value = func(*params, **keywords)
                         if health_checker:
                             is_exist = health_checker.check_in_dict(tag, value)
                         else:

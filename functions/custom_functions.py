@@ -1752,24 +1752,40 @@ def apply_discount(amount, rate):
     return str(result.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP))
 
 
-def sub_amount(value, amount):
-    """value - amount for decimal amounts, to 2 decimal places (half up), e.g. sub_amount(2400.0, 0.01) -> 2399.99.
+def _amounts(name, amounts):
+    """The amounts as Decimals; raises if none were given."""
+    from decimal import Decimal
+    if not amounts:
+        raise ValueError(f"{name} needs at least one amount")
+    return [Decimal(str(amount).strip()) for amount in amounts]
+
+
+def _round_amount(result, decimals):
+    """result rounded half up to `decimals` places (a template passes it as text, e.g. decimals=3)."""
+    from decimal import Decimal, ROUND_HALF_UP
+    return str(result.quantize(Decimal(1).scaleb(-int(str(decimals).strip())), rounding=ROUND_HALF_UP))
+
+
+def sub_amount(*amounts, decimals=2):
+    """The first amount minus every other amount, rounded half up once at the end to `decimals` places (default 2),
+    e.g. sub_amount(2400.0, 0.01) -> 2399.99, sub_amount(100, 30, 0.5) -> 69.50, sub_amount(10, 0.0005, decimals=3) -> 10.000.
     sub_from_number is for whole numbers only."""
-    from decimal import Decimal, ROUND_HALF_UP
-    result = Decimal(str(value).strip()) - Decimal(str(amount).strip())
-    return str(result.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP))
+    first, *rest = _amounts("sub_amount", amounts)
+    return _round_amount(first - sum(rest), decimals)
 
 
-def add_amount(value, amount):
-    """value + amount for decimal amounts, to 2 decimal places (half up), e.g. add_amount(2399.99, 0.01) -> 2400.00.
+def add_amount(*amounts, decimals=2):
+    """The sum of the amounts, rounded half up once at the end to `decimals` places (default 2),
+    e.g. add_amount(2399.99, 0.01) -> 2400.00, add_amount(100, 30, 0.5) -> 130.50, add_amount(1, 0.0005, decimals=3) -> 1.001.
     add_to_number is for whole numbers only."""
-    from decimal import Decimal, ROUND_HALF_UP
-    result = Decimal(str(value).strip()) + Decimal(str(amount).strip())
-    return str(result.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP))
+    return _round_amount(sum(_amounts("add_amount", amounts)), decimals)
 
 
-def multiply_amount(value, factor):
-    """value x factor for decimal amounts, to 2 decimal places (half up), e.g. multiply_amount(120.50, 3) -> 361.50."""
-    from decimal import Decimal, ROUND_HALF_UP
-    result = Decimal(str(value).strip()) * Decimal(str(factor).strip())
-    return str(result.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP))
+def multiply_amount(*amounts, decimals=2):
+    """The product of the amounts, rounded half up once at the end to `decimals` places (default 2),
+    e.g. multiply_amount(120.50, 3) -> 361.50, multiply_amount(100, 3, 0.5) -> 150.00, multiply_amount(1.5, 0.3, decimals=3) -> 0.450."""
+    from decimal import Decimal
+    result = Decimal(1)
+    for amount in _amounts("multiply_amount", amounts):
+        result *= amount
+    return _round_amount(result, decimals)

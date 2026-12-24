@@ -21,7 +21,7 @@ import re
 from utils.asserter.error_text_processor import ErrorTextProcessor
 from utils.global_variables import GlobalNotSetError, expand_globals
 from utils.template_generator.common_variables import variable_pattern
-from utils.variable_processor import VariableProcessor
+from utils.variable_processor import VariableProcessor, split_keyword_args
 
 
 class DbParamError(Exception):
@@ -118,8 +118,9 @@ def _custom(call, variables, template_flow, where, param):
             args.append(_reference(argument, variables, template_flow, where, param))
         else:
             args.append(argument)
+    positional, keywords = split_keyword_args(function, args)
     try:
-        return function(*args)
+        return function(*positional, **keywords)
     except Exception as e:
         raise DbParamError(f"{where}: CUSTOM.{name}({', '.join(map(str, args))}) failed: {e}") from None
 
