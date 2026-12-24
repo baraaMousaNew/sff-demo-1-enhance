@@ -307,3 +307,17 @@ def test_add_and_multiply_amount():
     assert multiply_amount("120.50", "3") == "361.50"
     assert multiply_amount("99.99", "0.125") == "12.50"
     assert multiply_amount(0, 7) == "0.00"
+
+
+def test_multiply_amount_of_a_global(profiles, monkeypatch):
+    """Json - COCResults[1].FullPenalty = {{CUSTOM.multiply_amount(GLOBAL.coc_fine,3)}}"""
+    from utils.env_vars import EnvVar
+    from utils.global_variables import GLOBALS_ENV, GlobalVariable, save_globals
+    monkeypatch.delenv(GLOBALS_ENV, raising=False)
+    monkeypatch.delenv(EnvVar.NEW_TARGET_ENVIRONMENT, raising=False)
+    save_globals({"coc_fine": GlobalVariable("800", {})})
+    objective = "Json - COCResults[1].FullPenalty = {{CUSTOM.multiply_amount(GLOBAL.coc_fine,3)}}"
+    asserter(profiles, COC_APPROVED).custom_assert(case(objective=objective), None)   # 800 x 3 = 2400.00 vs 2400.0
+    save_globals({"coc_fine": GlobalVariable("700", {})})
+    with pytest.raises(pytest.fail.Exception, match="Expected: 'COCResults\\[1\\].FullPenalty' = 2100.00"):
+        asserter(profiles, COC_APPROVED).custom_assert(case(objective=objective), None)
