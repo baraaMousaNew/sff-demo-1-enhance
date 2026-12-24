@@ -66,6 +66,16 @@ def transaction_types(catalog):
     return [flow["name"] for flow in catalog.get("flows", []) if flow.get("family") != _ASSERTION_ONLY_FAMILY]
 
 
+def search_types(types, query):
+    """Names containing query, case ignored; names starting with it come first. Blank query: all names."""
+    key = (query or "").strip().lower()
+    if not key:
+        return list(types)
+    starts = [name for name in types if name.lower().startswith(key)]
+    contains = [name for name in types if key in name.lower() and not name.lower().startswith(key)]
+    return starts + contains
+
+
 def flow_hint(catalog, name):
     """A one-line hint on what Precondition the named transaction takes."""
     key = (name or "").strip().lower()

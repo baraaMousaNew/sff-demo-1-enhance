@@ -12,7 +12,8 @@ from utils.common_variables import (tc_additional_reference, tc_description, tc_
                                     tc_precondition, tc_request_name, tc_rule_id, tc_scenario_type, tc_skip_env1,
                                     tc_test_data)
 from utils.execution_mode import ExecutionMode
-from utils.quick_case import OBJECTIVE_PRESETS, SHEET, build_row, flow_hint, transaction_types, write_workbook
+from utils.quick_case import OBJECTIVE_PRESETS, SHEET, build_row, flow_hint, search_types, transaction_types, \
+    write_workbook
 from . import dialogs as messagebox
 from .request_flows_view import load_catalog
 from .theme import COLORS, FONTS, Segmented, button, card, card_title, muted, page_header, section_label, \
@@ -85,7 +86,7 @@ class QuickCaseDialog:
                     "so you can change the case and run it again. Results go to the usual report.",
                     wraplength=800).pack(fill="x", padx=8, pady=(4, 12))
 
-        self.entries = {}        # column -> CTkEntry / CTkComboBox
+        self.entries = {}        # column -> CTkEntry
         self.texts = {}          # column -> tk.Text
         self._build_case_card(body)
         self._build_assertion_card(body)
@@ -143,14 +144,35 @@ class QuickCaseDialog:
         row = self._row(box, "Transaction Type", required=True)
         col = ctk.CTkFrame(row, fg_color="transparent")
         col.pack(side="left", fill="x", expand=True)
-        combo = ctk.CTkComboBox(col, values=self.all_types or [""], font=FONTS["main"],
-                                dropdown_font=FONTS["main"], command=lambda _: self._refresh_hint())
-        combo.set("")
-        combo.pack(fill="x")
-        entry = getattr(combo, "_entry", None)          # CTkComboBox has no public handle on its entry
-        if entry is not None:
-            entry.bind("<KeyRelease>", self._filter_types)
-        self.entries[tc_request_name] = combo
+        # Search box + inline result list: typing filters live (contains, case ignored) and keeps focus,
+        # unlike CTkComboBox whose dropdown menu grabs the keyboard.
+        top = ctk.CTkFrame(col, fg_color="transparent")
+        top.pack(fill="x")
+        entry = ctk.CTkEntry(top, font=FONTS["main"], placeholder_text="Type to search, e.g. claim, coc, prior")
+        entry.pack(side="left", fill="x", expand=True)
+        button(top, "▾", self._toggle_type_list, "secondary", width=34).pack(side="left", padx=(6, 0))
+        self.entries[tc_request_name] = entry
+
+        self.type_list_frame = ctk.CTkFrame(col, fg_color=COLORS["bg_field"], border_width=1,
+                                            border_color=COLORS["line"], corner_radius=6)
+        self.type_list = tk.Listbox(self.type_list_frame, height=8, activestyle="none", exportselection=False)
+        style_text_widget(self.type_list, mono=False)
+        self.type_list.configure(highlightthickness=0)
+        scroll = ctk.CTkScrollbar(self.type_list_frame, command=self.type_list.yview)
+        self.type_list.configure(yscrollcommand=scroll.set)
+        self.type_list.pack(side="left", fill="both", expand=True, padx=(6, 0), pady=4)
+        scroll.pack(side="right", fill="y", pady=4)
+        self.type_count = ctk.CTkLabel(col, text="", font=FONTS["small"], text_color=COLORS["text_faint"], anchor="w")
+
+        entry.bind("<KeyRelease>", self._filter_types)
+        entry.bind("<Down>", lambda e: self._move_type_selection(1))
+        entry.bind("<Up>", lambda e: self._move_type_selection(-1))
+        entry.bind("<Return>", lambda e: self._pick_type())
+        entry.bind("<Escape>", lambda e: self._hide_type_list())
+        entry.bind("<FocusOut>", lambda e: self.window.after(150, self._hide_if_unfocused))
+        self.type_list.bind("<ButtonRelease-1>", lambda e: self._pick_type())
+        self.type_list.bind("<Return>", lambda e: self._pick_type())
+
         self.hint = ctk.CTkLabel(col, text="", font=FONTS["small"], text_color=COLORS["text_sub"], anchor="w",
                                  justify="left", wraplength=680)
         self.hint.pack(fill="x", pady=(3, 0))
@@ -301,17 +323,80 @@ class QuickCaseDialog:
                             text_color=COLORS["text"] if logins else COLORS["text_faint"])
         self.flag_entry.configure(state="normal" if self.tab.use_custom_disposition_flag.get() else "disabled")
 
-    def _filter_types(self, event):
-        if event.keysym in ("Up", "Down", "Return", "Escape", "Tab"):
+    def _filter_types(self, event=None):
+        if event is not None and event.keysym in ("Up", "Down", "Return", "KP_Enter", "Escape", "Tab",
+                                                  "Shift_L", "Shift_R", "Control_L", "Control_R"):
             return
-        combo = self.entries[tc_request_name]
-        typed = combo.get().strip().lower()
-        matches = [name for name in self.all_types if typed in name] if typed else self.all_types
-        combo.configure(values=matches or [""])
+        self._show_type_list(self.entries[tc_request_name].get())
         self._refresh_hint()
 
+    def _show_type_list(self, query):
+        matches = search_types(self.all_types, query)
+        self.type_list.delete(0, tk.END)
+        for name in matches:
+            self.type_list.insert(tk.END, name)
+        if matches:
+            self.type_list.selection_set(0)
+            self.type_list.see(0)
+        self.type_list.configure(height=max(1, min(8, len(matches))))
+        self.type_count.configure(text=f"{len(matches)} of {len(self.all_types)} match"
+                                  if matches else "No transaction contains that text")
+        if not self.type_list_frame.winfo_ismapped():
+            self.type_list_frame.pack(fill="x", pady=(4, 0), before=self.hint)
+            self.type_count.pack(fill="x", before=self.hint)
+
+    def _hide_type_list(self):
+        self.type_list_frame.pack_forget()
+        self.type_count.pack_forget()
+
+    def _hide_if_unfocused(self):
+        try:
+            focused = self.window.focus_get()
+        except (tk.TclError, KeyError):
+            focused = None
+        if focused is not self.type_list:
+            self._hide_type_list()
+
+    def _toggle_type_list(self):
+        if self.type_list_frame.winfo_ismapped():
+            self._hide_type_list()
+        else:
+            self._show_type_list("")      # the arrow shows every transaction
+            self.entries[tc_request_name].focus_set()
+
+    def _move_type_selection(self, step):
+        if not self.type_list_frame.winfo_ismapped():
+            self._show_type_list(self.entries[tc_request_name].get())
+            return "break"
+        size = self.type_list.size()
+        if size:
+            current = self.type_list.curselection()
+            index = min(max((current[0] if current else -1) + step, 0), size - 1)
+            self.type_list.selection_clear(0, tk.END)
+            self.type_list.selection_set(index)
+            self.type_list.see(index)
+        return "break"
+
+    def _pick_type(self):
+        if not self.type_list_frame.winfo_ismapped():
+            return "break"
+        current = self.type_list.curselection()
+        if current:
+            entry = self.entries[tc_request_name]
+            entry.delete(0, tk.END)
+            entry.insert(0, self.type_list.get(current[0]))
+            entry.icursor(tk.END)
+            entry.focus_set()
+        self._hide_type_list()
+        self._refresh_hint()
+        return "break"
+
     def _refresh_hint(self):
-        self.hint.configure(text=flow_hint(self.catalog, self.entries[tc_request_name].get()))
+        name = self.entries[tc_request_name].get()
+        if self.type_list_frame.winfo_ismapped() and name.strip().lower() not in self.all_types:
+            self.hint.configure(text="")      # still searching: no "not in catalog" warning yet
+            return
+        self.hint.configure(text=flow_hint(self.catalog, name))
 
     def _set_text(self, column, value):
         text = self.texts[column]
@@ -326,14 +411,12 @@ class QuickCaseDialog:
     def _load_values(self, values):
         for column, widget in self.entries.items():
             value = str(values.get(column, "") or "")
-            if isinstance(widget, ctk.CTkComboBox):
-                widget.set(value)
-            else:
-                widget.delete(0, tk.END)
-                if value:
-                    widget.insert(0, value)
+            widget.delete(0, tk.END)
+            if value:
+                widget.insert(0, value)
         for column in self.texts:
             self._set_text(column, str(values.get(column, "") or ""))
+        self._hide_type_list()
         self._refresh_hint()
 
     def clear(self):

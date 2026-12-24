@@ -6,7 +6,7 @@ import pytest
 from utils.common_variables import (tc_error_text, tc_id, tc_name, tc_objective, tc_precondition, tc_request_name,
                                     tc_rule_id, tc_test_data)
 from utils.excel_handler import ExcelHandler, validate_excel
-from utils.quick_case import COLUMNS, SHEET, build_row, flow_hint, transaction_types, write_workbook
+from utils.quick_case import COLUMNS, SHEET, build_row, flow_hint, search_types, transaction_types, write_workbook
 
 CATALOG = {
     "flows": [
@@ -63,3 +63,11 @@ def test_transaction_types_leave_out_assertion_tab_flows():
 ])
 def test_flow_hint(name, expected):
     assert expected in flow_hint(CATALOG, name)
+
+
+def test_search_types_matches_contains_ignoring_case_prefix_first():
+    types = ["claim submission", "prior request", "coc paid (claim)", "Resubmission Claim"]
+    assert search_types(types, "CLAIM") == ["claim submission", "coc paid (claim)", "Resubmission Claim"]
+    assert search_types(types, "  sub ") == ["claim submission", "Resubmission Claim"]
+    assert search_types(types, "") == types
+    assert search_types(types, "nothing") == []

@@ -71,7 +71,7 @@
 
 Use **Test a case…** in the Run panel while you are building a case, to run it without editing, downloading and copying a workbook each time.
 
-1. Fill in **Transaction Type** and **Expected Result** (required). The hint under Transaction Type lists the Precondition prefixes that flow accepts.
+1. Fill in **Transaction Type** and **Expected Result** (required). Type any part of a transaction name to search (case ignored): the matching names list under the box. Use ↑/↓ and Enter, or click one; the ▾ button lists every transaction. The hint under Transaction Type lists the Precondition prefixes that flow accepts.
 2. Fill in **Precondition** and **Test Data** as you would in the sheet. Leave them empty if the flow needs none.
 3. Optional: **Rule ID** and **Error Text** (a Fail / Warning row is found by its Rule ID), and more columns under **More fields**. A blank TC ID becomes `QC-<time>`.
 4. Pick the system, environments, sequence, assertions, specific user logins and custom disposition flag. These settings are the Batch tab's own, so changing them in either place changes both. Step delay and comparison options are taken from the Batch tab.
