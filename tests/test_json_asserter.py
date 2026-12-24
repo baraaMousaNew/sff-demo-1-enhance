@@ -326,6 +326,20 @@ def test_add_and_multiply_amount():
         multiply_amount()
 
 
+def test_divide_amount():
+    from functions.custom_functions import divide_amount
+    assert divide_amount("361.50", "3") == "120.50"
+    assert divide_amount("100", "4", " 2") == "12.50"
+    assert divide_amount("10", "3") == "3.33"
+    assert divide_amount("2", "3") == "0.67"
+    assert divide_amount("10", "3", decimals="3") == "3.333"
+    assert divide_amount("0.125", "1", "1") == "0.13"  # rounded once, at the end
+    with pytest.raises(ValueError):
+        divide_amount("10", "0")
+    with pytest.raises(ValueError):
+        divide_amount()
+
+
 def test_amount_decimals_from_a_template_call():
     from utils.variable_processor import VariableProcessor
     processor = VariableProcessor()

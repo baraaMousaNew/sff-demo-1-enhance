@@ -1789,3 +1789,14 @@ def multiply_amount(*amounts, decimals=2):
     for amount in _amounts("multiply_amount", amounts):
         result *= amount
     return _round_amount(result, decimals)
+
+
+def divide_amount(*amounts, decimals=2):
+    """The first amount divided by every other amount, rounded half up once at the end to `decimals` places (default 2),
+    e.g. divide_amount(361.50, 3) -> 120.50, divide_amount(100, 4, 2) -> 12.50, divide_amount(10, 3, decimals=3) -> 3.333."""
+    first, *rest = _amounts("divide_amount", amounts)
+    for amount in rest:
+        if amount == 0:
+            raise ValueError("divide_amount cannot divide by zero")
+        first /= amount
+    return _round_amount(first, decimals)

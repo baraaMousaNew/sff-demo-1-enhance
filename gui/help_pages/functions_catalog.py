@@ -216,6 +216,21 @@ FUNCTIONS = [
                 "Do not use thousands separators (2,400.00): the comma would split the argument.",
     },
     {
+        "name": "divide_amount",
+        "group": "Numbers and amounts",
+        "does": "Divides the first amount by every other amount and rounds to 2 decimal places (halves round up).",
+        "args": [
+            ("amounts", "The starting amount, then one or more numbers to divide by, e.g. 361.50,3."),
+            ("decimals", "Optional, default 2. Decimal places to round to, e.g. decimals=3."),
+        ],
+        "example": "{{CUSTOM.divide_amount(VAR.total,3)}}",
+        "result": "120.50  (when total is 361.50)",
+        "note": "Pass more divisors to divide by them all: divide_amount(100,4,2) gives 12.50 (rounded once, at the end). "
+                "Add decimals=N last to round differently: divide_amount(10,3,decimals=3) gives 3.333. "
+                "Dividing by zero fails the step. "
+                "Do not use thousands separators (2,400.00): the comma would split the argument.",
+    },
+    {
         "name": "apply_discount",
         "group": "Numbers and amounts",
         "does": "The amount after taking off a percentage, rounded to 2 decimal places (halves round up).",
