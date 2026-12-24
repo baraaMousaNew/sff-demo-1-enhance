@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "variables": {
+    "coc_discount": {
+      "value": "25"
+    },
+    "coc_fine": {
+      "value": "300"
+    }
+  }
+}
