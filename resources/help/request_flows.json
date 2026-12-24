@@ -1826,6 +1826,379 @@
    "note": "Creates the COC that every other COC flow works on."
   },
   {
+   "name": "coc details enquiry",
+   "family": "COC Reconciliation",
+   "kind": "chain",
+   "protocol": "SOAP + REST",
+   "steps": [
+    {
+     "name": "person register",
+     "prefix": "PersonRegister"
+    },
+    {
+     "name": "request coc",
+     "prefix": "RequestCoc"
+    }
+   ],
+   "request": "coc details enquiry",
+   "single": "coc details enquiry",
+   "prefixes": [
+    "PersonRegister",
+    "RequestCoc"
+   ],
+   "note": "This is the default flow, with nothing in brackets.\n\nSteps in brackets run after Request COC and right before coc details enquiry, in the order written: coc details enquiry (submitted > details enquiry) sends Person Register → Request COC → Submitted → Details enquiry → Details enquiry. A db <query> runs where you write it. A paid step in the brackets gets a details enquiry right before it. See the COC builder entry for the steps you can use.\n\nSingle API sends only this request and needs the COC reference in Test Data."
+  },
+  {
+   "name": "coc details enquiry by emirates id",
+   "family": "COC Reconciliation",
+   "kind": "chain",
+   "protocol": "SOAP + REST",
+   "steps": [
+    {
+     "name": "person register",
+     "prefix": "PersonRegister"
+    },
+    {
+     "name": "request coc",
+     "prefix": "RequestCoc"
+    }
+   ],
+   "request": "coc details enquiry by emirates id",
+   "single": "coc details enquiry by emirates id",
+   "prefixes": [
+    "PersonRegister",
+    "RequestCoc"
+   ],
+   "note": "This is the default flow, with nothing in brackets.\n\nSteps in brackets run after Request COC and right before coc details enquiry by emirates id, in the order written: coc details enquiry by emirates id (submitted > details enquiry) sends Person Register → Request COC → Submitted → Details enquiry → Details enquiry by emirates id. A db <query> runs where you write it. A paid step in the brackets gets a details enquiry right before it. See the COC builder entry for the steps you can use.\n\nSingle API sends only this request and needs the COC reference in Test Data."
+  },
+  {
+   "name": "coc submitted",
+   "family": "COC Reconciliation",
+   "kind": "chain",
+   "protocol": "SOAP + REST",
+   "steps": [
+    {
+     "name": "person register",
+     "prefix": "PersonRegister"
+    },
+    {
+     "name": "request coc",
+     "prefix": "RequestCoc"
+    }
+   ],
+   "request": "coc submitted",
+   "single": "coc submitted",
+   "prefixes": [
+    "PersonRegister",
+    "RequestCoc"
+   ],
+   "note": "This is the default flow, with nothing in brackets.\n\nSteps in brackets run after Request COC and right before coc submitted, in the order written: coc submitted (submitted > rejected) sends Person Register → Request COC → Submitted → Rejected → Submitted. A db <query> runs where you write it. A paid step in the brackets gets a details enquiry right before it. See the COC builder entry for the steps you can use.\n\nSingle API sends only this request and needs the COC reference in Test Data."
+  },
+  {
+   "name": "coc returned incomplete",
+   "family": "COC Reconciliation",
+   "kind": "chain",
+   "protocol": "SOAP + REST",
+   "steps": [
+    {
+     "name": "person register",
+     "prefix": "PersonRegister"
+    },
+    {
+     "name": "request coc",
+     "prefix": "RequestCoc"
+    }
+   ],
+   "request": "coc returned incomplete",
+   "single": "coc returned incomplete",
+   "prefixes": [
+    "PersonRegister",
+    "RequestCoc"
+   ],
+   "note": "This is the default flow, with nothing in brackets.\n\nSteps in brackets run after Request COC and right before coc returned incomplete, in the order written: coc returned incomplete (submitted > details enquiry) sends Person Register → Request COC → Submitted → Details enquiry → Returned incomplete. A db <query> runs where you write it. A paid step in the brackets gets a details enquiry right before it. See the COC builder entry for the steps you can use.\n\nSingle API sends only this request and needs the COC reference in Test Data."
+  },
+  {
+   "name": "coc resubmitted",
+   "family": "COC Reconciliation",
+   "kind": "chain",
+   "protocol": "SOAP + REST",
+   "steps": [
+    {
+     "name": "person register",
+     "prefix": "PersonRegister"
+    },
+    {
+     "name": "request coc",
+     "prefix": "RequestCoc"
+    }
+   ],
+   "request": "coc resubmitted",
+   "single": "coc resubmitted",
+   "prefixes": [
+    "PersonRegister",
+    "RequestCoc"
+   ],
+   "note": "This is the default flow, with nothing in brackets.\n\nSteps in brackets run after Request COC and right before coc resubmitted, in the order written: coc resubmitted (submitted > details enquiry) sends Person Register → Request COC → Submitted → Details enquiry → Resubmitted. A db <query> runs where you write it. A paid step in the brackets gets a details enquiry right before it. See the COC builder entry for the steps you can use.\n\nSingle API sends only this request and needs the COC reference in Test Data."
+  },
+  {
+   "name": "coc approved",
+   "family": "COC Reconciliation",
+   "kind": "chain",
+   "protocol": "SOAP + REST",
+   "steps": [
+    {
+     "name": "person register",
+     "prefix": "PersonRegister"
+    },
+    {
+     "name": "request coc",
+     "prefix": "RequestCoc"
+    }
+   ],
+   "request": "coc approved",
+   "single": "coc approved",
+   "prefixes": [
+    "PersonRegister",
+    "RequestCoc"
+   ],
+   "note": "This is the default flow, with nothing in brackets.\n\nSteps in brackets run after Request COC and right before coc approved, in the order written: coc approved (submitted > details enquiry) sends Person Register → Request COC → Submitted → Details enquiry → Approved. A db <query> runs where you write it. A paid step in the brackets gets a details enquiry right before it. See the COC builder entry for the steps you can use.\n\nSingle API sends only this request and needs the COC reference in Test Data."
+  },
+  {
+   "name": "coc rejected",
+   "family": "COC Reconciliation",
+   "kind": "chain",
+   "protocol": "SOAP + REST",
+   "steps": [
+    {
+     "name": "person register",
+     "prefix": "PersonRegister"
+    },
+    {
+     "name": "request coc",
+     "prefix": "RequestCoc"
+    }
+   ],
+   "request": "coc rejected",
+   "single": "coc rejected",
+   "prefixes": [
+    "PersonRegister",
+    "RequestCoc"
+   ],
+   "note": "This is the default flow, with nothing in brackets.\n\nSteps in brackets run after Request COC and right before coc rejected, in the order written: coc rejected (submitted > details enquiry) sends Person Register → Request COC → Submitted → Details enquiry → Rejected. A db <query> runs where you write it. A paid step in the brackets gets a details enquiry right before it. See the COC builder entry for the steps you can use.\n\nSingle API sends only this request and needs the COC reference in Test Data."
+  },
+  {
+   "name": "coc withdrawn",
+   "family": "COC Reconciliation",
+   "kind": "chain",
+   "protocol": "SOAP + REST",
+   "steps": [
+    {
+     "name": "person register",
+     "prefix": "PersonRegister"
+    },
+    {
+     "name": "request coc",
+     "prefix": "RequestCoc"
+    }
+   ],
+   "request": "coc withdrawn",
+   "single": "coc withdrawn",
+   "prefixes": [
+    "PersonRegister",
+    "RequestCoc"
+   ],
+   "note": "This is the default flow, with nothing in brackets.\n\nSteps in brackets run after Request COC and right before coc withdrawn, in the order written: coc withdrawn (submitted > details enquiry) sends Person Register → Request COC → Submitted → Details enquiry → Withdrawn. A db <query> runs where you write it. A paid step in the brackets gets a details enquiry right before it. See the COC builder entry for the steps you can use.\n\nSingle API sends only this request and needs the COC reference in Test Data."
+  },
+  {
+   "name": "coc paid",
+   "family": "COC Reconciliation",
+   "kind": "chain",
+   "protocol": "SOAP + REST",
+   "steps": [
+    {
+     "name": "person register",
+     "prefix": "PersonRegister"
+    },
+    {
+     "name": "request coc",
+     "prefix": "RequestCoc"
+    },
+    {
+     "name": "coc details enquiry",
+     "prefix": "CocDetailsEnquiry"
+    }
+   ],
+   "request": "coc paid",
+   "single": "coc paid",
+   "prefixes": [
+    "PersonRegister",
+    "RequestCoc",
+    "CocDetailsEnquiry"
+   ],
+   "note": "This is the default flow, with nothing in brackets. A coc details enquiry is added right before the first paid step, and its PayablePenalty is sent as COCs[1].Payment.PaidAmount.\n\nSteps in brackets run after Request COC and before the details enquiry, in the order written: coc paid (submitted > approved) sends Person Register → Request COC → Submitted → Approved → Details enquiry → Paid. A db <query> runs where you write it, so coc paid (approved > db shift validity date) changes the date before the enquiry reads it.\n\nExceptions: if the last bracketed step is already a details enquiry, no second one is added. If a paid step is in the brackets, the enquiry goes before that one, and the paid step under test gets none (an enquiry on a paid COC answers -103) and pays the same amount: coc paid (submitted > approved > paid) sends … → Approved → Details enquiry → Paid → Paid[2].\n\nSingle API sends only the paid request: give it the COC reference and PaidAmount in Test Data."
+  },
+  {
+   "name": "coc block",
+   "family": "COC Reconciliation",
+   "kind": "chain",
+   "protocol": "SOAP + REST",
+   "steps": [
+    {
+     "name": "person register",
+     "prefix": "PersonRegister"
+    },
+    {
+     "name": "request coc",
+     "prefix": "RequestCoc"
+    }
+   ],
+   "request": "coc block",
+   "single": "coc block",
+   "prefixes": [
+    "PersonRegister",
+    "RequestCoc"
+   ],
+   "note": "This is the default flow, with nothing in brackets.\n\nSteps in brackets run after Request COC and right before coc block, in the order written: coc block (submitted > details enquiry) sends Person Register → Request COC → Submitted → Details enquiry → Block. A db <query> runs where you write it. A paid step in the brackets gets a details enquiry right before it. See the COC builder entry for the steps you can use.\n\nSingle API sends only this request and needs the COC reference in Test Data."
+  },
+  {
+   "name": "coc freeze",
+   "family": "COC Reconciliation",
+   "kind": "chain",
+   "protocol": "SOAP + REST",
+   "steps": [
+    {
+     "name": "person register",
+     "prefix": "PersonRegister"
+    },
+    {
+     "name": "request coc",
+     "prefix": "RequestCoc"
+    }
+   ],
+   "request": "coc freeze",
+   "single": "coc freeze",
+   "prefixes": [
+    "PersonRegister",
+    "RequestCoc"
+   ],
+   "note": "This is the default flow, with nothing in brackets.\n\nSteps in brackets run after Request COC and right before coc freeze, in the order written: coc freeze (submitted > details enquiry) sends Person Register → Request COC → Submitted → Details enquiry → Freeze. A db <query> runs where you write it. A paid step in the brackets gets a details enquiry right before it. See the COC builder entry for the steps you can use.\n\nSingle API sends only this request and needs the COC reference in Test Data."
+  },
+  {
+   "name": "coc freeze block",
+   "family": "COC Reconciliation",
+   "kind": "chain",
+   "protocol": "SOAP + REST",
+   "steps": [
+    {
+     "name": "person register",
+     "prefix": "PersonRegister"
+    },
+    {
+     "name": "request coc",
+     "prefix": "RequestCoc"
+    }
+   ],
+   "request": "coc freeze block",
+   "single": "coc freeze block",
+   "prefixes": [
+    "PersonRegister",
+    "RequestCoc"
+   ],
+   "note": "This is the default flow, with nothing in brackets.\n\nSteps in brackets run after Request COC and right before coc freeze block, in the order written: coc freeze block (submitted > details enquiry) sends Person Register → Request COC → Submitted → Details enquiry → Freeze block. A db <query> runs where you write it. A paid step in the brackets gets a details enquiry right before it. See the COC builder entry for the steps you can use.\n\nSingle API sends only this request and needs the COC reference in Test Data."
+  },
+  {
+   "name": "coc unfreeze",
+   "family": "COC Reconciliation",
+   "kind": "chain",
+   "protocol": "SOAP + REST",
+   "steps": [
+    {
+     "name": "person register",
+     "prefix": "PersonRegister"
+    },
+    {
+     "name": "request coc",
+     "prefix": "RequestCoc"
+    }
+   ],
+   "request": "coc unfreeze",
+   "single": "coc unfreeze",
+   "prefixes": [
+    "PersonRegister",
+    "RequestCoc"
+   ],
+   "note": "This is the default flow, with nothing in brackets.\n\nSteps in brackets run after Request COC and right before coc unfreeze, in the order written: coc unfreeze (submitted > details enquiry) sends Person Register → Request COC → Submitted → Details enquiry → Unfreeze. A db <query> runs where you write it. A paid step in the brackets gets a details enquiry right before it. See the COC builder entry for the steps you can use.\n\nSingle API sends only this request and needs the COC reference in Test Data."
+  },
+  {
+   "name": "coc unblock",
+   "family": "COC Reconciliation",
+   "kind": "chain",
+   "protocol": "SOAP + REST",
+   "steps": [
+    {
+     "name": "person register",
+     "prefix": "PersonRegister"
+    },
+    {
+     "name": "request coc",
+     "prefix": "RequestCoc"
+    }
+   ],
+   "request": "coc unblock",
+   "single": "coc unblock",
+   "prefixes": [
+    "PersonRegister",
+    "RequestCoc"
+   ],
+   "note": "This is the default flow, with nothing in brackets.\n\nSteps in brackets run after Request COC and right before coc unblock, in the order written: coc unblock (submitted > details enquiry) sends Person Register → Request COC → Submitted → Details enquiry → Unblock. A db <query> runs where you write it. A paid step in the brackets gets a details enquiry right before it. See the COC builder entry for the steps you can use.\n\nSingle API sends only this request and needs the COC reference in Test Data."
+  },
+  {
+   "name": "coc unfreeze unblock",
+   "family": "COC Reconciliation",
+   "kind": "chain",
+   "protocol": "SOAP + REST",
+   "steps": [
+    {
+     "name": "person register",
+     "prefix": "PersonRegister"
+    },
+    {
+     "name": "request coc",
+     "prefix": "RequestCoc"
+    }
+   ],
+   "request": "coc unfreeze unblock",
+   "single": "coc unfreeze unblock",
+   "prefixes": [
+    "PersonRegister",
+    "RequestCoc"
+   ],
+   "note": "This is the default flow, with nothing in brackets.\n\nSteps in brackets run after Request COC and right before coc unfreeze unblock, in the order written: coc unfreeze unblock (submitted > details enquiry) sends Person Register → Request COC → Submitted → Details enquiry → Unfreeze unblock. A db <query> runs where you write it. A paid step in the brackets gets a details enquiry right before it. See the COC builder entry for the steps you can use.\n\nSingle API sends only this request and needs the COC reference in Test Data."
+  },
+  {
+   "name": "coc penalty adjustment",
+   "family": "COC Reconciliation",
+   "kind": "chain",
+   "protocol": "SOAP + REST",
+   "steps": [
+    {
+     "name": "person register",
+     "prefix": "PersonRegister"
+    },
+    {
+     "name": "request coc",
+     "prefix": "RequestCoc"
+    }
+   ],
+   "request": "coc penalty adjustment",
+   "single": "coc penalty adjustment",
+   "prefixes": [
+    "PersonRegister",
+    "RequestCoc"
+   ],
+   "note": "This is the default flow, with nothing in brackets.\n\nSteps in brackets run after Request COC and right before coc penalty adjustment, in the order written: coc penalty adjustment (submitted > details enquiry) sends Person Register → Request COC → Submitted → Details enquiry → Penalty adjustment. A db <query> runs where you write it. A paid step in the brackets gets a details enquiry right before it. See the COC builder entry for the steps you can use.\n\nSingle API sends only this request and needs the COC reference in Test Data."
+  },
+  {
    "name": "coc <status> (<step> > <step> > ...)",
    "family": "COC Reconciliation",
    "kind": "coc",

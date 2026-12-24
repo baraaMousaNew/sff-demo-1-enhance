@@ -64,6 +64,17 @@ NOTES = {
     "prior request multiple xmls": "Zips the request twice into one upload. Test Data the template doesn't use goes to "
                                    "the upload envelope, e.g. Body.UploadTransaction.fileName=...",
     "request coc": "Creates the COC that every other COC flow works on.",
+    "coc paid": "This is the default flow, with nothing in brackets. A coc details enquiry is added right before "
+                "the first paid step, and its PayablePenalty is sent as COCs[1].Payment.PaidAmount.\n\n"
+                "Steps in brackets run after Request COC and before the details enquiry, in the order written: "
+                "coc paid (submitted > approved) sends Person Register → Request COC → Submitted → Approved → "
+                "Details enquiry → Paid. A db <query> runs where you write it, so coc paid (approved > db shift "
+                "validity date) changes the date before the enquiry reads it.\n\n"
+                "Exceptions: if the last bracketed step is already a details enquiry, no second one is added. If a "
+                "paid step is in the brackets, the enquiry goes before that one, and the paid step under test gets "
+                "none (an enquiry on a paid COC answers -103) and pays the same amount: coc paid (submitted > "
+                "approved > paid) sends … → Approved → Details enquiry → Paid → Paid[2].\n\n"
+                "Single API sends only the paid request: give it the COC reference and PaidAmount in Test Data.",
     COC_BUILDER: "You build the chain in the name: the steps in brackets run in order after Request COC ('coc ' may be "
                  "left out). A coc details enquiry is inserted before the first paid step. Write a step with ! "
                  "(submitted!) to send it without stopping the chain if it fails. Single API sends only the request "
@@ -71,6 +82,12 @@ NOTES = {
 }
 MDM_SOAP_NOTE = ("Creates the payer and/or provider user over MDM first, then runs the SOAP flow logged in as them. "
                  "Single API creates no users.")
+COC_DEFAULT_NOTE = ("This is the default flow, with nothing in brackets.\n\n"
+                    "Steps in brackets run after Request COC and right before {name}, in the order written: "
+                    "{name} ({example}) sends Person Register → Request COC → {example_steps} → "
+                    "{short}. A db <query> runs where you write it. A paid step in the brackets gets a details "
+                    "enquiry right before it. See the COC builder entry for the steps you can use.\n\n"
+                    "Single API sends only this request and needs the COC reference in Test Data.")
 ASSERTION_NOTE = ("Runs only from the Assertion tab. The last line of the Precondition column names the transaction "
                   "to run first; the lines above it are that transaction's own Precondition.")
 ASSERTION_COPIES = {
@@ -118,6 +135,13 @@ def catalog():
         if name == "claim submission":
             flows.append(chain_entry(CLAIM_WITH_DATA, do_requests("claim submission (x=1)", None)))
     flows.append(chain_entry("request coc", coc_request("request coc", None)))
+    for name in COC_STEPS:      # each COC transaction's default flow, with nothing in brackets
+        entry = chain_entry(name, coc_request(name, None))
+        example = "submitted > rejected" if name == "coc submitted" else "submitted > details enquiry"
+        entry["note"] = entry["note"] or COC_DEFAULT_NOTE.format(
+            name=name, short=name[len("coc "):].capitalize(), example=example,
+            example_steps=" → ".join(part.strip().capitalize() for part in example.split(">")))
+        flows.append(entry)
     builder = chain_entry(COC_BUILDER, coc_request(COC_EXAMPLE, None), kind="coc")
     builder.update(example=COC_EXAMPLE, prefixes=["PersonRegister", "RequestCoc", "Coc<Step>"])
     flows.append(builder)

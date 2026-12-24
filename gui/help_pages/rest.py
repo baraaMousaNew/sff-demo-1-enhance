@@ -192,6 +192,28 @@ PAGE = {
                     ("coc paid (submitted > approved)", "A details enquiry is added before the paid step."),
                     ("coc details enquiry (submitted!)", "`!` sends a step without stopping the chain if it fails."),
                 ], label="Transaction type examples"),
+                table(("Transaction type, no brackets", "Full scenario sends (default flow)"), [
+                    ("request coc", "Person Register → Request COC (under test)"),
+                    ("coc paid", "Person Register → Request COC → Details enquiry → Paid (under test)"),
+                    ("coc <any other step>", "Person Register → Request COC → the step (under test), e.g. coc "
+                                             "approved, coc details enquiry, coc freeze"),
+                ], weights=(2, 5), code_cols=(0,)),
+                table(("With steps in brackets", "Full scenario sends"), [
+                    ("coc approved (submitted > returned incomplete)",
+                     "Person Register → Request COC → Submitted → Returned incomplete → Approved"),
+                    ("coc paid (submitted > approved)",
+                     "Person Register → Request COC → Submitted → Approved → Details enquiry → Paid"),
+                    ("coc paid (submitted > approved > details enquiry)",
+                     "… → Approved → Details enquiry → Paid (no second enquiry)"),
+                    ("coc paid (submitted > approved > paid)",
+                     "… → Approved → Details enquiry → Paid → Paid[2] (the second paid gets no enquiry)"),
+                    ("coc paid (approved > db shift validity date)",
+                     "… → Approved → DB shift validity date → Details enquiry → Paid"),
+                ], weights=(3, 4), code_cols=(0,)),
+                note("Steps in brackets always run after Request COC and before the request under test, in the "
+                     "order written. For a paid step the details enquiry stays right before it, after your steps. "
+                     "Single API sends only the request under test. Each COC transaction's flow and prefixes are on "
+                     "the Request flows page."),
                 steps([
                     ("Person Register and Request COC", "Always sent first in full scenario, with the default "
                                                         "templates. Shape the member with `PersonRegister.` "
