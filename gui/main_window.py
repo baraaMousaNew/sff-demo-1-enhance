@@ -13,6 +13,7 @@ from .e2e_flows_tab import E2EFlowsTab
 from .validator_tab import ValidatorTab
 from .curl_tab import CurlTab
 from .secrets_tab import SecretsTab
+from .variables_tab import VariablesTab
 
 from .theme import FONTS, COLORS
 
@@ -26,6 +27,7 @@ TABS = [
     ("XML Validator", "Validator"),
     ("cURL Runner", "cURL"),
     ("Database", "Database"),
+    ("Variables", "Variables"),
     ("Secrets", "Secrets"),
     ("Help & Documentation", "Help"),
 ]
@@ -115,5 +117,6 @@ class MainWindow:
         self.e2e_flows_tab = E2EFlowsTab(self.tabview.tab("E2E Flows"))
         self.validator_tab = ValidatorTab(self.tabview.tab("XML Validator"))
         self.curl_tab = CurlTab(self.tabview.tab("cURL Runner"))
+        self.variables_tab = VariablesTab(self.tabview.tab("Variables"))
         self.secrets_tab = SecretsTab(self.tabview.tab("Secrets"))
         self.help_tab = HelpTab(self.tabview.tab("Help & Documentation"))

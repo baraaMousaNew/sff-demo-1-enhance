@@ -32,6 +32,7 @@ from utils.azure_reporting import (
     get_all_ready_for_qa_bugs, match_bug_to_test_case, update_bug_for_qa_result,
 )
 from utils.excel_handler import ExcelHandler
+from utils.global_variables import GLOBALS_ENV, env_from_url_choice
 from utils.variable_processor import VariableProcessor
 from .theme import (FONTS, COLORS, c, button, card, card_title, section_label, muted,
                     page_header, tag_rows, style_text_widget)
@@ -627,6 +628,8 @@ class E2EFlowsTab:
         env["E2E_SHEET"]           = self.current_sheet or ""
         env["E2E_URL"]             = url if url is not None else self.url_var.get().strip()
         env["E2E_ENV_LABEL"]       = env_label
+        # {{GLOBAL.x}} uses this environment's own values (none known when the URL was typed by hand)
+        env[GLOBALS_ENV]           = env_from_url_choice(env_label, env["E2E_URL"], self._url_options)
         env["E2E_MAIN_XML_COL"]    = self.main_xml_col_var.get()
         env["E2E_TRANSACTION_COL"] = self.transaction_col_var.get()
         nested     = self.nested_xml_col_var.get()

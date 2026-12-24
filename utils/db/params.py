@@ -11,12 +11,15 @@
                                                     override (so {{CUSTOM.shift_date(PRE_TEMPLATE..., PARAM.days)}}
                                                     lets a row change only the days)
   {{DATE_ADD(-2, YYYY-MM-DD)}}                      a built-in function (DATE, DATETIME, DATE_ADD, ...)
+  {{GLOBAL.payer_code}}                             a global variable of the Variables tab (also as an argument:
+                                                    {{CUSTOM.shift_date(PRE_TEMPLATE..., GLOBAL.days)}})
 
 A value with no {{...}} is used as it is. Values are sent as text; the database converts them to the column's type.
 """
 import re
 
 from utils.asserter.error_text_processor import ErrorTextProcessor
+from utils.global_variables import GlobalNotSetError, expand_globals
 from utils.template_generator.common_variables import variable_pattern
 from utils.variable_processor import VariableProcessor
 
@@ -60,6 +63,10 @@ def resolve_params(values, variables=None, template_flow=None, where="DB query",
 def resolve_param(value, variables=None, template_flow=None, where="param", param=None):
     """The text a param's value gives, with every {{...}} replaced. param(name) gives {{PARAM.<name>}}."""
     value = "" if value is None else str(value)
+    try:
+        value = expand_globals(value)
+    except GlobalNotSetError as e:
+        raise DbParamError(f"{where}: {e}") from None
 
     def replace(match):
         return str(_evaluate(match.group(1).strip(), variables, template_flow, where, param))
@@ -93,7 +100,7 @@ def _reference(expression, variables, template_flow, where, param):
         except Exception as e:
             raise DbParamError(f"{where}: {e}") from None
     raise DbParamError(f"{where}: cannot read '{{{{{expression}}}}}'. Use VAR.<name>, PRE_TEMPLATE.<step>.<path>, "
-                       f"PARAM.<name>, CUSTOM.<function>(...) or a built-in function")
+                       f"PARAM.<name>, GLOBAL.<name>, CUSTOM.<function>(...) or a built-in function")
 
 
 def _custom(call, variables, template_flow, where, param):

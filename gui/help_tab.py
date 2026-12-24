@@ -13,12 +13,13 @@ from .request_flows_view import RequestFlowsView
 from .help_render import HelpPage
 from .help_functions_view import FunctionsView
 from .help_pages import (assertions, batch_vs_assertion, cicd, custom_report, db_queries, dependency,
-                         failure_reasons, qa_bugs, rest, test_data)
+                         failure_reasons, qa_bugs, rest, test_data, variables)
 
 # (id, title, hint, content), by group, in sidebar order. Content is a page dict, or "flows" / "functions".
 GROUPS = (
     ("Writing test cases", (
         ("testdata", "Test Data rules", "Change values in the request", test_data.PAGE),
+        ("variables", "Global variables", "Values many cases share", variables.PAGE),
         ("functions", "Custom functions", "Every {{CUSTOM...}} function", "functions"),
         ("flows", "Request flows", "Every transaction and its steps", "flows"),
         ("rest", "REST transactions", "JSON data and checks", rest.PAGE),

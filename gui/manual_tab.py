@@ -10,6 +10,7 @@ import customtkinter as ctk
 import pathlib
 from utils.api_client import APIClient
 from utils.xml_utils import format_xml
+from utils.global_variables import env_from_url_choice
 from utils.variable_processor import VariableProcessor
 from utils.error_validator import ErrorValidator
 from datetime import datetime
@@ -466,6 +467,7 @@ class ManualTab:
 
         self.variable_processor.set_batch_context()
         self.variable_processor.set_test_context(1)
+        self.variable_processor.globals_env = env_from_url_choice(self._env_var.get(), url, self._url_options)
         variables_definition = self.variables_text.get("1.0", "end").strip()
         mock_excel_data = {}
         if variables_definition:

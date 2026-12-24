@@ -6,12 +6,13 @@ import pathlib
 import re
 
 from gui.help_pages import (assertions, batch_vs_assertion, cicd, custom_report, db_queries, dependency,
-                            failure_reasons, qa_bugs, rest, test_data)
+                            failure_reasons, qa_bugs, rest, test_data, variables)
 from gui.help_pages.functions_catalog import FUNCTIONS, GROUPS
 from gui.help_tab import GROUPS as SIDEBAR
 
 PAGES = (rest.PAGE, test_data.PAGE, assertions.PAGE, batch_vs_assertion.PAGE, failure_reasons.PAGE, custom_report.PAGE,
-         qa_bugs.PAGE, cicd.PAGE, dependency.PAGE, db_queries.PAGE)
+         qa_bugs.PAGE, cicd.PAGE, dependency.PAGE, db_queries.PAGE,
+         variables.PAGE)
 PAGE_IDS = {page_id for _, pages in SIDEBAR for page_id, *_ in pages}
 BLOCK_TYPES = {"text", "cards", "table", "note", "steps", "pairs", "chips", "code", "choice", "link"}
 

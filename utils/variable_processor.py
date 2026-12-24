@@ -11,7 +11,11 @@ from datetime import datetime, timedelta
 import importlib.util
 import os
 
+from utils.global_variables import GlobalNotSetError, get_global, is_global_reference, resolve_expression
 from utils.template_generator.health_check.health_checker import HealthChecker
+
+# VAR(name).GLOBAL.x: declare a variable holding a global variable's value
+_VAR_GLOBAL = re.compile(r'^VAR\(([^)]+)\)\.GLOBAL\.([A-Za-z_][A-Za-z0-9_]*)$')
 
 
 class VariableProcessor:
@@ -25,6 +29,7 @@ class VariableProcessor:
         self.sequences = {}
         self.declared_variables = {}  # Store declared variables for reuse
         self.extracted_variables = {}  # Store values extracted from responses
+        self.globals_env = None  # environment for {{GLOBAL.x}}: None = the run's, '' = none (see global_variables)
         self.load_custom_functions()
 
     @property
@@ -456,6 +461,9 @@ class VariableProcessor:
             variable_expr = match.group(1).strip()
             try:
                 return str(self.evaluate_variable_manual(variable_expr))
+            except GlobalNotSetError as e:
+                print(f"Error processing variable '{variable_expr}': {e}")
+                return f"{{ERROR: {e}}}"
             except Exception as e:
                 print(f"Error processing variable '{variable_expr}': {e}")
                 return f"{{ERROR: {variable_expr}}}"
@@ -564,7 +572,11 @@ class VariableProcessor:
         for variable_expression in variable_expressions:
             if not variable_expression['tag_values']:
                 for variable in variable_expression['tag_functions']:
-                    if variable.startswith('VAR.'):
+                    variable, global_value, global_name = self._apply_globals(variable)
+                    if global_value is not None:
+                        variable_expression['tag_values'].append(global_value)
+                        variable_expression['tag_variables'].append(global_name)
+                    elif variable.startswith('VAR.'):
                         var_name = variable[4:]  # Remove 'VAR.'
                         variable_value = self.get_from_variables(variable_expressions, var_name)
                         variable_expression['tag_values'].append(variable_value)
@@ -602,6 +614,13 @@ class VariableProcessor:
             :param variable_expr:
             :param variable_expressions:
         """
+        # Handle GLOBAL.x / VAR(name).GLOBAL.x, and GLOBAL.x arguments of a function (raises GlobalNotSetError)
+        variable_expr, global_value, global_name = self._apply_globals(variable_expr)
+        if global_value is not None:
+            if global_name:
+                self.declared_variables[global_name] = global_value
+            return global_value
+
         # Handle VAR(name).CUSTOM.func() — evaluate function, store in declared_variables, return value
         var_custom_match = re.match(r'^VAR\(([^)]+)\)\.CUSTOM\.(.+)$', variable_expr)
         if var_custom_match:
@@ -645,6 +664,19 @@ class VariableProcessor:
         # Handle built-in functions
         return self.evaluate_builtin_function(variable_expr)
 
+
+    def _apply_globals(self, expression):
+        """(expression, value, var_name): a GLOBAL.x or VAR(name).GLOBAL.x expression gives its value (and the
+        variable to store it in, '' for none); any other comes back with its GLOBAL.x arguments filled and value None."""
+        if 'GLOBAL.' not in expression:
+            return expression, None, ''
+        stripped = expression.strip()
+        var_global = _VAR_GLOBAL.match(stripped)
+        if var_global:
+            return expression, get_global(var_global.group(2), self.globals_env), var_global.group(1).strip()
+        if is_global_reference(stripped):
+            return expression, get_global(stripped[len('GLOBAL.'):], self.globals_env), ''
+        return resolve_expression(expression, self.globals_env), None, ''
 
     def get_from_variables(self, variable_expressions, variable_name):
         for variable_expression in reversed(variable_expressions):

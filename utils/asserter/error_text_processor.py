@@ -3,6 +3,7 @@ import xml.etree.ElementTree as ET
 import json
 import re
 from utils.rest.response import json_path
+from utils.global_variables import expand_globals
 from utils.variable_processor import VariableProcessor
 
 class ErrorTextProcessor:
@@ -17,6 +18,7 @@ class ErrorTextProcessor:
         self.response_body = response_body
 
     def process_error_text(self):
+        self.error_text = expand_globals(self.error_text)   # {{GLOBAL.x}}, and GLOBAL.x as a function argument
         pattern = variable_pattern
         matches = re.findall(pattern, self.error_text)
         for match in matches:
