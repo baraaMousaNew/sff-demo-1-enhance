@@ -33,6 +33,7 @@ from datetime import datetime
 import shutil
 from .theme import FONTS, COLORS, c, button, btn_style, card, card_title, section_label, muted, page_header, Segmented, tag_rows, style_text_widget
 from .error_dialog import show_error_details
+from .quick_case_dialog import QuickCaseDialog
 
 
 class ToolTip:
@@ -106,6 +107,7 @@ class BatchTab:
         self.use_custom_disposition_flag = None
         self.custom_disposition_flag_value = None
 
+        self.quick_case = QuickCaseDialog(self)
         self.create_widgets()
 
     def create_widgets(self):
@@ -280,6 +282,8 @@ class BatchTab:
         self.tpa_entry = login_field("TPA", self.tpa_value)
         self.pharmacy_entry = login_field("Pharmacy", self.pharmacy_value)
         toggle_login_entry()
+        # The quick-case dialog shares this variable, so follow writes, not only clicks
+        self.use_specific_login.trace_add("write", lambda *_: toggle_login_entry())
 
         # Custom disposition flag
         df_inner = ctk.CTkFrame(ex, fg_color="transparent")
@@ -299,6 +303,7 @@ class BatchTab:
                                                    width=200, font=FONTS["main"])
         self.disposition_flag_entry.pack(side="left")
         toggle_disposition_entry()
+        self.use_custom_disposition_flag.trace_add("write", lambda *_: toggle_disposition_entry())
 
         # ── Preview ──────────────────────────────────────────────────────────
         pv = card(self.main_frame)
@@ -362,6 +367,10 @@ class BatchTab:
 
         self.run_btn = button(run, "Run tests…", self.show_execution_dialog, "primary", height=40)
         self.run_btn.pack(fill="x", padx=18, pady=(0, 8))
+        quick_btn = button(run, "Test a case…", self.quick_case.open, "secondary", height=34)
+        quick_btn.pack(fill="x", padx=18, pady=(0, 8))
+        ToolTip(quick_btn, "Type one case (transaction, precondition, test data, expected result)\n"
+                           "and run it right away, without editing a workbook")
         rrow = ctk.CTkFrame(run, fg_color="transparent")
         rrow.pack(fill="x", padx=18, pady=(0, 14))
         rrow.grid_columnconfigure((0, 1), weight=1, uniform="r")
@@ -2708,13 +2717,7 @@ class BatchTab:
         if self._custom_url_missing():
             return
 
-        mode = self.execution_mode.get()
-        sends_to_production = mode == ExecutionMode.SYSTEM1_BOTH_ENVS or (
-            mode in (ExecutionMode.SYSTEM1_ONLY, ExecutionMode.BOTH_SYSTEMS) and self.target_env.get() == "production")
-        if sends_to_production and not messagebox.askyesno(
-                "Production target",
-                "This run will send requests to the Production environment.\n\nContinue?",
-                icon="warning", default="no"):
+        if not self._confirm_production_target():
             return
 
         dialog = ctk.CTkToplevel(self.frame)
@@ -2999,6 +3002,23 @@ class BatchTab:
         button(button_frame, "Cancel", dialog.destroy, "secondary", width=100).pack(side="right", padx=(0, 8))
 
 
+    def _confirm_production_target(self):
+        """True unless the run targets Production and the user backs out."""
+        mode = self.execution_mode.get()
+        sends_to_production = mode == ExecutionMode.SYSTEM1_BOTH_ENVS or (
+            mode in (ExecutionMode.SYSTEM1_ONLY, ExecutionMode.BOTH_SYSTEMS) and self.target_env.get() == "production")
+        return not sends_to_production or messagebox.askyesno(
+            "Production target",
+            "This run will send requests to the Production environment.\n\nContinue?",
+            icon="warning", default="no")
+
+    def run_quick_case(self, file_path, sheet, case_id, on_done=None):
+        """Run the one case of a workbook written by the Test a case dialog. on_done(message) gets the outcome."""
+        self.generate_custom_report = False
+        self.custom_report_sheets = []
+        self.status_var.set(f"Running quick case {case_id}...")
+        self.run_allure_tests_only(file_path, sheet, on_done=on_done, quick=True)
+
     def execute_tests(self, sheets_to_test, specific_cases=None, specific_rule_ids=None):
         file_path = self.file_path_var.get()
 
@@ -3082,7 +3102,8 @@ class BatchTab:
         else:
             messagebox.showerror("Error", f"Missing columns: {message}")
 
-    def run_allure_tests_only(self, file_path, sheets_to_test, specific_cases=None, specific_rule_ids=None):
+    def run_allure_tests_only(self, file_path, sheets_to_test, specific_cases=None, specific_rule_ids=None,
+                              on_done=None, quick=False):
         try:
             os.environ[EnvVar.SOAP_EXCEL_FILE] = file_path
             os.environ[EnvVar.EXCEL_FILE_TEST_SHEETS] = sheets_to_test
@@ -3205,13 +3226,27 @@ class BatchTab:
                     else:
                         self.status_var.set(f"Tests completed with issues (exit code: {result_code})")
 
-                    self._show_run_summary_dialog(allure_dir)
+                    if quick:
+                        # The Test a case window reports the outcome itself; a message box per rerun is noise
+                        counts = self._count_results(allure_dir)
+                        if sum(counts.values()):
+                            outcome = ", ".join(f"{n} {k}" for k, n in counts.items() if n)
+                            message = f"Finished: {outcome}."
+                        else:
+                            message = f"No result was recorded (exit code {result_code}): see the pytest output."
+                        self.status_var.set(f"Quick case {message[0].lower()}{message[1:]}")
+                        if on_done:
+                            on_done(message, bool(sum(counts.values())))
+                    else:
+                        self._show_run_summary_dialog(allure_dir)
                     self.show_pytest_output(stdout, stderr)
                 except Exception as e:
                     on_error(e)
 
             def on_error(e):
                 self.status_var.set(f"Failed to run Allure tests: {str(e)}")
+                if on_done:
+                    on_done(f"Failed to run: {e}", False)
                 messagebox.showerror("Execution Error", str(e), parent=self._main_window())
 
             def run_pytest():
@@ -3229,6 +3264,7 @@ class BatchTab:
                     self.current_process = None
                     self.testing_active = False
 
+            self.testing_active = True
             thread = threading.Thread(target=run_pytest)
             thread.daemon = True
             thread.start()
@@ -3274,7 +3310,8 @@ class BatchTab:
 
         button(output_window, "Close", output_window.destroy, "secondary", width=100).pack(anchor="e", padx=16, pady=(0, 14))
 
-    def _show_run_summary_dialog(self, allure_dir):
+    @staticmethod
+    def _count_results(allure_dir):
         counts = {"passed": 0, "failed": 0, "broken": 0, "skipped": 0}
         for file in Path(allure_dir).glob("*-result.json"):
             try:
@@ -3285,7 +3322,10 @@ class BatchTab:
                     counts[status] += 1
             except (json.JSONDecodeError, OSError):
                 continue
+        return counts
 
+    def _show_run_summary_dialog(self, allure_dir):
+        counts = self._count_results(allure_dir)
         total = sum(counts.values())
         if total == 0:
             return

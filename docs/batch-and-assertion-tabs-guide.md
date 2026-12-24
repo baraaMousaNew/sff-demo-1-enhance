@@ -67,6 +67,18 @@
 3. Click **Start** in the scope dialog to begin execution. The progress bar and status label update in real time.
 4. Click **Stop** at any time to terminate the run cleanly.
 
+### 3a. Test a Single Case (no workbook)
+
+Use **Test a case…** in the Run panel while you are building a case, to run it without editing, downloading and copying a workbook each time.
+
+1. Fill in **Transaction Type** and **Expected Result** (required). The hint under Transaction Type lists the Precondition prefixes that flow accepts.
+2. Fill in **Precondition** and **Test Data** as you would in the sheet. Leave them empty if the flow needs none.
+3. Optional: **Rule ID** and **Error Text** (a Fail / Warning row is found by its Rule ID), and more columns under **More fields**. A blank TC ID becomes `QC-<time>`.
+4. Pick the system, environments, sequence, assertions, specific user logins and custom disposition flag. These settings are the Batch tab's own, so changing them in either place changes both. Step delay and comparison options are taken from the Batch tab.
+5. Click **Run case**. The outcome shows at the bottom of the window. With **Open report when done** checked, the Allure report opens.
+
+The window stays open and keeps what you typed, so you can change the case and run it again. **Fill from preview row** copies the row selected in the preview, so you can change an existing case and rerun it. The case is written to a temporary one-row workbook and runs through the same path as a sheet. Each run replaces the previous results in `allure-results`.
+
 ### 4. Create a Template
 
 Click **Create Template** to generate a blank Excel template for the selected transaction type. Use this as a starting point for building new test cases.
