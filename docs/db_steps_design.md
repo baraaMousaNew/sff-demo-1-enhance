@@ -48,6 +48,7 @@ WHERE  COCReferenceNumber = :coc_ref
 | `:<name>` | Sent as a bound `?` parameter. The value is never pasted into the SQL, so quotes, dates and injected SQL can't break the statement. |
 | `-- expect_rows <n>` | `1`, `0`, `>=1`, `>0`, `<=5`, `<3`, `any`. It counts rows changed (UPDATE, INSERT, DELETE) or returned (SELECT). Default `>=1`: a query that matches nothing fails instead of passing silently. |
 | other `--` lines | Comments. |
+| `;` | Ends a statement. A file can hold several statements that make one change together. They run in order in one transaction, `expect_rows` checks each, and a failure or a wrong row count commits none of them. The response is the last statement's result, with all of them in `statements`. |
 
 When the files are loaded, it is an error to have a placeholder with no param, a param the SQL doesn't use, a
 misspelt directive, a bad `expect_rows`, a `PARAM.` reference to no param, params that read each other in a loop, or two
@@ -79,7 +80,7 @@ can convert it (`CAST(:x AS DATE)`). A pure shift can also be done in SQL alone:
 | Label | Holds |
 |---|---|
 | `Db<Query>` | `{"sql": ..., "params": {name: value}}`, the query as run |
-| `Db<Query>Response` | `{"row_count": n, "columns": [...], "rows": [{column: value}], "error"?: ...}` |
+| `Db<Query>Response` | `{"row_count": n, "columns": [...], "rows": [{column: value}], "error"?: ..., "statements"?: [...]}` (`statements` only for a file with several) |
 
 Later params and Objective lines read them with `PRE_TEMPLATE`, e.g. `{{PRE_TEMPLATE.DbFindActionResponse.rows[1].ID}}`.
 The Allure step `Run DB query: <name>` has three attachments:

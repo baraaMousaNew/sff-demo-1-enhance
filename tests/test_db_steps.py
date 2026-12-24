@@ -31,6 +31,18 @@ NEEDS_DAYS = """-- param coc_ref = {{VAR.coc_ref}}
 -- param days =
 UPDATE COC.Action SET ActionDate = DATEADD(dd, -:days, ActionDate) WHERE COCReferenceNumber = :coc_ref
 """
+SHIFT_TWO_TABLES = """-- Moves the COC and its details back by :days.
+-- param coc_ref = {{VAR.coc_ref}}
+-- param days    = -30
+-- expect_rows 1
+UPDATE COC.Main
+SET    ValidityDate = DATEADD(dd, :days, ValidityDate),
+       Note = 'a; b'               -- a ';' in quotes or a comment; ends nothing
+WHERE  ReferenceNumber = :coc_ref;
+
+/* the details; second */
+UPDATE COC.Details SET PolicyExpiryDate = DATEADD(dd, :days, PolicyExpiryDate) WHERE ReferenceNumber = :coc_ref;
+"""
 SHIFT_BY_DAYS = """-- param coc_ref       = {{VAR.coc_ref}}
 -- param days          = -2
 -- param validity_date = {{CUSTOM.shift_date(PRE_TEMPLATE.CocDetailsEnquiryResponse.COCResults[1].ValidityDate, PARAM.days)}}
@@ -59,6 +71,19 @@ class FakeDb:
             return {"columns": list(self.rows[0]), "rows": self.rows, "row_count": len(self.rows)}
         return {"columns": [], "rows": [], "row_count": self.row_count}
 
+    def run_all(self, statements, check=None):
+        results = []
+        try:
+            for number, (sql, params) in enumerate(statements, 1):
+                result = self.run(sql, params)
+                if check:
+                    check(number, result)
+                results.append(result)
+        except Exception:
+            self.rolled_back = True
+            raise
+        return results
+
     def disconnect(self):
         pass
 
@@ -72,6 +97,7 @@ def queries(tmp_path, monkeypatch):
     (tmp_path / "find_action.sql").write_text(FIND_ACTION, encoding="utf-8")
     (tmp_path / "needs_days.sql").write_text(NEEDS_DAYS, encoding="utf-8")
     (tmp_path / "shift_by_days.sql").write_text(SHIFT_BY_DAYS, encoding="utf-8")
+    (tmp_path / "shift_two_tables.sql").write_text(SHIFT_TWO_TABLES, encoding="utf-8")
     monkeypatch.setattr(sql_templates_module, "_templates", load_sql_templates(tmp_path))
     for name in ("IRIS_DB_HOST", "IRIS_DB_PORT", "IRIS_DB_NAMESPACE", "IRIS_DB_USER", "IRIS_DB_PASSWORD",
                  "IRIS_JDBC_JAR"):
@@ -307,6 +333,34 @@ def test_db_steps_are_chain_steps():
     assert [s.prefix for s in steps][-2:] == ["DbShiftValidityDate", "CocDetailsEnquiry"]
 
 
+# ── Several statements in one file ──────────────────────────────────────────────────────────────────────────────────
+
+def test_a_file_can_hold_several_statements(tmp_path):
+    template = load_sql_templates(tmp_path)["shift two tables"]
+    assert [names for _, names in template.statements] == [("days", "coc_ref"), ("days", "coc_ref")]
+    first, second = (sql for sql, _ in template.statements)
+    assert first.startswith("UPDATE COC.Main") and "'a; b'" in first and first.endswith("ReferenceNumber = ?")
+    assert second.startswith("/* the details; second */") and second.endswith("ReferenceNumber = ?")
+    assert template.description == "Moves the COC and its details back by :days."
+
+
+def test_several_statements_run_together(monkeypatch):
+    db = use_db(FakeDb(row_count=1))
+    mapper, *_ = run("coc details enquiry (submitted > db shift two tables)", monkeypatch)
+    assert [("COC.Details" in sql, params) for sql, params in db.calls] == [(False, ["-30", COC_REF]),
+                                                                            (True, ["-30", COC_REF])]
+    response = flow_value(mapper, "DbShiftTwoTablesResponse")
+    assert response["row_count"] == 1 and [s["row_count"] for s in response["statements"]] == [1, 1]
+
+
+def test_a_statement_with_the_wrong_row_count_rolls_back_all(monkeypatch):
+    db = use_db(FakeDb(row_count=0))
+    with pytest.raises(AssertionError, match=r"\(statement 1 of 2\) affected or returned 0 row\(s\); expected 1.*"
+                                             r"Nothing was committed"):
+        run("coc details enquiry (submitted > db shift two tables)", monkeypatch)
+    assert len(db.calls) == 1 and db.rolled_back
+
+
 # ── PARAM: a param that reads another ───────────────────────────────────────────────────────────────────────────────
 
 def test_a_param_used_only_by_another_param_is_used(tmp_path):
@@ -359,7 +413,7 @@ def test_the_help_page_lists_every_query_file(tmp_path, monkeypatch):
     rows, problem = db_queries.query_rows()
     assert problem is None
     assert [row[0] for row in rows] == ["db find action", "db needs days", "db shift by days",
-                                        "db shift validity date"]
+                                        "db shift two tables", "db shift validity date"]
     needs_days = rows[1]
     assert needs_days[2] == "coc_ref = {{VAR.coc_ref}}\ndays = (the test case gives it)" and needs_days[3] == ">=1"
     (tmp_path / "broken.sql").write_text("UPDATE t SET a = :a", encoding="utf-8")

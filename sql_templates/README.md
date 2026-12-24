@@ -1,6 +1,6 @@
 # sql_templates
 
-One DB query per `.sql` file. Subfolders are only for grouping (`coc/`), but file names must be unique across all of
+One DB query per `.sql` file (a query can be several statements, see below). Subfolders are only for grouping (`coc/`), but file names must be unique across all of
 them. A COC test case runs a query as a bracketed step `db <file name>`, with spaces or underscores:
 
 ```
@@ -36,6 +36,10 @@ WHERE  COCReferenceNumber = :coc_ref
   can't break the statement.
 - `-- expect_rows` takes `1`, `0`, `>=1`, `>0`, `<=5`, `<3` or `any`. It counts the rows changed (UPDATE, INSERT,
   DELETE) or returned (SELECT). The default is `>=1`, so a query that matches nothing fails the step.
+- A file can hold several statements that make one change together, each ended by `;`. They run in order in one
+  transaction, and `expect_rows` checks each statement. If one fails or changes the wrong number of rows, none of
+  them is committed. `Db<Query>Response` is then the last statement's result, with every statement's result in
+  `statements`.
 - A test case overrides a param in its Precondition: `DbShiftValidityDate.validity_date=2026-01-01`. The prefix is
   `Db` followed by the query name in CamelCase.
 - A step's result is recorded as `Db<Query>Response` = `{"row_count": n, "columns": [...], "rows": [{...}]}`. A later

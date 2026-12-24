@@ -16,6 +16,8 @@ A file holds its params and its expected row count in '--' lines, then the SQL:
   Every placeholder needs a param, and every param must be used: in the SQL, or by another param ({{PARAM.<name>}}).
 - '-- expect_rows <n>' checks the rows the statement changed (UPDATE, INSERT, DELETE) or returned (SELECT):
   1, 0, >=1, >0, <=5, <3 or any. Default: >=1, so a query that matched nothing fails the step.
+- A file can hold several statements, each ended by ';'. They run in order in one transaction, and expect_rows
+  checks each of them: if one fails or changes the wrong number of rows, none of them is committed.
 - Any other '--' line is a comment; together they are the query's description (shown on the Help tab).
 """
 import operator
@@ -45,11 +47,12 @@ class SqlTemplateError(Exception):
 class SqlTemplate:
     name: str                       # 'shift validity date'
     path: str
-    sql: str                        # the statement sent: ':name' replaced by '?'
+    sql: str                        # the statements sent, ';'-separated: ':name' replaced by '?'
     placeholders: Tuple[str, ...]   # the param of each '?', in order (a name can repeat)
     params: Dict[str, str]          # name -> default value (an expression), in file order
     expect_rows: str = DEFAULT_EXPECT_ROWS
     description: str = ""          # its plain '--' comment lines
+    statements: Tuple[Tuple[str, Tuple[str, ...]], ...] = ()   # each statement: (sql with '?', its params in order)
 
     @property
     def prefix(self):
@@ -132,6 +135,26 @@ def bind_placeholders(sql):
     return "".join(out), tuple(names)
 
 
+def split_statements(sql):
+    """The statements of the SQL, split at each ';' outside quotes and comments, without empty ones."""
+    statements, current = [], []
+    for is_code, text in _segments(sql):
+        if not is_code:
+            current.append(text)
+            continue
+        pieces = text.split(";")
+        current.append(pieces[0])
+        for piece in pieces[1:]:
+            statements.append("".join(current))
+            current = [piece]
+    statements.append("".join(current))
+    return [statement.strip() for statement in statements if _has_code(statement)]
+
+
+def _has_code(sql):
+    return any(is_code and text.strip() for is_code, text in _segments(sql))
+
+
 def sql_literal(value):
     """A value as an SQL literal: NULL, or quoted text with any ' doubled. Values are bound as text, so they are
     shown as text."""
@@ -181,9 +204,11 @@ def parse_sql_template(text, path="<text>", name=None) -> SqlTemplate:
                 comments.append(stripped[2:].strip())     # comments above the SQL, not inside it
         else:
             body.append(line)
-    sql, placeholders = bind_placeholders("\n".join(body).strip().rstrip(";").strip())
-    if not sql:
+    statements = tuple(bind_placeholders(statement) for statement in split_statements("\n".join(body)))
+    if not statements:
         raise SqlTemplateError(f"{path}: no SQL statement")
+    sql = ";\n\n".join(statement for statement, _ in statements)
+    placeholders = tuple(name for _, names in statements for name in names)
     declared = {k.lower(): k for k in params}
     missing = sorted({p for p in placeholders if p.lower() not in declared})
     if missing:
@@ -203,7 +228,8 @@ def parse_sql_template(text, path="<text>", name=None) -> SqlTemplate:
     if cycle:
         raise SqlTemplateError(f"{path}: params read each other in a loop: {' -> '.join(cycle)}")
     placeholders = tuple(declared[p.lower()] for p in placeholders)
-    return SqlTemplate(name, str(path), sql, placeholders, params, expect_rows, " ".join(comments))
+    statements = tuple((statement, tuple(declared[n.lower()] for n in names)) for statement, names in statements)
+    return SqlTemplate(name, str(path), sql, placeholders, params, expect_rows, " ".join(comments), statements)
 
 
 def param_references(value):

@@ -128,6 +128,9 @@ PAGE = {
                     ("-- expect_rows 1", "The rows the statement must change (UPDATE, INSERT, DELETE) or return "
                                          "(SELECT): `1`, `0`, `>=1`, `>0`, `<=5`, `<3` or `any`. Default `>=1`, so "
                                          "a query that matches nothing fails the step instead of passing."),
+                    (";", "Ends a statement. A file can hold several statements that make one change together. "
+                          "They run in order in one transaction and `expect_rows` checks each: if one fails or "
+                          "changes the wrong number of rows, none of them is committed."),
                     ("-- any other text", "A comment. The comments above the SQL are the query's description in "
                                           "the list above."),
                 ], weights=(3, 6)),

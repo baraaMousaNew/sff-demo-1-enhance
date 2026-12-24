@@ -216,6 +216,44 @@ class IrisDBClient:
             if cursor:
                 cursor.close()
 
+    def run_all(self, statements, check=None):
+        """Execute statements [(sql, params), ...] in order, in one transaction. Returns a result per statement, as
+        run() gives it. check(number, result), if given, is called after each statement (number counts from 1) and
+        may raise; on any error nothing is committed and the error is raised."""
+        self._require_connection()
+        jconn = getattr(self.connection, "jconn", None)      # the JDBC connection under jaydebeapi
+        auto_commit = bool(jconn is not None and jconn.getAutoCommit())
+        if auto_commit:
+            jconn.setAutoCommit(False)
+        results = []
+        try:
+            for number, (sql, params) in enumerate(statements, 1):
+                cursor = self.connection.cursor()
+                try:
+                    cursor.execute(sql, list(params or []))
+                    if cursor.description:
+                        columns = [desc[0] for desc in cursor.description]
+                        rows = [dict(zip(columns, row)) for row in cursor.fetchall()]
+                        result = {"columns": columns, "rows": rows, "row_count": len(rows)}
+                    else:
+                        result = {"columns": [], "rows": [], "row_count": cursor.rowcount}
+                finally:
+                    cursor.close()
+                if check:
+                    check(number, result)
+                results.append(result)
+            self.connection.commit()
+            return results
+        except Exception:
+            try:
+                self.connection.rollback()
+            except Exception:
+                pass
+            raise
+        finally:
+            if auto_commit:
+                jconn.setAutoCommit(True)
+
     def get_schemas_and_tables(self) -> dict:
         """
         Return a dict mapping each schema name to a sorted list of table names.

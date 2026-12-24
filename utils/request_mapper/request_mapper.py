@@ -232,6 +232,13 @@ def _plain(value):
     return value if value is None or isinstance(value, (str, int, float, bool)) else str(value)
 
 
+def _db_result(result):
+    """A statement's result as Db<Query>Response records it."""
+    return {"row_count": result["row_count"], "columns": list(result.get("columns") or []),
+            "rows": [{k: _plain(v) for k, v in row.items()} for row in result["rows"]],
+            **({"error": result["error"]} if "error" in result else {})}
+
+
 def _soap(name: RequestsName, prefix: RequestPrefix, sender, title):
     return Step(name.value, prefix.value if prefix else None, sender, title=title)
 
@@ -347,30 +354,39 @@ class ChainMapper(AbstractRequestMapper):
                 variables, self.template_flow, where=f"DB query '{template.name}'",
                 missing=lambda name: f"DB query '{template.name}' needs param '{name}': its file gives no value, "
                                      f"so give it in the Precondition: {step.prefix}.{name}=<value>")
-            values = [params[name] for name in template.placeholders]
+            statements = [(sql, [params[name] for name in names]) for sql, names in template.statements]
             allure.attach(f"-- {template.path} on {describe_connection()}\n{template.sql}\n\n" +
                           "\n".join(f"{name} = {value!r}" for name, value in params.items()),
                           name="SQL", attachment_type=allure.attachment_type.TEXT)
+            ready = ";\n\n".join(inline_values(sql, values) for sql, values in statements)
             allure.attach(f"-- To read or to run on the Database tab. The run sent these values as bound "
-                          f"parameters, as text.\n{inline_values(template.sql, values)}",
+                          f"parameters, as text.\n{ready}",
                           name="SQL (ready to run)", attachment_type=allure.attachment_type.TEXT)
             self._record_template(step.prefix, {"sql": template.sql, "params": dict(params)})
+
+            def check_rows(number, result):
+                if not template.rows_ok(result["row_count"]):
+                    which = f" (statement {number} of {len(statements)})" if len(statements) > 1 else ""
+                    raise AssertionError(f"DB query '{template.name}'{which} affected or returned "
+                                         f"{result['row_count']} row(s); expected {template.expect_rows} "
+                                         f"({template.path}). Nothing was committed. Params: {params}")
+
             client = db_client()     # no connection stops the chain, also for a step that may fail
             try:
-                result = client.run(template.sql, values)
+                results = client.run_all(statements, check=None if step.may_fail else check_rows)
+            except AssertionError:
+                raise
             except Exception as e:
                 if not step.may_fail:
                     raise Exception(f"DB query '{template.name}' failed: {e}") from e
-                result = {"columns": [], "rows": [], "row_count": 0, "error": str(e)}
-            result = {"row_count": result["row_count"], "columns": list(result.get("columns") or []),
-                      "rows": [{k: _plain(v) for k, v in row.items()} for row in result["rows"]],
-                      **({"error": result["error"]} if "error" in result else {})}
+                results = [{"columns": [], "rows": [], "row_count": 0, "error": str(e)}]
+            results = [_db_result(result) for result in results]
+            result = dict(results[-1])          # the last statement's result, so a final SELECT feeds later steps
+            if len(template.statements) > 1:
+                result["statements"] = results
             self._record_template(f"{step.prefix}Response", result)
             allure.attach(json.dumps(result, indent=2, ensure_ascii=False, default=str), name="DB result",
                           attachment_type=allure.attachment_type.JSON)
-            if not step.may_fail and not template.rows_ok(result["row_count"]):
-                raise AssertionError(f"DB query '{template.name}' affected or returned {result['row_count']} row(s); "
-                                     f"expected {template.expect_rows} ({template.path}). Params: {params}")
 
     def _sender(self, template, live_data, variant=None):
         if not variant:
