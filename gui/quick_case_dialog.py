@@ -98,7 +98,8 @@ class QuickCaseDialog:
         self._refresh_setting_states()
         # The Batch tab can change the mode while this window is open
         for var in (self.tab.execution_mode, self.tab.new_target_env,
-                    self.tab.use_specific_login, self.tab.use_custom_disposition_flag):
+                    self.tab.use_specific_login, self.tab.use_custom_disposition_flag,
+                    self.tab.execution_sequence):
             self._traces.append((var, var.trace_add("write", lambda *_: self._refresh_setting_states())))
 
     def close(self):
@@ -274,6 +275,13 @@ class QuickCaseDialog:
         self.seq_seg = Segmented(r, tab.execution_sequence, [("single_api", "Single API"),
                                                              ("full_scenario", "Full scenario")])
         self.seq_seg.pack(side="left")
+        # Bound to the Batch tab's own variable, so both show the same delay
+        self.delay_label = ctk.CTkLabel(r, text="Delay between steps", font=FONTS["main"])
+        self.delay_label.pack(side="left", padx=(24, 8))
+        self.delay_entry = ctk.CTkEntry(r, textvariable=tab.step_delay_var, width=52, font=FONTS["main"])
+        self.delay_entry.pack(side="left")
+        self.delay_unit = ctk.CTkLabel(r, text="sec", font=FONTS["main"])
+        self.delay_unit.pack(side="left", padx=(6, 0))
 
         r = row("Assert")
         for text, var in (("Error text", tab.assert_error_text), ("Object / element", tab.assert_object_element),
@@ -302,7 +310,7 @@ class QuickCaseDialog:
         self.flag_entry.pack(side="left", padx=(10, 0))
 
         section_label(box, "From the Batch tab").pack(fill="x", padx=18, pady=(4, 0))
-        muted(box, "Step delay and comparison options are taken from the Batch tab as they are set there.",
+        muted(box, "Comparison options are taken from the Batch tab as they are set there.",
               wraplength=780).pack(anchor="w", padx=18, pady=(0, 14))
 
     # ── behaviour ────────────────────────────────────────────────────────────
@@ -322,6 +330,11 @@ class QuickCaseDialog:
             entry.configure(state="normal" if logins else "disabled",
                             text_color=COLORS["text"] if logins else COLORS["text_faint"])
         self.flag_entry.configure(state="normal" if self.tab.use_custom_disposition_flag.get() else "disabled")
+        # Step delay only applies between the steps of a full scenario chain
+        full = self.tab.execution_sequence.get() == "full_scenario"
+        self.delay_entry.configure(state="normal" if full else "disabled")
+        for label in (self.delay_label, self.delay_unit):
+            label.configure(text_color=COLORS["text"] if full else COLORS["text_faint"])
 
     def _filter_types(self, event=None):
         if event is not None and event.keysym in ("Up", "Down", "Return", "KP_Enter", "Escape", "Tab",
@@ -448,6 +461,14 @@ class QuickCaseDialog:
         except ValueError as error:
             messagebox.showwarning("Missing fields", str(error), parent=self.window)
             return
+        if tab.execution_sequence.get() == "full_scenario":
+            try:
+                if float(tab.step_delay_var.get() or "0") < 0:
+                    raise ValueError
+            except ValueError:
+                messagebox.showwarning("Delay between steps", "Enter the delay as seconds: 0 or more (e.g. 5 or 2.5).",
+                                       parent=self.window)
+                return
         if tab.use_custom_disposition_flag.get() and not tab.custom_disposition_flag_value.get().strip():
             messagebox.showwarning("Missing flag", "Custom disposition flag is on but no flag value is entered.",
                                    parent=self.window)
