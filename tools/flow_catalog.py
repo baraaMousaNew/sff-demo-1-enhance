@@ -74,10 +74,14 @@ NOTES = {
                 "paid step is in the brackets, the enquiry goes before that one, and the paid step under test gets "
                 "none (an enquiry on a paid COC answers -103) and pays the same amount: coc paid (submitted > "
                 "approved > paid) sends … → Approved → Details enquiry → Paid → Paid[2].\n\n"
+                "To leave a step out, write Chain.Skip=<label> in Test Data, e.g. Chain.Skip=CocDetailsEnquiry: "
+                "paid then sends the PaidAmount of the last enquiry that ran, or the template's.\n\n"
                 "Single API sends only the paid request: give it the COC reference and PaidAmount in Test Data.",
     COC_BUILDER: "You build the chain in the name: the steps in brackets run in order after Request COC ('coc ' may be "
                  "left out). A coc details enquiry is inserted before the first paid step. Write a step with ! "
-                 "(submitted!) to send it without stopping the chain if it fails. Single API sends only the request "
+                 "(submitted!) to send it without stopping the chain if it fails. Chain.Skip=<label> in Test Data "
+                 "leaves a step out (Chain.Skip=CocDetailsEnquiry[2]); the other steps keep their labels. "
+                 "Single API sends only the request "
                  "under test and needs the COC reference in Test Data.",
 }
 MDM_SOAP_NOTE = ("Creates the payer and/or provider user over MDM first, then runs the SOAP flow logged in as them. "

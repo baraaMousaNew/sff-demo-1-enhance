@@ -223,7 +223,8 @@ PAGE = {
                     ("Details enquiry before the first paid step", "Every paid step pays the last enquiry's "
                                                                     "PayablePenalty. A second paid step gets no "
                                                                     "enquiry, since an enquiry on a paid COC "
-                                                                    "fails."),
+                                                                    "fails. Leave it out with "
+                                                                    "`Chain.Skip=CocDetailsEnquiry`."),
                     ("The request under test", "Checked against the Objective."),
                 ]),
                 cards([
@@ -269,6 +270,10 @@ PAGE = {
                     ("Rest.RawBody=<text>", "Sends the text as the body, exactly as written (no `;` in it)."),
                     *variant_rows(),
                 ], weights=(2, 4)),
+                text("On any chain, SOAP or REST, `Chain.Skip=<label>, <label>` leaves those steps out, named as "
+                     "the Precondition names them (`PersonRegister`, `CocDetailsEnquiry[3]`). The other steps keep "
+                     "their labels, so `CocDetailsEnquiry[2]` stays `[2]` when the first enquiry is skipped. A "
+                     "variable the skipped step would set must then come from Test Data."),
                 text("Each service's variants and their descriptions come from its "
                      "`resources/rest/<service>.json`, so this list is always current."),
             ],

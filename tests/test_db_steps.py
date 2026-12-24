@@ -456,3 +456,35 @@ def test_the_built_app_lists_the_queries_beside_the_exe(tmp_path, monkeypatch):
     monkeypatch.setattr(db_queries.sys, "executable", str(tmp_path / "SFF-Demo.exe"))
     assert db_queries.queries_folder() == (tmp_path / "sql_templates").resolve()
     assert [row[0] for row in db_queries.query_rows()[0]] == ["db added on server"]
+
+
+def test_skip_the_automatic_enquiry_after_a_db_step(monkeypatch):
+    use_db(FakeDb())
+    enquiries = []
+
+    def reply(sender):
+        if sender.path.endswith("details-enquiry"):
+            enquiries.append(sender)
+            body = enquiry()
+            body["COCResults"][0]["PayablePenalty"] = 100 * len(enquiries)
+            return response(200, body)
+        return response(200, enquiry())
+
+    mapper, _, body, _ = run("coc paid (details enquiry > submitted > db shift validity date > details enquiry > "
+                             "approved > db shift validity date)", monkeypatch, rest_reply=reply,
+                             live_data="Chain.Skip=CocDetailsEnquiry[3]")
+    requests = [label for label in all_labels(mapper) if not label.split("[")[0].endswith("Response")]
+    assert requests == ["PersonRegister", "RequestCoc", "CocDetailsEnquiry", "CocSubmitted", "DbShiftValidityDate",
+                        "CocDetailsEnquiry[2]", "CocApproved", "DbShiftValidityDate[2]", "CocPaid"]
+    assert len(enquiries) == 2
+    assert body["COCs"][0]["Payment"]["PaidAmount"] == 200     # the last enquiry that ran: before the second shift
+
+
+def test_a_skipped_db_step_runs_no_query_and_keeps_the_numbering(monkeypatch):
+    db = use_db(FakeDb())
+    mapper, *_ = run("coc details enquiry (details enquiry > db needs days > db needs days)", monkeypatch,
+                     rest_reply=enquiry_reply(), preconditions="DbNeedsDays[2].days=2",
+                     live_data="Chain.Skip=DbNeedsDays")
+    assert [params for _, params in db.calls] == [["2", COC_REF]]
+    assert "DbNeedsDays[2]" in all_labels(mapper) and "DbNeedsDaysResponse[2]" in all_labels(mapper)
+    assert "DbNeedsDays" not in all_labels(mapper)

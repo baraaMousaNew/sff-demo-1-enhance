@@ -358,3 +358,70 @@ def test_single_api_accepts_entries_for_steps_of_the_chain(monkeypatch):
     assert len(sent) == 1
     with pytest.raises(Exception, match="Unconsumed precondition entries"):
         run("coc approved (submitted)", monkeypatch, sequence="single_api", preconditions="CocRejected.x=1")
+
+
+# --- Test Data option: Chain.Skip -----------------------------------------------------------------------------------
+def all_labels(mapper):
+    return [label for label, _ in mapper.template_flow]
+
+
+def test_skip_the_automatic_enquiry(monkeypatch):
+    _, sent, body, template_flow = run("coc paid (submitted > approved)", monkeypatch,
+                                       live_data="Chain.Skip=CocDetailsEnquiry")
+    assert labels(template_flow) == ["PersonRegister", "RequestCoc", "CocSubmitted", "CocApproved", "CocPaid"]
+    assert "/accela/coc/details-enquiry" not in [s.path for s in sent[2:]]
+    assert body["COCs"][0]["Payment"]["PaidAmount"] == 0.0         # the template's amount: no enquiry read one
+
+
+def test_skipped_steps_keep_the_numbering_of_the_others(monkeypatch):
+    mapper, _, _, template_flow = run(
+        "coc approved (details enquiry > submitted > details enquiry)", monkeypatch,
+        preconditions="CocDetailsEnquiry[2].References[1].ReferenceType=COC",
+        live_data="chain.skip = cocdetailsenquiry[1]")
+    assert labels(template_flow) == ["PersonRegister", "RequestCoc", "CocSubmitted", "CocDetailsEnquiry[2]",
+                                     "CocApproved"]
+    assert "CocDetailsEnquiryResponse[2]" in all_labels(mapper)
+    assert "CocDetailsEnquiryResponse" not in all_labels(mapper)
+
+
+def test_skip_several_steps_and_the_request_under_test_keeps_its_label(monkeypatch):
+    _, _, _, template_flow = run("coc paid (submitted > paid > resubmitted)", monkeypatch,
+                                 live_data="Chain.Skip=CocSubmitted, CocPaid")
+    assert labels(template_flow) == ["PersonRegister", "RequestCoc", "CocDetailsEnquiry", "CocResubmitted",
+                                     "CocPaid[2]"]
+
+
+def test_skip_is_refused_for_a_label_that_is_no_step(monkeypatch):
+    with pytest.raises(Exception, match=r"'CocDetailsEnquiry\[2\]' is no step of this chain. Its steps: "
+                                        r"PersonRegister, RequestCoc, CocSubmitted, CocApproved, CocDetailsEnquiry$"):
+        run("coc paid (submitted > approved)", monkeypatch, live_data="Chain.Skip=CocDetailsEnquiry[2]")
+
+
+def test_skip_is_refused_for_the_request_under_test(monkeypatch):
+    with pytest.raises(Exception, match="'CocApproved' is the request under test"):
+        run("coc approved (submitted)", monkeypatch, live_data="Chain.Skip=CocApproved")
+    with pytest.raises(Exception, match=r"'CocPaid\[2\]' is the request under test"):
+        run("coc paid (submitted > paid)", monkeypatch, live_data="Chain.Skip=CocPaid[2]")
+
+
+def test_skip_is_refused_when_the_precondition_gives_the_step_entries(monkeypatch):
+    with pytest.raises(Exception, match="Chain.Skip skips CocSubmitted, but the Precondition gives it entries: "
+                                        "ApplicationType=X"):
+        run("coc approved (submitted)", monkeypatch, preconditions="CocSubmitted.ApplicationType=X",
+            live_data="Chain.Skip=CocSubmitted")
+
+
+def test_skip_needs_a_label_and_other_chain_options_are_unknown(monkeypatch):
+    with pytest.raises(Exception, match="Chain.Skip names no step"):
+        run("coc approved (submitted)", monkeypatch, live_data="Chain.Skip= , ")
+    with pytest.raises(Exception, match="Unknown Test Data option 'Chain.Only'. Known: Chain.Skip"):
+        run("coc approved (submitted)", monkeypatch, live_data="Chain.Only=CocSubmitted")
+
+
+def test_skip_in_single_api_is_checked_but_sends_only_the_request(monkeypatch):
+    _, sent, _, _ = run("coc approved (submitted)", monkeypatch, sequence="single_api",
+                        live_data="COCReferenceNumbers[1]=1111111;Chain.Skip=CocSubmitted")
+    assert len(sent) == 1
+    with pytest.raises(Exception, match="is no step of this chain"):
+        run("coc approved (submitted)", monkeypatch, sequence="single_api",
+            live_data="COCReferenceNumbers[1]=1111111;Chain.Skip=CocRejected")

@@ -100,8 +100,11 @@ class AbstractRequestMapper(ABC):
         return execution_sequence != "full_scenario"
 
     def _record_template(self, base_label, template):
-        occurrence = 1 + sum(1 for label, _ in self.template_flow
-                              if label == base_label or label.startswith(f"{base_label}["))
+        """Record under <base_label>, or <base_label>[n] for its n-th occurrence. A step skipped by Chain.Skip still
+        counts, so the steps after it keep the labels they have without the skip."""
+        skipped = getattr(self, "skipped_labels", {}).get(base_label, 0)
+        occurrence = 1 + skipped + sum(1 for label, _ in self.template_flow
+                                        if label == base_label or label.startswith(f"{base_label}["))
         label = base_label if occurrence == 1 else f"{base_label}[{occurrence}]"
         self.template_flow.append((label, template))
 
@@ -273,6 +276,36 @@ def _pop_rest_options(live_data):
     return options, _join_live_data(*remaining)
 
 
+_CHAIN_OPTION = re.compile(r'^\s*chain\.(\w+)\s*=(.*)$', re.IGNORECASE | re.DOTALL)
+
+
+def _pop_chain_skip(live_data):
+    """Take the 'Chain.Skip=<label>, <label>...' entries out of the Test Data. Returns ({label in lower case, without
+    a [1]: the label as written}, the remaining live data); with no entry the live data is returned as it is."""
+    if not live_data:
+        return {}, live_data
+    skip, remaining, found = {}, [], False
+    for entry in live_data.split(';'):
+        match = _CHAIN_OPTION.match(entry)
+        if not match:
+            remaining.append(entry)
+            continue
+        if match.group(1).lower() != "skip":
+            raise Exception(f"Unknown Test Data option 'Chain.{match.group(1)}'. Known: Chain.Skip")
+        labels = [label.strip() for label in match.group(2).split(",") if label.strip()]
+        if not labels:
+            raise Exception("Chain.Skip names no step. Give the step labels, e.g. Chain.Skip=CocDetailsEnquiry[2]")
+        skip.update({re.sub(r"\[1\]$", "", label.lower()): label for label in labels})
+        found = True
+    return (skip, _join_live_data(*remaining)) if found else (skip, live_data)
+
+
+def _step_labels(prefixes):
+    """Each step's label: its prefix, or <prefix>[n] for its n-th occurrence (as Precondition entries name it)."""
+    return [prefix if prefixes[:i].count(prefix) == 0 else f"{prefix}[{prefixes[:i].count(prefix) + 1}]"
+            for i, prefix in enumerate(prefixes)]
+
+
 def _is_rest(sender):
     return isinstance(sender, type) and issubclass(sender, SendRestRequest)
 
@@ -290,6 +323,13 @@ class ChainMapper(AbstractRequestMapper):
     Test Data entries for a REST request under test only (not sent in the body):
       Rest.Variant=<name>   send it as a variant of its resources/rest/<service>.json (another token scope, no token)
       Rest.RawBody=<text>   send <text> as the body, as is (e.g. invalid JSON); the template is not used
+
+    Test Data entry for any chain (not sent in the body):
+      Chain.Skip=<label>, <label>...   do not send these steps of the chain, named as Precondition entries name them
+                                       (PersonRegister, CocDetailsEnquiry[3]). The others keep their labels: skipping
+                                       CocDetailsEnquiry leaves CocDetailsEnquiry[2]. A label that is no step of the
+                                       chain, the request under test, or a Precondition entry for a skipped step is
+                                       an error. A variable the skipped step would set must then come from Test Data.
 
     Hooks for chains that need more than data: chain() for steps that depend on the request (COC),
     initial_variables() for values every step can read, live_data_for(step, live_data) for live data computed during
@@ -317,10 +357,19 @@ class ChainMapper(AbstractRequestMapper):
             raise Exception("Please use full scenario for this transaction type")
         chain = self.chain()
         step_live_data = self._split_step_live_data([step.prefix for step in chain])
+        skip, live_data = _pop_chain_skip(live_data)
+        skipped = self._skipped_steps(chain, step_live_data, skip)
         if single:
             chain, step_live_data = (), []
         variables = self.initial_variables()
-        for step, step_data in zip(chain, step_live_data):
+        self.skipped_labels = {}
+        for position, (step, step_data) in enumerate(zip(chain, step_live_data)):
+            if position in skipped:
+                with allure.step(f"Skipped (Chain.Skip): {step.step_title}"):
+                    pass
+                for label in (step.prefix, f"{step.prefix}Response"):
+                    self.skipped_labels[label] = self.skipped_labels.get(label, 0) + 1
+                continue
             if isinstance(step, DbStep):
                 self._run_db_step(step, step_data, variables)
                 continue
@@ -403,9 +452,27 @@ class ChainMapper(AbstractRequestMapper):
 
     def precondition_prefixes(self):
         """The Precondition prefixes this flow takes, in step order (a repeated step takes [n])."""
-        prefixes = [step.prefix for step in self.chain()]
-        return [prefix if prefixes[:i].count(prefix) == 0 else f"{prefix}[{prefixes[:i].count(prefix) + 1}]"
-                for i, prefix in enumerate(prefixes)]
+        return _step_labels([step.prefix for step in self.chain()])
+
+    def _skipped_steps(self, chain, step_live_data, skip):
+        """The positions in the chain of the steps Chain.Skip names (checked in single API too, where none is sent)."""
+        if not skip:
+            return set()
+        *labels, under_test = _step_labels([step.prefix for step in chain] + [self.request.prefix])
+        positions = {label.lower(): i for i, label in enumerate(labels)}
+        for key, written in skip.items():
+            if key in positions:
+                continue
+            if key == re.sub(r"\[1\]$", "", (under_test or "").lower()):
+                raise Exception(f"Chain.Skip: '{written}' is the request under test, which is always sent. "
+                                f"Steps of this chain: {', '.join(labels) or 'none'}")
+            raise Exception(f"Chain.Skip: '{written}' is no step of this chain. Its steps: {', '.join(labels) or 'none'}")
+        skipped = {positions[key] for key in skip}
+        for i in sorted(skipped):
+            if step_live_data[i]:
+                raise Exception(f"Chain.Skip skips {labels[i]}, but the Precondition gives it entries: "
+                                f"{step_live_data[i]}. Remove them, or do not skip the step.")
+        return skipped
 
     def create_asserter(self, response, system_index=1):
         return asserter_for(self.request.sender, response, system_index=system_index)
