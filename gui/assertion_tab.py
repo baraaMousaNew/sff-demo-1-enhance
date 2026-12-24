@@ -19,6 +19,8 @@ from utils.variable_processor import VariableProcessor
 import threading
 from datetime import datetime
 import shutil
+from .process_utils import kill_process_tree
+from .window_utils import allow_min_max
 from .theme import FONTS, COLORS, c, button, card, card_title, section_label, muted, page_header, Segmented, tag_rows, style_text_widget
 from .error_dialog import show_error_details
 from utils.azure_reporting import (
@@ -422,8 +424,7 @@ class AssertionTab:
         dialog = ctk.CTkToplevel(self.frame)
         dialog.title("Azure DevOps Connection")
         dialog.geometry("580x680")
-        dialog.resizable(False, False)
-        dialog.transient(self.frame)
+        allow_min_max(dialog)
         dialog.grab_set()
 
         page_header(dialog, "Azure DevOps wizard", "Connect, pick the parent PBI, then set the bug details.").pack(fill="x", padx=20, pady=(16, 12))
@@ -593,7 +594,7 @@ class AssertionTab:
         dialog.geometry("1080x660")
         dialog.minsize(900, 520)
         dialog.resizable(True, True)
-        dialog.transient(self.frame)
+        allow_min_max(dialog)
         dialog.grab_set()
 
         page_header(dialog, "Report failures to Azure DevOps",
@@ -1003,7 +1004,7 @@ class AssertionTab:
         dialog.title("Reporting Bugs to Azure DevOps")
         dialog.geometry("620x450")
         dialog.resizable(True, True)
-        dialog.transient(self.frame)
+        allow_min_max(dialog)
         dialog.grab_set()
 
         page_header(dialog, "Creating Bugs in Azure DevOps...").pack(fill="x", padx=20, pady=(16, 10))
@@ -1128,8 +1129,7 @@ class AssertionTab:
         dialog = ctk.CTkToplevel(self.frame)
         dialog.title("Bug Match Configuration")
         dialog.geometry("460x600")
-        dialog.resizable(False, False)
-        dialog.transient(self.frame)
+        allow_min_max(dialog)
         dialog.grab_set()
 
         page_header(dialog, "Match bugs using",
@@ -1251,8 +1251,7 @@ class AssertionTab:
         dialog = ctk.CTkToplevel(self.frame)
         dialog.title("Azure DevOps Connection")
         dialog.geometry("580x440")
-        dialog.resizable(False, False)
-        dialog.transient(self.frame)
+        allow_min_max(dialog)
         dialog.grab_set()
 
         page_header(dialog, "Azure DevOps connection").pack(fill="x", padx=20, pady=(16, 12))
@@ -1350,7 +1349,7 @@ class AssertionTab:
         dialog.title("Updating QA Bugs in Azure DevOps")
         dialog.geometry("650x480")
         dialog.resizable(True, True)
-        dialog.transient(self.frame)
+        allow_min_max(dialog)
         dialog.grab_set()
 
         page_header(dialog, "Updating 'Ready for QA' Bugs...").pack(fill="x", padx=20, pady=(16, 10))
@@ -1481,7 +1480,7 @@ class AssertionTab:
         dialog.title("Was Ever Reported — Azure DevOps")
         dialog.geometry("650x520")
         dialog.resizable(True, True)
-        dialog.transient(self.frame)
+        allow_min_max(dialog)
         dialog.grab_set()
 
         page_header(dialog, "Was Ever Reported").pack(fill="x", padx=20, pady=(16, 10))
@@ -1764,7 +1763,7 @@ class AssertionTab:
         dialog = ctk.CTkToplevel(self.frame)
         dialog.title("Test Execution Options")
         dialog.geometry("580x780")
-        dialog.transient(self.frame)
+        allow_min_max(dialog)
         dialog.grab_set()
 
         button_frame = ctk.CTkFrame(dialog, fg_color="transparent")
@@ -2106,7 +2105,7 @@ class AssertionTab:
         dialog.title("Custom Report Configuration")
         dialog.geometry("800x700")
         dialog.minsize(700, 600)
-        dialog.transient(self.frame)
+        allow_min_max(dialog)
         dialog.grab_set()
         dialog.resizable(True, True)
 
@@ -2751,4 +2750,4 @@ class AssertionTab:
         self.testing_active = False
         self.status_var.set("Stopping...")
         if self.current_process:
-            self.current_process.terminate()
+            kill_process_tree(self.current_process)

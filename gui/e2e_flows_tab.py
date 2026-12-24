@@ -34,6 +34,7 @@ from utils.azure_reporting import (
 from utils.excel_handler import ExcelHandler
 from utils.global_variables import GLOBALS_ENV, env_from_url_choice
 from utils.variable_processor import VariableProcessor
+from .window_utils import allow_min_max
 from .theme import (FONTS, COLORS, c, button, card, card_title, section_label, muted,
                     page_header, tag_rows, style_text_widget)
 
@@ -597,8 +598,7 @@ class E2EFlowsTab:
         dialog = ctk.CTkToplevel(self.frame)
         dialog.title("Run E2E Tests")
         dialog.geometry("420x215")
-        dialog.resizable(False, False)
-        dialog.transient(self.frame)
+        allow_min_max(dialog)
         dialog.grab_set()
 
         body = card(dialog)
@@ -987,7 +987,7 @@ class E2EFlowsTab:
         dialog.title("Select Failures to Report")
         dialog.geometry("700x560")
         dialog.resizable(True, True)
-        dialog.transient(self.frame)
+        allow_min_max(dialog)
         dialog.grab_set()
 
         body = card(dialog)
@@ -1076,8 +1076,7 @@ class E2EFlowsTab:
         dialog = ctk.CTkToplevel(self.frame)
         dialog.title("Azure DevOps Connection")
         dialog.geometry("580x450")
-        dialog.resizable(False, False)
-        dialog.transient(self.frame)
+        allow_min_max(dialog)
         dialog.grab_set()
 
         ctk.CTkLabel(dialog, text="Azure DevOps", font=FONTS["header"], anchor="w").pack(
@@ -1213,7 +1212,7 @@ class E2EFlowsTab:
         dialog.title("Reporting Bugs to Azure DevOps")
         dialog.geometry("620x450")
         dialog.resizable(True, True)
-        dialog.transient(self.frame)
+        allow_min_max(dialog)
         dialog.grab_set()
 
         body = card(dialog)
@@ -1315,8 +1314,7 @@ class E2EFlowsTab:
         dialog = ctk.CTkToplevel(self.frame)
         dialog.title("Bug Match Configuration")
         dialog.geometry("460x500")
-        dialog.resizable(False, False)
-        dialog.transient(self.frame)
+        allow_min_max(dialog)
         dialog.grab_set()
 
         body = card(dialog)
@@ -1417,8 +1415,7 @@ class E2EFlowsTab:
         dialog = ctk.CTkToplevel(self.frame)
         dialog.title("Azure DevOps Connection")
         dialog.geometry("580x385")
-        dialog.resizable(False, False)
-        dialog.transient(self.frame)
+        allow_min_max(dialog)
         dialog.grab_set()
 
         ctk.CTkLabel(dialog, text="Azure DevOps", font=FONTS["header"], anchor="w").pack(
@@ -1514,7 +1511,7 @@ class E2EFlowsTab:
         dialog.title("Updating QA Bugs in Azure DevOps")
         dialog.geometry("650x480")
         dialog.resizable(True, True)
-        dialog.transient(self.frame)
+        allow_min_max(dialog)
         dialog.grab_set()
 
         body = card(dialog)
@@ -1693,7 +1690,7 @@ class E2EFlowsTab:
         dialog = ctk.CTkToplevel(self.frame)
         dialog.title(col_name)
         dialog.geometry("800x500")
-        dialog.transient(self.frame)
+        allow_min_max(dialog)
         dialog.grab_set()
 
         ctk.CTkLabel(dialog, text=col_name, font=FONTS["sub_header"], anchor="w").pack(

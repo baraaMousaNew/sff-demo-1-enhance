@@ -31,6 +31,8 @@ from utils.variable_processor import VariableProcessor
 import threading
 from datetime import datetime
 import shutil
+from .process_utils import kill_process_tree
+from .window_utils import allow_min_max
 from .theme import FONTS, COLORS, c, button, btn_style, card, card_title, section_label, muted, page_header, Segmented, tag_rows, style_text_widget
 from .error_dialog import show_error_details
 from .quick_case_dialog import QuickCaseDialog
@@ -78,6 +80,7 @@ class BatchTab:
         self.sheet_names = []
         self.current_sheet = None
         self.current_process = None
+        self._stop_requested = False
         self.rules_summary_filename = "rules_summary.xlsx"
         self.legacy_summary_filename = "legacy_rules_summary.xlsx"
         self.custom_report_filename = "custom_report.xlsx"
@@ -505,8 +508,7 @@ class BatchTab:
         dialog = ctk.CTkToplevel(self.frame)
         dialog.title("Azure DevOps Connection")
         dialog.geometry("580x660")
-        dialog.resizable(False, False)
-        dialog.transient(self.frame)
+        allow_min_max(dialog)
         dialog.grab_set()
 
         page_header(dialog, "Azure DevOps", "Connect, pick the project and parent PBI, then set the bug fields.",
@@ -714,7 +716,7 @@ class BatchTab:
         dialog.geometry("1120x760")
         dialog.minsize(900, 520)
         dialog.resizable(True, True)
-        dialog.transient(self.frame)
+        allow_min_max(dialog)
         dialog.grab_set()
 
         # ── Header
@@ -1286,7 +1288,7 @@ class BatchTab:
         dialog.title("Reporting Bugs to Azure DevOps")
         dialog.geometry("660x520")
         dialog.resizable(True, True)
-        dialog.transient(self.frame)
+        allow_min_max(dialog)
         dialog.grab_set()
 
         page_header(dialog, 'Creating bugs in Azure DevOps', 'Each selected failure is checked and reported. The window can be closed when the run finishes.',
@@ -1485,7 +1487,7 @@ class BatchTab:
         dialog.geometry("480x600")
         dialog.minsize(480, 400)
         dialog.resizable(True, True)
-        dialog.transient(self.frame)
+        allow_min_max(dialog)
         dialog.grab_set()
 
         page_header(dialog, "Failure tags in scope",
@@ -1551,8 +1553,7 @@ class BatchTab:
         dialog = ctk.CTkToplevel(self.frame)
         dialog.title("Bug Match Configuration")
         dialog.geometry("460x580")
-        dialog.resizable(False, False)
-        dialog.transient(self.frame)
+        allow_min_max(dialog)
         dialog.grab_set()
 
         page_header(dialog, "Bug matching",
@@ -1679,8 +1680,7 @@ class BatchTab:
         dialog = ctk.CTkToplevel(self.frame)
         dialog.title("Azure DevOps Connection")
         dialog.geometry("580x440")
-        dialog.resizable(False, False)
-        dialog.transient(self.frame)
+        allow_min_max(dialog)
         dialog.grab_set()
 
         page_header(dialog, "Azure DevOps", "Connect to the server and pick the project whose bugs to query.",
@@ -1782,7 +1782,7 @@ class BatchTab:
         dialog.title("Updating QA Bugs in Azure DevOps")
         dialog.geometry("680x560")
         dialog.resizable(True, True)
-        dialog.transient(self.frame)
+        allow_min_max(dialog)
         dialog.grab_set()
 
         page_header(dialog, "Updating 'Ready for QA' bugs", 'Matched bugs are closed (Ready for Release) or reopened based on the latest results.',
@@ -1950,7 +1950,7 @@ class BatchTab:
         dialog.title("Was Ever Reported — Azure DevOps")
         dialog.geometry("680x580")
         dialog.resizable(True, True)
-        dialog.transient(self.frame)
+        allow_min_max(dialog)
         dialog.grab_set()
 
         page_header(dialog, 'Was ever reported', "Closed bugs that match a test case in this run and have no open 'Ready for QA' bug.",
@@ -2234,7 +2234,7 @@ class BatchTab:
         dialog.title("Custom Report Configuration")
         dialog.geometry("860x780")
         dialog.minsize(700, 600)  # Set minimum size
-        dialog.transient(self.frame)
+        allow_min_max(dialog)
         dialog.grab_set()
         dialog.resizable(True, True)  # Make dialog resizable
 
@@ -2723,7 +2723,7 @@ class BatchTab:
         dialog = ctk.CTkToplevel(self.frame)
         dialog.title("Test Execution Options")
         dialog.geometry("680x820")
-        dialog.transient(self.frame)
+        allow_min_max(dialog)
         dialog.grab_set()
 
         # Create scrollable main container
@@ -3191,7 +3191,10 @@ class BatchTab:
             def on_finished(stdout, stderr, result_code):
                 # Runs on the Tk main thread — dialogs must never be opened from the worker thread.
                 try:
-                    if result_code == 0 or result_code == 1:
+                    stopped = self._stop_requested
+                    if stopped:
+                        self.status_var.set("Run stopped")
+                    elif result_code == 0 or result_code == 1:
                         self.status_var.set("Allure tests completed successfully")
                         if self.generate_custom_report and self.custom_report_sheets:
                             try:
@@ -3229,6 +3232,11 @@ class BatchTab:
                     if quick:
                         # The Test a case window reports the outcome itself; a message box per rerun is noise
                         counts = self._count_results(allure_dir)
+                        if stopped:
+                            self.status_var.set("Quick case stopped")
+                            if on_done:
+                                on_done("Stopped before the case finished.", False)
+                            return
                         if sum(counts.values()):
                             outcome = ", ".join(f"{n} {k}" for k, n in counts.items() if n)
                             message = f"Finished: {outcome}."
@@ -3255,6 +3263,8 @@ class BatchTab:
                         cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, stdin=subprocess.DEVNULL,
                         text=True, cwd=str(project_root), creationflags=subprocess.CREATE_NO_WINDOW
                     )
+                    if self._stop_requested:  # Stop was pressed while the process was starting
+                        kill_process_tree(self.current_process)
                     stdout, stderr = self.current_process.communicate()
                     result_code = self.current_process.returncode
                     self.frame.after(0, lambda: on_finished(stdout, stderr, result_code))
@@ -3265,6 +3275,7 @@ class BatchTab:
                     self.testing_active = False
 
             self.testing_active = True
+            self._stop_requested = False
             thread = threading.Thread(target=run_pytest)
             thread.daemon = True
             thread.start()
@@ -3673,8 +3684,9 @@ class BatchTab:
     def stop_tests(self):
         self.testing_active = False
         self.status_var.set("Stopping...")
+        self._stop_requested = True
         if self.current_process:
-            self.current_process.terminate()
+            kill_process_tree(self.current_process)
 
 
 

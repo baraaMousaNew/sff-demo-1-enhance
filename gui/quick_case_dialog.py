@@ -16,7 +16,8 @@ from utils.quick_case import OBJECTIVE_PRESETS, SHEET, build_row, flow_hint, sea
     write_workbook
 from . import dialogs as messagebox
 from .request_flows_view import load_catalog
-from .theme import COLORS, FONTS, Segmented, button, card, card_title, muted, page_header, section_label, \
+from .window_utils import allow_min_max
+from .theme import COLORS, FONTS, Segmented, btn_style, button, card, card_title, muted, page_header, section_label, \
     style_text_widget
 
 # Single-line optional fields under "More fields", in display order
@@ -63,7 +64,7 @@ class QuickCaseDialog:
         win.title("Test a case")
         win.geometry("900x860")
         win.minsize(760, 560)
-        win.transient(self.tab.frame.winfo_toplevel())
+        allow_min_max(win)
         win.protocol("WM_DELETE_WINDOW", self.close)
 
         # Bottom bar first so it keeps its space when the window is short
@@ -489,8 +490,27 @@ class QuickCaseDialog:
         self.saved = self._read_values()
         self.status.configure(text=f"Running {row[tc_id]}…  results open when it finishes.", text_color=COLORS["info"])
         tab.run_quick_case(path, SHEET, row[tc_id], on_done=self._on_done)
+        if tab.testing_active:
+            self._set_running(True)
+
+    def stop(self):
+        if not self.tab.testing_active:
+            return
+        self.run_btn.configure(state="disabled", text="Stopping…")
+        self.status.configure(text="Stopping the run…", text_color=COLORS["info"])
+        self.tab.stop_tests()
+
+    def _set_running(self, running):
+        """Swap the Run case button for a Stop button while a case is running."""
+        if self.window is None or not self.window.winfo_exists():
+            return
+        if running:
+            self.run_btn.configure(text="Stop", command=self.stop, state="normal", **btn_style("danger"))
+        else:
+            self.run_btn.configure(text="Run case", command=self.run, state="normal", **btn_style("primary"))
 
     def _on_done(self, message, has_results):
+        self._set_running(False)
         if self.window is not None and self.window.winfo_exists():
             failed = "failed" in message or "broken" in message or not has_results
             self.status.configure(text=message, text_color=COLORS["danger"] if failed else COLORS["success"])

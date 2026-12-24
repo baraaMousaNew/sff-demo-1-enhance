@@ -159,7 +159,7 @@ FUNCTIONS = [
         ],
         "example": "{{CUSTOM.add_to_number(EXTRACT.download_count,1)}}",
         "result": "42  (when download_count is 41)",
-        "note": "Whole numbers only; a value like 10.5 causes an error. Use sub_amount or apply_discount for amounts with decimals.",
+        "note": "Whole numbers only; a value like 10.5 causes an error. Use add_amount for amounts with decimals.",
     },
     {
         "name": "sub_from_number",
@@ -183,6 +183,30 @@ FUNCTIONS = [
         ],
         "example": "{{CUSTOM.sub_amount(2400.0,0.01)}}",
         "result": "2399.99",
+        "note": "Do not use thousands separators (2,400.00): the comma would split the argument.",
+    },
+    {
+        "name": "add_amount",
+        "group": "Numbers and amounts",
+        "does": "Adds two amounts and rounds to 2 decimal places (halves round up).",
+        "args": [
+            ("value", "The starting amount."),
+            ("amount", "The amount to add."),
+        ],
+        "example": "{{CUSTOM.add_amount(2399.99,0.01)}}",
+        "result": "2400.00",
+        "note": "Works with whole numbers too: add_amount(10,5) gives 15.00. Use add_to_number if you need 15 with no decimals.",
+    },
+    {
+        "name": "multiply_amount",
+        "group": "Numbers and amounts",
+        "does": "Multiplies an amount by a factor and rounds to 2 decimal places (halves round up).",
+        "args": [
+            ("value", "The amount."),
+            ("factor", "The number to multiply by, e.g. 3 or 0.05."),
+        ],
+        "example": "{{CUSTOM.multiply_amount(VAR.unit_price,3)}}",
+        "result": "361.50  (when unit_price is 120.50)",
         "note": "Do not use thousands separators (2,400.00): the comma would split the argument.",
     },
     {

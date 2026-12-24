@@ -1758,3 +1758,18 @@ def sub_amount(value, amount):
     from decimal import Decimal, ROUND_HALF_UP
     result = Decimal(str(value).strip()) - Decimal(str(amount).strip())
     return str(result.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP))
+
+
+def add_amount(value, amount):
+    """value + amount for decimal amounts, to 2 decimal places (half up), e.g. add_amount(2399.99, 0.01) -> 2400.00.
+    add_to_number is for whole numbers only."""
+    from decimal import Decimal, ROUND_HALF_UP
+    result = Decimal(str(value).strip()) + Decimal(str(amount).strip())
+    return str(result.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP))
+
+
+def multiply_amount(value, factor):
+    """value x factor for decimal amounts, to 2 decimal places (half up), e.g. multiply_amount(120.50, 3) -> 361.50."""
+    from decimal import Decimal, ROUND_HALF_UP
+    result = Decimal(str(value).strip()) * Decimal(str(factor).strip())
+    return str(result.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP))

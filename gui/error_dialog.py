@@ -8,6 +8,7 @@ import traceback
 import customtkinter as ctk
 
 from .theme import FONTS, COLORS, button
+from .window_utils import allow_min_max
 
 
 def show_error_details(parent, title, message, exc=None):
@@ -22,7 +23,7 @@ def show_error_details(parent, title, message, exc=None):
     win.title(title)
     win.geometry("800x450")
     win.minsize(400, 200)
-    win.transient(parent.winfo_toplevel())
+    allow_min_max(win)
     win.grid_columnconfigure(0, weight=1)
     win.grid_rowconfigure(1, weight=1)
 

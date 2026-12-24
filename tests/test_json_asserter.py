@@ -297,3 +297,13 @@ def test_coc_helper_functions():
     assert apply_discount(1000.01, 12.5) == "875.01"
     assert apply_discount(0, 25) == "0.00"
     assert remove_text("784-1990-1234567-1", "-") == "784199012345671"
+
+
+def test_add_and_multiply_amount():
+    from functions.custom_functions import add_amount, multiply_amount
+    assert add_amount("2399.99", "0.01") == "2400.00"
+    assert add_amount(10, " 5") == "15.00"
+    assert add_amount("10.5", "-0.25") == "10.25"
+    assert multiply_amount("120.50", "3") == "361.50"
+    assert multiply_amount("99.99", "0.125") == "12.50"
+    assert multiply_amount(0, 7) == "0.00"
