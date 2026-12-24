@@ -366,3 +366,47 @@ def test_multiply_amount_of_a_global(profiles, monkeypatch):
     save_globals({"coc_fine": GlobalVariable("700", {})})
     with pytest.raises(pytest.fail.Exception, match="Expected: 'COCResults\\[1\\].FullPenalty' = 2100.00"):
         asserter(profiles, COC_APPROVED).custom_assert(case(objective=objective), None)
+
+
+def test_calc_amount_does_all_four_operations():
+    from functions.custom_functions import add_amount, calc_amount, divide_amount, multiply_amount, sub_amount
+    assert calc_amount("add", "100", "30", " 0.5") == "130.50"
+    assert calc_amount("+", "2399.99", "0.01") == "2400.00"
+    assert calc_amount("sub", "2400.0", "0.01") == "2399.99"
+    assert calc_amount(" - ", "100", "30", "0.5") == "69.50"
+    assert calc_amount("Subtract", "10", "0.0005", decimals="3") == "10.000"
+    assert calc_amount("multiply", "120.50", "3") == "361.50"
+    assert calc_amount("*", "1.5", "0.3", decimals="3") == "0.450"
+    assert calc_amount("x", "100", "3", "0.5") == "150.00"
+    assert calc_amount("divide", "100", "4", "2") == "12.50"
+    assert calc_amount("/", "10", "3", decimals=3) == "3.333"
+    for args in (("10", "3"), ("0.125", "1", "1"), ("2400.0", "0.01", "7")):
+        assert [calc_amount(op, *args) for op in ("add", "sub", "multiply", "divide")] == \
+               [f(*args) for f in (add_amount, sub_amount, multiply_amount, divide_amount)]
+    with pytest.raises(ValueError, match="unknown operation 'power'. Use add, sub, multiply or divide"):
+        calc_amount("power", "2", "3")
+    with pytest.raises(ValueError, match="cannot divide by zero"):
+        calc_amount("/", "10", "0")
+    with pytest.raises(ValueError, match="needs at least one amount"):
+        calc_amount("add")
+
+
+def test_calc_amount_from_a_template_call():
+    from utils.variable_processor import VariableProcessor
+    processor = VariableProcessor()
+    assert processor.evaluate_custom_function("calc_amount(sub, 2400.0, 0.01)", None, None) == "2399.99"
+    assert processor.evaluate_custom_function("calc_amount(*,1.5,0.3,decimals = 3)", None, None) == "0.450"
+    assert processor.evaluate_custom_function("calc_amount(/, 10, 3, decimals=3)", None, None) == "3.333"
+    assert processor.evaluate_custom_function("calc_amount(-,100,30,0.5)", None, None) == "69.50"
+
+
+def test_calc_amount_of_a_global(profiles, monkeypatch):
+    """Json - COCResults[1].FullPenalty = {{CUSTOM.calc_amount(*,GLOBAL.coc_fine,3)}}"""
+    from utils.env_vars import EnvVar
+    from utils.global_variables import GLOBALS_ENV, GlobalVariable, save_globals
+    monkeypatch.delenv(GLOBALS_ENV, raising=False)
+    monkeypatch.delenv(EnvVar.NEW_TARGET_ENVIRONMENT, raising=False)
+    save_globals({"coc_fine": GlobalVariable("800", {})})
+    for operation in ("*", "multiply"):
+        objective = f"Json - COCResults[1].FullPenalty = {{{{CUSTOM.calc_amount({operation},GLOBAL.coc_fine,3)}}}}"
+        asserter(profiles, COC_APPROVED).custom_assert(case(objective=objective), None)

@@ -1800,3 +1800,22 @@ def divide_amount(*amounts, decimals=2):
             raise ValueError("divide_amount cannot divide by zero")
         first /= amount
     return _round_amount(first, decimals)
+
+
+_AMOUNT_OPERATIONS = {"add": add_amount, "+": add_amount,
+                      "sub": sub_amount, "subtract": sub_amount, "-": sub_amount,
+                      "multiply": multiply_amount, "*": multiply_amount, "x": multiply_amount,
+                      "divide": divide_amount, "/": divide_amount}
+
+
+def calc_amount(operation, *amounts, decimals=2):
+    """One function for the four operations: operation (add / sub / multiply / divide, or + - * /) applied to the
+    amounts from left to right, rounded half up once at the end to `decimals` places (default 2), e.g.
+    calc_amount(add, 100, 30, 0.5) -> 130.50, calc_amount(-, 2400.0, 0.01) -> 2399.99,
+    calc_amount(*, 120.50, 3) -> 361.50, calc_amount(/, 10, 3, decimals=3) -> 3.333.
+    The same as add_amount, sub_amount, multiply_amount and divide_amount."""
+    function = _AMOUNT_OPERATIONS.get(str(operation).strip().lower())
+    if function is None:
+        raise ValueError(f"calc_amount: unknown operation '{operation}'. Use add, sub, multiply or divide "
+                         f"(or + - * /)")
+    return function(*amounts, decimals=decimals)

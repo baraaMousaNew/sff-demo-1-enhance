@@ -231,6 +231,24 @@ FUNCTIONS = [
                 "Do not use thousands separators (2,400.00): the comma would split the argument.",
     },
     {
+        "name": "calc_amount",
+        "group": "Numbers and amounts",
+        "does": "One function for all four operations: adds, subtracts, multiplies or divides the amounts from left to "
+                "right, and rounds to 2 decimal places (halves round up).",
+        "args": [
+            ("operation", "add, sub, multiply or divide (or + - * /)."),
+            ("amounts", "The starting amount, then one or more amounts, e.g. 2400.0,0.01."),
+            ("decimals", "Optional, default 2. Decimal places to round to, e.g. decimals=3."),
+        ],
+        "example": "{{CUSTOM.calc_amount(sub,VAR.payable_penalty,0.01)}}",
+        "result": "2399.99  (when payable_penalty is 2400.0)",
+        "note": "calc_amount(add,100,30,0.5) gives 130.50, calc_amount(*,GLOBAL.coc_fine,3) gives 2400.00 when coc_fine "
+                "is 800, calc_amount(/,10,3,decimals=3) gives 3.333. One operation per call, rounded once at the end. "
+                "It gives the same results as add_amount, sub_amount, multiply_amount and divide_amount. "
+                "Dividing by zero fails the step. "
+                "Do not use thousands separators (2,400.00): the comma would split the argument.",
+    },
+    {
         "name": "apply_discount",
         "group": "Numbers and amounts",
         "does": "The amount after taking off a percentage, rounded to 2 decimal places (halves round up).",
