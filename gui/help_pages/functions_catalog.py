@@ -233,20 +233,20 @@ FUNCTIONS = [
     {
         "name": "calc_amount",
         "group": "Numbers and amounts",
-        "does": "One function for all four operations: adds, subtracts, multiplies or divides the amounts from left to "
-                "right, and rounds to 2 decimal places (halves round up).",
+        "does": "Works out a formula with + - * / and brackets, like a calculator: * and / before + and -, brackets "
+                "first. Rounds once at the end to 2 decimal places (halves round up).",
         "args": [
-            ("operation", "add, sub, multiply or divide (or + - * /)."),
-            ("amounts", "The starting amount, then one or more amounts, e.g. 2400.0,0.01."),
+            ("formula", "Numbers, + - * /, brackets, and the references that place reads: VAR.x, GLOBAL.x, "
+                        "PRE_TEMPLATE..., RESPONSE..., EXTRACT.x, PARAM.x."),
             ("decimals", "Optional, default 2. Decimal places to round to, e.g. decimals=3."),
         ],
-        "example": "{{CUSTOM.calc_amount(sub,VAR.payable_penalty,0.01)}}",
-        "result": "2399.99  (when payable_penalty is 2400.0)",
-        "note": "calc_amount(add,100,30,0.5) gives 130.50, calc_amount(*,GLOBAL.coc_fine,3) gives 2400.00 when coc_fine "
-                "is 800, calc_amount(/,10,3,decimals=3) gives 3.333. One operation per call, rounded once at the end. "
-                "It gives the same results as add_amount, sub_amount, multiply_amount and divide_amount. "
-                "Dividing by zero fails the step. "
-                "Do not use thousands separators (2,400.00): the comma would split the argument.",
+        "example": "{{CUSTOM.calc_amount(200 - 100 * 10 / 60)}}",
+        "result": "183.33",
+        "note": "Brackets change the order: calc_amount((200 - 100) * 10 / 60) gives 16.67. With references: "
+                "calc_amount(VAR.payable_penalty * 3 - 0.01), calc_amount(GLOBAL.coc_fine * 3), "
+                "calc_amount(RESPONSE.COCResults[1].FullPenalty * 0.75). Add decimals=N after a comma to round "
+                "differently: calc_amount(10 / 3, decimals=3) gives 3.333. Dividing by zero fails the step. "
+                "No commas in the formula: write 2400.00, not 2,400.00.",
     },
     {
         "name": "apply_discount",

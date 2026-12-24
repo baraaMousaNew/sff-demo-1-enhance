@@ -488,3 +488,20 @@ def test_a_skipped_db_step_runs_no_query_and_keeps_the_numbering(monkeypatch):
     assert [params for _, params in db.calls] == [["2", COC_REF]]
     assert "DbNeedsDays[2]" in all_labels(mapper) and "DbNeedsDaysResponse[2]" in all_labels(mapper)
     assert "DbNeedsDays" not in all_labels(mapper)
+
+
+def test_a_db_param_can_be_a_formula(tmp_path, monkeypatch):
+    (tmp_path / "coc" / "shift_by_formula.sql").write_text(
+        "-- param coc_ref = {{VAR.coc_ref}}\n"
+        "-- param days    = 10\n"
+        "-- param amount  = {{CUSTOM.calc_amount(PRE_TEMPLATE.CocDetailsEnquiryResponse.COCResults[1].PayablePenalty"
+        " - PARAM.days * 2.5, decimals=1)}}\n"
+        "UPDATE COC.Certificate SET Penalty = :amount WHERE COCReferenceNumber = :coc_ref\n", encoding="utf-8")
+    monkeypatch.setattr(sql_templates_module, "_templates", load_sql_templates(tmp_path))
+    db = use_db(FakeDb())
+    run("coc details enquiry (details enquiry > db shift by formula)", monkeypatch, rest_reply=enquiry_reply())
+    assert db.calls[0][1] == ["875.0", COC_REF]                  # 900 - 10 x 2.5
+    db = use_db(FakeDb())
+    run("coc details enquiry (details enquiry > db shift by formula)", monkeypatch, rest_reply=enquiry_reply(),
+        preconditions="DbShiftByFormula.days=-4")
+    assert db.calls[0][1] == ["910.0", COC_REF]                  # 900 - (-4) x 2.5

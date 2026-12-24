@@ -21,7 +21,8 @@ import re
 from utils.asserter.error_text_processor import ErrorTextProcessor
 from utils.global_variables import GlobalNotSetError, expand_globals
 from utils.template_generator.common_variables import variable_pattern
-from utils.variable_processor import VariableProcessor, split_keyword_args
+from utils.variable_processor import VariableProcessor, fill_formula_references, is_formula_function, \
+    split_keyword_args
 
 
 class DbParamError(Exception):
@@ -114,7 +115,9 @@ def _custom(call, variables, template_flow, where, param):
         raise DbParamError(f"{where}: no function '{name}' in functions/custom_functions.py")
     args = []
     for argument in _split_arguments(arguments):
-        if argument.startswith(("VAR.", "PRE_TEMPLATE.", "PARAM.")):
+        if is_formula_function(function):        # calc_amount(VAR.x * 3 - PRE_TEMPLATE...): references anywhere
+            args.append(_fill_formula(argument, variables, template_flow, where, param))
+        elif argument.startswith(("VAR.", "PRE_TEMPLATE.", "PARAM.")):
             args.append(_reference(argument, variables, template_flow, where, param))
         else:
             args.append(argument)
@@ -123,6 +126,15 @@ def _custom(call, variables, template_flow, where, param):
         return function(*positional, **keywords)
     except Exception as e:
         raise DbParamError(f"{where}: CUSTOM.{name}({', '.join(map(str, args))}) failed: {e}") from None
+
+
+def _fill_formula(formula, variables, template_flow, where, param):
+    def value_of(prefix, path):
+        if prefix not in ("VAR", "PRE_TEMPLATE", "PARAM"):
+            raise DbParamError(f"{where}: {prefix}.{path} cannot be read in a DB param; use VAR, PRE_TEMPLATE, PARAM "
+                               f"or GLOBAL")
+        return _reference(f"{prefix}.{path}", variables, template_flow, where, param)
+    return fill_formula_references(formula, value_of)
 
 
 def _split_arguments(text):

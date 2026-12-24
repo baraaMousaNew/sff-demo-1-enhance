@@ -4,7 +4,7 @@ import json
 import re
 from utils.rest.response import json_path
 from utils.global_variables import expand_globals
-from utils.variable_processor import VariableProcessor
+from utils.variable_processor import VariableProcessor, fill_formula_references, is_formula_function
 
 class ErrorTextProcessor:
 
@@ -42,6 +42,9 @@ class ErrorTextProcessor:
         return self.error_text
 
     def _process_function(self, match_processed):
+        formula = self._fill_formula(match_processed)
+        if formula is not None:
+            return formula
         start = match_processed.find('(')
         end = match_processed.find(')')
         function_variables = match_processed[start+1:end]
@@ -60,6 +63,24 @@ class ErrorTextProcessor:
                 function_variable_value = self._search_through_response(function_variable[9:])
                 match_processed = match_processed.replace(function_variable, function_variable_value)
         return match_processed
+
+    def _fill_formula(self, call):
+        """CUSTOM.calc_amount(<formula>) with every PRE_TEMPLATE / TEMPLATE / RESPONSE reference in the formula
+        replaced by its value; None for a call that takes no formula."""
+        match = re.fullmatch(r'CUSTOM\.(\w+)\((.*)\)\s*', call.strip(), re.DOTALL)
+        functions = VariableProcessor().custom_functions if match else None
+        if not functions or not is_formula_function(getattr(functions, match.group(1), None)):
+            return None
+        readers = {'PRE_TEMPLATE': self._search_through_flow, 'TEMPLATE': self._search_through_template,
+                   'RESPONSE': self._search_through_response}
+
+        def value_of(prefix, path):
+            if prefix not in readers:
+                raise Exception(f"{prefix}.{path} cannot be read in an Objective line; use PRE_TEMPLATE, TEMPLATE, "
+                                f"RESPONSE or GLOBAL")
+            return readers[prefix](path)
+
+        return f"CUSTOM.{match.group(1)}({fill_formula_references(match.group(2), value_of)})"
 
     def _search_through_template(self, variable):
         tags_list = [item.strip() for item in variable.split('.')]

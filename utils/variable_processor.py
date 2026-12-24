@@ -19,6 +19,24 @@ _VAR_GLOBAL = re.compile(r'^VAR\(([^)]+)\)\.GLOBAL\.([A-Za-z_][A-Za-z0-9_]*)$')
 _KEYWORD_ARG = re.compile(r'^([A-Za-z_]\w*)\s*=\s*(.*)$', re.DOTALL)
 
 
+_FORMULA_REFERENCE = re.compile(r'\b(VAR|EXTRACT|PRE_TEMPLATE|TEMPLATE|RESPONSE|PARAM)\.([A-Za-z_][\w\[\].]*)')
+
+
+def is_formula_function(func):
+    """A custom function whose argument is a formula (calc_amount): references are filled anywhere in it."""
+    return bool(getattr(func, "formula", False))
+
+
+def fill_formula_references(text, value_of):
+    """text with each VAR.x / EXTRACT.x / PRE_TEMPLATE.path / TEMPLATE.path / RESPONSE.path / PARAM.x in it replaced
+    by value_of(prefix, path), in brackets so a negative value stays one number: VAR.a * 2 -> (-5) * 2. value_of
+    raises LookupError for a prefix its reader does not know or a reference it cannot find."""
+    def replace(match):
+        path = match.group(2).rstrip('.')
+        return f"({value_of(match.group(1), path)})" + match.group(2)[len(path):]
+    return _FORMULA_REFERENCE.sub(replace, str(text))
+
+
 def split_keyword_args(func, args):
     """(positional, keywords) for calling func from a template: an argument `name=value` becomes a keyword only
     when name is a keyword-only parameter of func (e.g. decimals in add_amount(1,2,decimals=3)), so a plain
@@ -729,6 +747,25 @@ class VariableProcessor:
         else:
             func_name = func_expr
             params = []
+
+        func = getattr(self.custom_functions, func_name, None)
+        if is_formula_function(func):
+            # A formula: VAR.x / EXTRACT.x anywhere in it, e.g. calc_amount(VAR.total * 3 - 0.01)
+            def value_of(prefix, name):
+                if prefix == 'VAR':
+                    value = self.declared_variables.get(name)
+                    value = value if value is not None else self._lookup_variable(variable_expressions, name)
+                elif prefix == 'EXTRACT':
+                    value = self.extracted_variables.get(name)
+                else:
+                    raise LookupError(f"{prefix}.{name} cannot be read here; use VAR.x, EXTRACT.x or GLOBAL.x")
+                if value is None:
+                    raise LookupError(f"Undefined {'extracted ' if prefix == 'EXTRACT' else ''}variable '{name}'")
+                return value
+            try:
+                params = [fill_formula_references(p, value_of) for p in params]
+            except LookupError as e:
+                return f"{{ERROR: {e} passed to {func_name}}}"
 
         # Resolve VAR.<name> / EXTRACT.<name> parameters to their stored values
         resolved_params = []

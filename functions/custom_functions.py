@@ -6,6 +6,7 @@ import base64
 import hashlib
 import io
 import random
+import re
 import os
 import string
 import zipfile
@@ -1802,20 +1803,89 @@ def divide_amount(*amounts, decimals=2):
     return _round_amount(first, decimals)
 
 
-_AMOUNT_OPERATIONS = {"add": add_amount, "+": add_amount,
-                      "sub": sub_amount, "subtract": sub_amount, "-": sub_amount,
-                      "multiply": multiply_amount, "*": multiply_amount, "x": multiply_amount,
-                      "divide": divide_amount, "/": divide_amount}
+_FORMULA_TOKEN = re.compile(r"\s*(?:(\d+(?:\.\d*)?|\.\d+)|(.))")
 
 
-def calc_amount(operation, *amounts, decimals=2):
-    """One function for the four operations: operation (add / sub / multiply / divide, or + - * /) applied to the
-    amounts from left to right, rounded half up once at the end to `decimals` places (default 2), e.g.
-    calc_amount(add, 100, 30, 0.5) -> 130.50, calc_amount(-, 2400.0, 0.01) -> 2399.99,
-    calc_amount(*, 120.50, 3) -> 361.50, calc_amount(/, 10, 3, decimals=3) -> 3.333.
-    The same as add_amount, sub_amount, multiply_amount and divide_amount."""
-    function = _AMOUNT_OPERATIONS.get(str(operation).strip().lower())
-    if function is None:
-        raise ValueError(f"calc_amount: unknown operation '{operation}'. Use add, sub, multiply or divide "
-                         f"(or + - * /)")
-    return function(*amounts, decimals=decimals)
+def _formula_tokens(formula):
+    """The numbers (as Decimals) and the operators / brackets of a formula; raises on anything else."""
+    from decimal import Decimal
+    tokens = []
+    for number, symbol in _FORMULA_TOKEN.findall(formula.strip()):
+        if number:
+            tokens.append(Decimal(number))
+        elif symbol in "+-*/()":
+            tokens.append(symbol)
+        else:
+            raise ValueError(f"calc_amount: '{symbol}' is not allowed in '{formula}'. Use numbers, + - * / and "
+                             f"brackets")
+    return tokens
+
+
+def _evaluate_formula(formula):
+    """formula worked out with exact decimals: * and / before + and -, left to right, brackets first."""
+    tokens, position = _formula_tokens(formula), 0
+
+    def peek():
+        return tokens[position] if position < len(tokens) else None
+
+    def take():
+        nonlocal position
+        position += 1
+        return tokens[position - 1]
+
+    def fail(problem):
+        return ValueError(f"calc_amount: {problem} in '{formula}'")
+
+    def expression():
+        value = term()
+        while peek() in ("+", "-"):
+            value = value + term() if take() == "+" else value - term()
+        return value
+
+    def term():
+        value = factor()
+        while peek() in ("*", "/"):
+            operator, right = take(), factor()
+            if operator == "/" and right == 0:
+                raise fail("division by zero")
+            value = value * right if operator == "*" else value / right
+        return value
+
+    def factor():
+        token = peek()
+        if token in ("+", "-"):
+            take()
+            return factor() if token == "+" else -factor()
+        if token == "(":
+            take()
+            value = expression()
+            if peek() != ")":
+                raise fail("a bracket is not closed")
+            take()
+            return value
+        if token is None:
+            raise fail("a number is missing at the end")
+        if isinstance(token, str):
+            raise fail(f"a number is missing before '{token}'")
+        return take()
+
+    if not tokens:
+        raise ValueError("calc_amount needs a formula, e.g. calc_amount(200 - 100 * 10 / 60)")
+    value = expression()
+    if peek() is not None:
+        raise fail(f"'{peek()}' is not expected here" if isinstance(peek(), str) else "an operator is missing")
+    return value
+
+
+def calc_amount(formula, *, decimals=2):
+    """A formula with + - * / and brackets, worked out like a calculator (* and / before + and -, brackets first)
+    with exact decimals, and rounded half up once at the end to `decimals` places (default 2), e.g.
+    calc_amount(200 - 100 * 10 / 60) -> 183.33, calc_amount((200 - 100) * 10 / 60) -> 16.67,
+    calc_amount(10 / 3, decimals=3) -> 3.333. In a template the formula can hold VAR.x, GLOBAL.x, PRE_TEMPLATE...,
+    whatever that place reads: calc_amount(VAR.payable_penalty * 3 - 0.01)."""
+    return _round_amount(_evaluate_formula(str(formula)), decimals)
+
+
+# The template, Objective and DB param readers fill references anywhere in this function's formula, not only in an
+# argument that is just a reference (see utils.variable_processor.fill_formula_references).
+calc_amount.formula = True
